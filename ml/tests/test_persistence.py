@@ -1,7 +1,6 @@
 import pandas as pd
 import pytest
 
-from scripts.load_preparation_to_postgres import _rows
 from src.persistence import (
     CLUB_COLUMNS,
     FBREF_MATCH_COLUMNS,
@@ -125,12 +124,6 @@ def test_validation_rejects_duplicate_player_ids():
 
     with pytest.raises(ValueError, match="present and unique"):
         validate_preparation_exports(exports)
-
-
-def test_loader_converts_nullable_integer_columns_to_postgres_integers():
-    frame = pd.DataFrame({"minutes": [900.0, float("nan")], "fbref_row_index": [4, 5]})
-
-    assert _rows(frame) == [(900, 4), (None, 5)]
 
 
 def test_build_exports_rejects_a_club_without_country_metadata():

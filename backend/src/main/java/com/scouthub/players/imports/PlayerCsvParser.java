@@ -11,28 +11,30 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
- * Reads Saad's two export files into typed rows.
- * <p>
- * {@code players_clean.csv} has the 25 columns produced by {@code ml/notebooks/01_preparation.ipynb};
- * {@code age} is ignored (the API computes it from {@code birth_date}) and only the columns that
- * map to the {@code players} table are imported. {@code players_audit.csv} is optional and maps
- * to the {@code player_audit} table. All format errors are collected with their line number so
- * one run reports every problem instead of stopping at the first.
+ * Parses the canonical players.csv, clubs.csv, and player_fbref_matches.csv exports.
+ * Format errors include their CSV line number and are collected before the import is rejected.
  */
 final class PlayerCsvParser {
 
     static final Set<String> REQUIRED_PLAYER_COLUMNS = Set.of(
-            "player_id", "name", "club_id", "club", "league", "minutes");
-    static final Set<String> REQUIRED_AUDIT_COLUMNS = Set.of("player_id", "match_status");
+            "id", "name", "club_id", "league", "minutes");
+    static final Set<String> REQUIRED_CLUB_COLUMNS = Set.of("id", "name", "league", "country");
+    static final Set<String> REQUIRED_MATCH_COLUMNS = Set.of(
+            "player_id", "fbref_row_index", "source_sha256", "fbref_player", "fbref_squad",
+            "fbref_birth_year", "match_status", "match_score", "is_goalkeeper", "minutes",
+            "goals_p90", "assists_p90", "xg_p90", "prog_passes_p90", "prog_carries_p90",
+            "tackles_p90", "interceptions_p90", "dribbles_p90");
+    private static final Set<String> MATCH_STATUSES = Set.of("exact", "fuzzy", "nominal", "autre_club");
     private static final Set<String> MISSING = Set.of("", "na", "n/a", "null", "none", "nan", "-", "?");
     private static final int MAX_REPORTED_ERRORS = 20;
+    private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
 
     record PlayerRow(
             long playerId,
@@ -46,7 +48,6 @@ final class PlayerCsvParser {
             String nationality,
             String countryOfBirth,
             Long clubId,
-            String clubName,
             String league,
             LocalDate contractExpiration,
             Long marketValueEur,
@@ -61,104 +62,196 @@ final class PlayerCsvParser {
             Double dribblesP90) {
     }
 
-    record ClubRow(long id, String name, String league) {
+    record ClubRow(long id, String name, String league, String country) {
     }
 
     record AuditRow(
             long playerId,
-            String matchStatus,
-            Double matchScore,
+            int fbrefRowIndex,
+            String sourceSha256,
             String fbrefPlayer,
             String fbrefSquad,
-            Boolean isGoalkeeper) {
+            int fbrefBirthYear,
+            String matchStatus,
+            Double matchScore,
+            boolean isGoalkeeper,
+            Integer minutes,
+            Double goalsP90,
+            Double assistsP90,
+            Double xgP90,
+            Double progPassesP90,
+            Double progCarriesP90,
+            Double tacklesP90,
+            Double interceptionsP90,
+            Double dribblesP90) {
     }
 
-    record ParsedPlayers(List<PlayerRow> players, List<ClubRow> clubs) {
+    record ParsedExports(List<PlayerRow> players, List<ClubRow> clubs, List<AuditRow> matches) {
     }
 
     private PlayerCsvParser() {
     }
 
-    static ParsedPlayers parsePlayers(Reader reader) {
-        ParsedCsv csv = parseCsv(reader, "Fichier joueurs");
+    static List<PlayerRow> parsePlayers(Reader reader) {
+        ParsedCsv csv = parseCsv(reader, "Fichier players.csv");
         Map<String, Integer> columns = columns(csv);
-        requireColumns(columns, REQUIRED_PLAYER_COLUMNS, "Fichier joueurs");
+        requireColumns(columns, REQUIRED_PLAYER_COLUMNS, "Fichier players.csv");
 
         List<PlayerRow> players = new ArrayList<>(csv.rows().size());
-        Map<Long, ClubRow> clubs = new LinkedHashMap<>();
         Set<Long> seenPlayerIds = new HashSet<>();
         ErrorCollector errors = new ErrorCollector();
-
         for (int i = 0; i < csv.rows().size(); i++) {
-            List<String> row = csv.rows().get(i);
-            int line = i + 2; // header is line 1
             try {
-                PlayerRow player = parsePlayer(row, columns);
+                PlayerRow player = parsePlayer(csv.rows().get(i), columns);
                 if (player.playerId() <= 0) {
-                    throw new IllegalArgumentException("player_id doit être strictement positif.");
+                    throw new IllegalArgumentException("id doit être strictement positif.");
                 }
                 if (!seenPlayerIds.add(player.playerId())) {
-                    throw new IllegalArgumentException("player_id en double : " + player.playerId() + ".");
+                    throw new IllegalArgumentException("id en double : " + player.playerId() + ".");
                 }
-                if (player.clubId() != null) {
-                    ClubRow existing = clubs.get(player.clubId());
-                    if (existing == null) {
-                        clubs.put(player.clubId(), new ClubRow(player.clubId(), player.clubName(), player.league()));
-                    } else {
-                        if (!existing.name().equals(player.clubName())) {
-                            throw new IllegalArgumentException("club_id " + player.clubId() + " a deux noms : « "
-                                    + existing.name() + " » et « " + player.clubName() + " ».");
-                        }
-                        if (existing.league() != null && player.league() != null
-                                && !existing.league().equalsIgnoreCase(player.league())) {
-                            throw new IllegalArgumentException("club_id " + player.clubId() + " a deux ligues : « "
-                                    + existing.league() + " » et « " + player.league() + " ».");
-                        }
-                        if (existing.league() == null && player.league() != null) {
-                            clubs.put(player.clubId(), new ClubRow(player.clubId(), existing.name(), player.league()));
-                        }
-                    }
+                if (player.clubId() <= 0) {
+                    throw new IllegalArgumentException("club_id doit être strictement positif.");
                 }
                 players.add(player);
             } catch (IllegalArgumentException e) {
-                errors.add("ligne " + line + " : " + e.getMessage());
+                errors.add("ligne " + (i + 2) + " : " + e.getMessage());
             }
         }
-        errors.throwIfAny("Fichier joueurs invalide");
-        return new ParsedPlayers(List.copyOf(players), List.copyOf(clubs.values()));
+        errors.throwIfAny("Fichier players.csv invalide");
+        return List.copyOf(players);
     }
 
-    static List<AuditRow> parseAudit(Reader reader) {
-        ParsedCsv csv = parseCsv(reader, "Fichier audit");
+    static List<ClubRow> parseClubs(Reader reader) {
+        ParsedCsv csv = parseCsv(reader, "Fichier clubs.csv");
         Map<String, Integer> columns = columns(csv);
-        requireColumns(columns, REQUIRED_AUDIT_COLUMNS, "Fichier audit");
+        requireColumns(columns, REQUIRED_CLUB_COLUMNS, "Fichier clubs.csv");
 
-        List<AuditRow> rows = new ArrayList<>(csv.rows().size());
+        List<ClubRow> clubs = new ArrayList<>(csv.rows().size());
         Set<Long> seenIds = new HashSet<>();
         ErrorCollector errors = new ErrorCollector();
         for (int i = 0; i < csv.rows().size(); i++) {
             List<String> row = csv.rows().get(i);
-            int line = i + 2;
             try {
-                long playerId = requiredLong(row, columns, "player_id", "player_id");
-                if (playerId <= 0) {
-                    throw new IllegalArgumentException("player_id doit être strictement positif.");
+                long id = requiredLong(row, columns, "id", "id");
+                if (id <= 0) {
+                    throw new IllegalArgumentException("id doit être strictement positif.");
                 }
-                if (!seenIds.add(playerId)) {
-                    throw new IllegalArgumentException("player_id en double : " + playerId + ".");
+                if (!seenIds.add(id)) {
+                    throw new IllegalArgumentException("id de club en double : " + id + ".");
                 }
-                String status = requiredText(row, columns, "match_status", 30);
-                Double score = optionalDouble(row, columns, "match_score", "match_score");
-                String fbrefPlayer = optionalText(row, columns, "Player FBref", 200);
-                String fbrefSquad = optionalText(row, columns, "Squad FBref", 200);
-                Boolean goalkeeper = optionalBoolean(row, columns, "is_goalkeeper", "is_goalkeeper");
-                rows.add(new AuditRow(playerId, status, score, fbrefPlayer, fbrefSquad, goalkeeper));
+                clubs.add(new ClubRow(
+                        id,
+                        requiredText(row, columns, "name", 150),
+                        requiredText(row, columns, "league", 100),
+                        requiredText(row, columns, "country", 100)));
             } catch (IllegalArgumentException e) {
-                errors.add("ligne " + line + " : " + e.getMessage());
+                errors.add("ligne " + (i + 2) + " : " + e.getMessage());
             }
         }
-        errors.throwIfAny("Fichier audit invalide");
-        return List.copyOf(rows);
+        errors.throwIfAny("Fichier clubs.csv invalide");
+        return List.copyOf(clubs);
+    }
+
+    static List<AuditRow> parseMatches(Reader reader) {
+        ParsedCsv csv = parseCsv(reader, "Fichier player_fbref_matches.csv");
+        Map<String, Integer> columns = columns(csv);
+        requireColumns(columns, REQUIRED_MATCH_COLUMNS, "Fichier player_fbref_matches.csv");
+
+        List<AuditRow> matches = new ArrayList<>(csv.rows().size());
+        Set<Long> seenPlayerIds = new HashSet<>();
+        Set<String> seenSourceRows = new HashSet<>();
+        ErrorCollector errors = new ErrorCollector();
+        for (int i = 0; i < csv.rows().size(); i++) {
+            List<String> row = csv.rows().get(i);
+            try {
+                long playerId = requiredLong(row, columns, "player_id", "player_id");
+                int rowIndex = requiredInteger(row, columns, "fbref_row_index", "fbref_row_index");
+                String sourceSha = requiredText(row, columns, "source_sha256", 64);
+                String status = requiredText(row, columns, "match_status", 20);
+                if (playerId <= 0 || rowIndex < 0) {
+                    throw new IllegalArgumentException("player_id doit être positif et fbref_row_index non négatif.");
+                }
+                if (!SHA256.matcher(sourceSha).matches()) {
+                    throw new IllegalArgumentException("source_sha256 doit être un SHA-256 hexadécimal.");
+                }
+                if (!MATCH_STATUSES.contains(status)) {
+                    throw new IllegalArgumentException("match_status non pris en charge : « " + status + " ».");
+                }
+                if (!seenPlayerIds.add(playerId)) {
+                    throw new IllegalArgumentException("player_id en double : " + playerId + ".");
+                }
+                if (!seenSourceRows.add(sourceSha + ":" + rowIndex)) {
+                    throw new IllegalArgumentException("ligne source FBref déjà utilisée.");
+                }
+                matches.add(new AuditRow(
+                        playerId,
+                        rowIndex,
+                        sourceSha,
+                        requiredText(row, columns, "fbref_player", 150),
+                        requiredText(row, columns, "fbref_squad", 150),
+                        requiredInteger(row, columns, "fbref_birth_year", "fbref_birth_year"),
+                        status,
+                        optionalDouble(row, columns, "match_score", "match_score"),
+                        requiredBoolean(row, columns, "is_goalkeeper", "is_goalkeeper"),
+                        optionalInteger(row, columns, "minutes", "minutes"),
+                        p90(row, columns, "goals_p90"),
+                        p90(row, columns, "assists_p90"),
+                        p90(row, columns, "xg_p90"),
+                        p90(row, columns, "prog_passes_p90"),
+                        p90(row, columns, "prog_carries_p90"),
+                        p90(row, columns, "tackles_p90"),
+                        p90(row, columns, "interceptions_p90"),
+                        p90(row, columns, "dribbles_p90")));
+            } catch (IllegalArgumentException e) {
+                errors.add("ligne " + (i + 2) + " : " + e.getMessage());
+            }
+        }
+        errors.throwIfAny("Fichier player_fbref_matches.csv invalide");
+        return List.copyOf(matches);
+    }
+
+    static ParsedExports parseExports(Reader playersReader, Reader clubsReader, Reader matchesReader) {
+        List<PlayerRow> players = parsePlayers(playersReader);
+        List<ClubRow> clubs = parseClubs(clubsReader);
+        List<AuditRow> matches = parseMatches(matchesReader);
+        validateReferences(players, clubs, matches);
+        return new ParsedExports(players, clubs, matches);
+    }
+
+    private static void validateReferences(List<PlayerRow> players, List<ClubRow> clubs, List<AuditRow> matches) {
+        Set<Long> playerIds = new HashSet<>();
+        Map<Long, ClubRow> clubsById = new HashMap<>();
+        for (PlayerRow player : players) {
+            playerIds.add(player.playerId());
+        }
+        for (ClubRow club : clubs) {
+            clubsById.put(club.id(), club);
+        }
+        for (PlayerRow player : players) {
+            ClubRow club = clubsById.get(player.clubId());
+            if (club == null) {
+                throw new PlayerImportException("club_id " + player.clubId()
+                        + " du joueur " + player.playerId() + " est absent de clubs.csv.");
+            }
+            if (!club.league().equals(player.league())) {
+                throw new PlayerImportException("Ligue incohérente pour le joueur " + player.playerId()
+                        + " et le club " + player.clubId() + ".");
+            }
+        }
+        Set<Long> matchedPlayerIds = new HashSet<>();
+        for (AuditRow match : matches) {
+            matchedPlayerIds.add(match.playerId());
+            if (!playerIds.contains(match.playerId())) {
+                throw new PlayerImportException("player_id " + match.playerId()
+                        + " du fichier d'audit est absent de players.csv.");
+            }
+        }
+        if (!matchedPlayerIds.equals(playerIds)) {
+            Set<Long> missing = new HashSet<>(playerIds);
+            missing.removeAll(matchedPlayerIds);
+            throw new PlayerImportException("Fichier d'audit incomplet : joueurs sans lien FBref : "
+                    + missing.stream().limit(10).toList() + ".");
+        }
     }
 
     private static ParsedCsv parseCsv(Reader reader, String label) {
@@ -187,20 +280,9 @@ final class PlayerCsvParser {
     }
 
     private static PlayerRow parsePlayer(List<String> row, Map<String, Integer> columns) {
-        long playerId = requiredLong(row, columns, "player_id", "player_id");
+        long id = requiredLong(row, columns, "id", "id");
         String name = requiredText(row, columns, "name", 150);
-        Long clubId = optionalLong(row, columns, "club_id", "club_id");
-        String clubName = optionalText(row, columns, "club", 150);
-        if (clubId != null && clubId <= 0) {
-            throw new IllegalArgumentException("club_id doit être strictement positif.");
-        }
-        if (clubId != null && clubName == null) {
-            throw new IllegalArgumentException("club manquant pour club_id " + clubId + ".");
-        }
-        if (clubId == null && clubName != null) {
-            throw new IllegalArgumentException("club_id manquant pour le club « " + clubName + " ».");
-        }
-        String league = optionalText(row, columns, "league", 100);
+        long clubId = requiredLong(row, columns, "club_id", "club_id");
         Integer minutes = optionalInteger(row, columns, "minutes", "minutes");
         if (minutes != null && minutes < 0) {
             throw new IllegalArgumentException("minutes ne peut pas être négatif.");
@@ -209,12 +291,12 @@ final class PlayerCsvParser {
         if (marketValue != null && marketValue < 0) {
             throw new IllegalArgumentException("market_value_eur ne peut pas être négatif.");
         }
-        Integer heightCm = optionalInteger(row, columns, "height", "height");
+        Integer heightCm = optionalInteger(row, columns, "height_cm", "height_cm");
         if (heightCm != null && (heightCm <= 0 || heightCm > 300)) {
-            throw new IllegalArgumentException("height hors limites : " + heightCm + ".");
+            throw new IllegalArgumentException("height_cm hors limites : " + heightCm + ".");
         }
         return new PlayerRow(
-                playerId,
+                id,
                 optionalText(row, columns, "fbref_id", 20),
                 name,
                 optionalDate(row, columns, "birth_date", "birth_date"),
@@ -225,8 +307,7 @@ final class PlayerCsvParser {
                 optionalText(row, columns, "nationality", 100),
                 optionalText(row, columns, "country_of_birth", 100),
                 clubId,
-                clubName,
-                league,
+                requiredText(row, columns, "league", 100),
                 optionalDate(row, columns, "contract_expiration", "contract_expiration"),
                 marketValue,
                 minutes,
@@ -248,17 +329,11 @@ final class PlayerCsvParser {
         return value;
     }
 
-    // ── cell readers ─────────────────────────────────────────────────────────────
-
     private static String cell(List<String> row, Map<String, Integer> columns, String column) {
         Integer index = columns.get(column);
-        if (index == null || index >= row.size()) {
-            return "";
-        }
-        return row.get(index);
+        return index == null || index >= row.size() ? "" : row.get(index);
     }
 
-    /** Blank/NA-like cells become {@code null}; other values are trimmed and length-checked. */
     private static String clean(String raw) {
         if (raw == null) {
             return null;
@@ -307,6 +382,14 @@ final class PlayerCsvParser {
         }
     }
 
+    private static int requiredInteger(List<String> row, Map<String, Integer> columns, String column, String label) {
+        Integer value = optionalInteger(row, columns, column, label);
+        if (value == null) {
+            throw new IllegalArgumentException(label + " est obligatoire.");
+        }
+        return value;
+    }
+
     private static Integer optionalInteger(List<String> row, Map<String, Integer> columns, String column, String label) {
         Long value = optionalLong(row, columns, column, label);
         if (value == null) {
@@ -334,10 +417,10 @@ final class PlayerCsvParser {
         }
     }
 
-    private static Boolean optionalBoolean(List<String> row, Map<String, Integer> columns, String column, String label) {
+    private static boolean requiredBoolean(List<String> row, Map<String, Integer> columns, String column, String label) {
         String value = clean(cell(row, columns, column));
         if (value == null) {
-            return null;
+            throw new IllegalArgumentException(label + " est obligatoire.");
         }
         Boolean parsed = DatasetProfiler.parseBoolean(value);
         if (parsed == null) {

@@ -1,4 +1,4 @@
-# FBref preparation and PostgreSQL loading
+# FBref preparation and PostgreSQL import
 
 ## Regenerate the data
 
@@ -13,23 +13,38 @@ python scripts\run_preparation.py --kernel-name scouthub-ml
 The notebook reads the source files from `data/raw/`, refreshes its saved outputs, and writes these reproducible exports to the Git-ignored `data/processed/` directory:
 
 - `players.csv`: V1-compatible player columns, with Transfermarkt IDs as `id` and `fbref_id` left null because FBref supplies no official player identifier.
-- `clubs.csv`: all clubs referenced by the exported players (96 in the current dataset), keyed by Transfermarkt `club_id`, with domestic competition and country.
+- `clubs.csv`: all clubs referenced by the exported players, keyed by Transfermarkt `club_id`, with domestic competition and country.
 - `player_fbref_matches.csv`: one-to-one player-to-source-row cross-reference, including the FBref source SHA-256, zero-based raw data-row index, name, squad, birth year, match status, score, and FBref statistics.
 
-The source row index is only a locator within the hashed source file; it is not represented as an official FBref ID. Statistics for `nominal` and `autre_club` matches remain available in the audit export but are withheld from the API-facing `players.csv` until reviewed. The aggregate report at `reports/preparation_summary.md` records coverage and the higher-risk review cases without committing player-level exports.
+The source row index is only a locator within the hashed source file; it is not an official FBref ID. Statistics for `nominal` and `autre_club` matches remain available in the audit export but are withheld from the API-facing `players.csv` until reviewed. The aggregate report at `reports/preparation_summary.md` records coverage and the higher-risk review cases without committing player-level exports.
 
-Check the generated files without a database connection:
+## Validate and import
 
-```powershell
-python scripts\load_preparation_to_postgres.py --validate-only
+The Java importer is the only database loader. It validates the three canonical exports in dry-run mode, then upserts clubs, players, and FBref matches in one transaction. Run it from `backend/` after PostgreSQL is available:
+
+```bash
+./gradlew bootJar
+JAR=build/libs/scouthub-backend-0.1.0-SNAPSHOT.jar
+EXPORTS=../ml/data/processed
+
+# Validate all CSVs and cross-file keys without writing to PostgreSQL.
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/scouthub \
+SPRING_DATASOURCE_USERNAME=scouthub SPRING_DATASOURCE_PASSWORD=change_me \
+PLAYERS_IMPORT_PLAYERS_FILE="$EXPORTS/players.csv" \
+PLAYERS_IMPORT_CLUBS_FILE="$EXPORTS/clubs.csv" \
+PLAYERS_IMPORT_FBREF_MATCHES_FILE="$EXPORTS/player_fbref_matches.csv" \
+PLAYERS_IMPORT_DRY_RUN=true \
+java -jar "$JAR" --spring.main.web-application-type=none
+
+# Import after the dry-run succeeds (Flyway applies migrations on startup).
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/scouthub \
+SPRING_DATASOURCE_USERNAME=scouthub SPRING_DATASOURCE_PASSWORD=change_me \
+PLAYERS_IMPORT_PLAYERS_FILE="$EXPORTS/players.csv" \
+PLAYERS_IMPORT_CLUBS_FILE="$EXPORTS/clubs.csv" \
+PLAYERS_IMPORT_FBREF_MATCHES_FILE="$EXPORTS/player_fbref_matches.csv" \
+java -jar "$JAR" --spring.main.web-application-type=none
 ```
 
-## Load into PostgreSQL
+The import is idempotent on Transfermarkt player IDs, club IDs, and FBref match `player_id`s. The legacy `player_audit` table from migration `V20261220_1700` is retained for existing databases but is no longer read or written; `player_fbref_matches` is canonical.
 
-Apply the backend Flyway migrations, including `backend/src/main/resources/db/migration/V20261220_1500__player_fbref_matches.sql`, before loading. Then set `POSTGRES_URL` (or `DATABASE_URL`) to the target database and run:
-
-```powershell
-python scripts\load_preparation_to_postgres.py
-```
-
-The loader upserts clubs first, then players, then FBref cross-reference rows, in one transaction. Re-running it updates the same Transfermarkt player IDs and audit rows instead of inserting duplicates. It does not create or populate a fabricated `fbref_id`.
+The new table is added by `backend/src/main/resources/db/migration/V20261220_1800__player_fbref_matches.sql`, after the existing `V20261220_1700` migration, so Flyway can apply it both to a fresh database and to one already migrated through `1700`. Run `git fetch origin main` then `bash verify.sh origin/main` from the repository root to check migration names, duplicates, immutability, and ordering. The local database migration paths were not exercised in this environment because the Docker engine is unavailable.

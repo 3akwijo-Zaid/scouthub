@@ -1,5 +1,0 @@
-player_id,match_status,match_score,Player FBref,Squad FBref,is_goalkeeper
-42,exact,100.0,Achraf Hakimi,Paris Saint-Germain,false
-43,exact,100.0,Brahim Diaz,Real Madrid,false
-44,nominal,91.5,Ayoub El Kaabi,Wydad AC,false
-45,autre_club,100.0,Sans Club Test,Botola XI,true

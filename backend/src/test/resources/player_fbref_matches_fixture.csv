@@ -1,0 +1,5 @@
+player_id,fbref_row_index,source_sha256,fbref_player,fbref_squad,fbref_birth_year,match_status,match_score,is_goalkeeper,minutes,goals_p90,assists_p90,xg_p90,prog_passes_p90,prog_carries_p90,tackles_p90,interceptions_p90,dribbles_p90
+42,100,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,Achraf Hakimi,Paris Saint-Germain,1998,exact,100.0,false,2740,0.16,0.20,0.12,5.8,4.1,2.3,1.7,1.2
+43,101,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,Brahim Díaz,Real Madrid,1999,fuzzy,100.0,false,1900,0.31,0.25,0.28,4.9,6.2,0.9,0.6,3.3
+44,102,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,Ayoub El Kaabi,Wydad AC,1993,nominal,91.5,false,,0.52,0.11,0.47,2.4,2.0,0.5,0.4,1.4
+45,103,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,Sans Club Test,Paris Saint-Germain,2001,autre_club,100.0,true,,,,,,,,,

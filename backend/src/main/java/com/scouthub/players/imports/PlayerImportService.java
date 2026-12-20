@@ -2,7 +2,7 @@ package com.scouthub.players.imports;
 
 import com.scouthub.players.imports.PlayerCsvParser.AuditRow;
 import com.scouthub.players.imports.PlayerCsvParser.ClubRow;
-import com.scouthub.players.imports.PlayerCsvParser.ParsedPlayers;
+import com.scouthub.players.imports.PlayerCsvParser.ParsedExports;
 import com.scouthub.players.imports.PlayerCsvParser.PlayerRow;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -14,31 +14,22 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-/**
- * Loads Saad's preparation exports into PostgreSQL.
- * <p>
- * Clubs are upserted before players (FK), both by their Transfermarkt ids, so the import is
- * idempotent: running it again updates existing rows instead of duplicating them. The optional
- * audit file fills {@code player_audit} with the matching status/score and the FBref labels,
- * which keeps the FBref join available in the database even though {@code fbref_id} is empty.
- * Embeddings/vectors are untouched. Dry-run parses and validates both files without writing.
- */
+/** Imports the canonical three-file preparation export in a single transaction. */
 @Service
 public class PlayerImportService {
 
-    public record ImportReport(int players, int clubs, int auditRows, boolean dryRun) {
+    public record ImportReport(int players, int clubs, int fbrefMatches, boolean dryRun) {
     }
 
     private static final String UPSERT_CLUB = """
-            INSERT INTO clubs (id, name, league)
-            VALUES (?, ?, ?)
+            INSERT INTO clubs (id, name, league, country)
+            VALUES (?, ?, ?, ?)
             ON CONFLICT (id) DO UPDATE SET
                 name = EXCLUDED.name,
-                league = COALESCE(EXCLUDED.league, clubs.league)""";
+                league = EXCLUDED.league,
+                country = EXCLUDED.country""";
 
     private static final String UPSERT_PLAYER = """
             INSERT INTO players (
@@ -73,16 +64,32 @@ public class PlayerImportService {
                 dribbles_p90 = EXCLUDED.dribbles_p90,
                 updated_at = now()""";
 
-    private static final String UPSERT_AUDIT = """
-            INSERT INTO player_audit (
-                player_id, match_status, match_score, fbref_player, fbref_squad, is_goalkeeper)
-            VALUES (?, ?, ?, ?, ?, ?)
+    private static final String UPSERT_FBREF_MATCH = """
+            INSERT INTO player_fbref_matches (
+                player_id, fbref_row_index, source_sha256, fbref_player, fbref_squad,
+                fbref_birth_year, match_status, match_score, is_goalkeeper, minutes,
+                goals_p90, assists_p90, xg_p90, prog_passes_p90, prog_carries_p90,
+                tackles_p90, interceptions_p90, dribbles_p90)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (player_id) DO UPDATE SET
-                match_status = EXCLUDED.match_status,
-                match_score = EXCLUDED.match_score,
+                fbref_row_index = EXCLUDED.fbref_row_index,
+                source_sha256 = EXCLUDED.source_sha256,
                 fbref_player = EXCLUDED.fbref_player,
                 fbref_squad = EXCLUDED.fbref_squad,
-                is_goalkeeper = EXCLUDED.is_goalkeeper""";
+                fbref_birth_year = EXCLUDED.fbref_birth_year,
+                match_status = EXCLUDED.match_status,
+                match_score = EXCLUDED.match_score,
+                is_goalkeeper = EXCLUDED.is_goalkeeper,
+                minutes = EXCLUDED.minutes,
+                goals_p90 = EXCLUDED.goals_p90,
+                assists_p90 = EXCLUDED.assists_p90,
+                xg_p90 = EXCLUDED.xg_p90,
+                prog_passes_p90 = EXCLUDED.prog_passes_p90,
+                prog_carries_p90 = EXCLUDED.prog_carries_p90,
+                tackles_p90 = EXCLUDED.tackles_p90,
+                interceptions_p90 = EXCLUDED.interceptions_p90,
+                dribbles_p90 = EXCLUDED.dribbles_p90,
+                updated_at = now()""";
 
     private final JdbcTemplate jdbc;
 
@@ -91,50 +98,28 @@ public class PlayerImportService {
     }
 
     @Transactional
-    public ImportReport importFiles(Path playersFile, Path auditFile, boolean dryRun) {
-        if (playersFile == null) {
-            throw new PlayerImportException("Aucun fichier joueurs fourni.");
+    public ImportReport importFiles(Path playersFile, Path clubsFile, Path fbrefMatchesFile, boolean dryRun) {
+        if (playersFile == null || clubsFile == null || fbrefMatchesFile == null) {
+            throw new PlayerImportException("Les trois fichiers players.csv, clubs.csv et player_fbref_matches.csv sont requis.");
         }
         try (Reader players = Files.newBufferedReader(playersFile, StandardCharsets.UTF_8);
-             Reader audit = auditFile == null ? null : Files.newBufferedReader(auditFile, StandardCharsets.UTF_8)) {
-            return importReaders(players, audit, dryRun);
+             Reader clubs = Files.newBufferedReader(clubsFile, StandardCharsets.UTF_8);
+             Reader matches = Files.newBufferedReader(fbrefMatchesFile, StandardCharsets.UTF_8)) {
+            return importReaders(players, clubs, matches, dryRun);
         } catch (IOException e) {
             throw new PlayerImportException("Lecture impossible : " + e.getMessage(), e);
         }
     }
 
-    /** Package-private entry point for tests; callers pass readers opened on the CSV files. */
-    ImportReport importReaders(Reader playersReader, Reader auditReader, boolean dryRun) {
-        ParsedPlayers parsed = PlayerCsvParser.parsePlayers(playersReader);
-        List<AuditRow> auditRows = auditReader == null ? List.of() : PlayerCsvParser.parseAudit(auditReader);
-        checkAuditReferences(parsed.players(), auditRows);
-
+    ImportReport importReaders(Reader playersReader, Reader clubsReader, Reader matchesReader, boolean dryRun) {
+        ParsedExports parsed = PlayerCsvParser.parseExports(playersReader, clubsReader, matchesReader);
         if (!dryRun) {
             upsertClubs(parsed.clubs());
             upsertPlayers(parsed.players());
-            upsertAudit(auditRows);
+            upsertFbrefMatches(parsed.matches());
         }
-        return new ImportReport(parsed.players().size(), parsed.clubs().size(), auditRows.size(), dryRun);
-    }
-
-    private static void checkAuditReferences(List<PlayerRow> players, List<AuditRow> auditRows) {
-        if (auditRows.isEmpty()) {
-            return;
-        }
-        Set<Long> ids = new HashSet<>();
-        for (PlayerRow player : players) {
-            ids.add(player.playerId());
-        }
-        List<Long> missing = auditRows.stream()
-                .map(AuditRow::playerId)
-                .filter(id -> !ids.contains(id))
-                .distinct()
-                .limit(10)
-                .toList();
-        if (!missing.isEmpty()) {
-            throw new PlayerImportException("Fichier audit invalide : player_id absent(s) du fichier joueurs : "
-                    + missing + ".");
-        }
+        return new ImportReport(
+                parsed.players().size(), parsed.clubs().size(), parsed.matches().size(), dryRun);
     }
 
     private void upsertClubs(List<ClubRow> clubs) {
@@ -143,7 +128,7 @@ public class PlayerImportService {
         }
         List<Object[]> args = new ArrayList<>(clubs.size());
         for (ClubRow club : clubs) {
-            args.add(new Object[]{club.id(), club.name(), club.league()});
+            args.add(new Object[]{club.id(), club.name(), club.league(), club.country()});
         }
         jdbc.batchUpdate(UPSERT_CLUB, args);
     }
@@ -153,27 +138,31 @@ public class PlayerImportService {
             return;
         }
         List<Object[]> args = new ArrayList<>(players.size());
-        for (PlayerRow p : players) {
+        for (PlayerRow player : players) {
             args.add(new Object[]{
-                    p.playerId(), p.fbrefId(), p.name(), p.birthDate(), p.position(), p.subPosition(),
-                    p.foot(), p.heightCm(), p.nationality(), p.countryOfBirth(), p.clubId(), p.league(),
-                    p.contractExpiration(), p.marketValueEur(), p.minutes(), p.goalsP90(), p.assistsP90(),
-                    p.xgP90(), p.progPassesP90(), p.progCarriesP90(), p.tacklesP90(), p.interceptionsP90(),
-                    p.dribblesP90()});
+                    player.playerId(), player.fbrefId(), player.name(), player.birthDate(), player.position(),
+                    player.subPosition(), player.foot(), player.heightCm(), player.nationality(),
+                    player.countryOfBirth(), player.clubId(), player.league(), player.contractExpiration(),
+                    player.marketValueEur(), player.minutes(), player.goalsP90(), player.assistsP90(),
+                    player.xgP90(), player.progPassesP90(), player.progCarriesP90(), player.tacklesP90(),
+                    player.interceptionsP90(), player.dribblesP90()});
         }
         jdbc.batchUpdate(UPSERT_PLAYER, args);
     }
 
-    private void upsertAudit(List<AuditRow> rows) {
-        if (rows.isEmpty()) {
+    private void upsertFbrefMatches(List<AuditRow> matches) {
+        if (matches.isEmpty()) {
             return;
         }
-        List<Object[]> args = new ArrayList<>(rows.size());
-        for (AuditRow row : rows) {
+        List<Object[]> args = new ArrayList<>(matches.size());
+        for (AuditRow match : matches) {
             args.add(new Object[]{
-                    row.playerId(), row.matchStatus(), row.matchScore(), row.fbrefPlayer(),
-                    row.fbrefSquad(), row.isGoalkeeper()});
+                    match.playerId(), match.fbrefRowIndex(), match.sourceSha256(), match.fbrefPlayer(),
+                    match.fbrefSquad(), match.fbrefBirthYear(), match.matchStatus(), match.matchScore(),
+                    match.isGoalkeeper(), match.minutes(), match.goalsP90(), match.assistsP90(),
+                    match.xgP90(), match.progPassesP90(), match.progCarriesP90(), match.tacklesP90(),
+                    match.interceptionsP90(), match.dribblesP90()});
         }
-        jdbc.batchUpdate(UPSERT_AUDIT, args);
+        jdbc.batchUpdate(UPSERT_FBREF_MATCH, args);
     }
 }

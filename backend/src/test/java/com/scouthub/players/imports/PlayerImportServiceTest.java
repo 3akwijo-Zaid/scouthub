@@ -32,35 +32,41 @@ class PlayerImportServiceTest {
     @Mock
     private JdbcTemplate jdbc;
 
-    private static Reader resource(String name) throws Exception {
-        return new InputStreamReader(PlayerImportServiceTest.class.getResourceAsStream(name), StandardCharsets.UTF_8);
+    private static Reader resource(String name) {
+        return new InputStreamReader(
+                PlayerImportServiceTest.class.getResourceAsStream(name), StandardCharsets.UTF_8);
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void importsClubsThenPlayersThenAudit() throws Exception {
+    void importsCanonicalExportsInForeignKeyOrder() {
         PlayerImportService service = new PlayerImportService(jdbc);
         when(jdbc.batchUpdate(anyString(), anyList())).thenReturn(new int[0]);
 
         PlayerImportService.ImportReport report = service.importReaders(
-                resource("/players_clean_fixture.csv"), resource("/players_audit_fixture.csv"), false);
+                resource("/players_fixture.csv"),
+                resource("/clubs_fixture.csv"),
+                resource("/player_fbref_matches_fixture.csv"),
+                false);
 
         assertEquals(4, report.players());
         assertEquals(3, report.clubs());
-        assertEquals(4, report.auditRows());
+        assertEquals(4, report.fbrefMatches());
         assertEquals(false, report.dryRun());
 
         var order = org.mockito.Mockito.inOrder(jdbc);
         ArgumentCaptor<List<Object[]>> clubArgs = ArgumentCaptor.forClass(List.class);
         ArgumentCaptor<List<Object[]>> playerArgs = ArgumentCaptor.forClass(List.class);
-        ArgumentCaptor<List<Object[]>> auditArgs = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<List<Object[]>> matchArgs = ArgumentCaptor.forClass(List.class);
         order.verify(jdbc).batchUpdate(startsWith("INSERT INTO clubs"), clubArgs.capture());
         order.verify(jdbc).batchUpdate(startsWith("INSERT INTO players"), playerArgs.capture());
-        order.verify(jdbc).batchUpdate(startsWith("INSERT INTO player_audit"), auditArgs.capture());
+        order.verify(jdbc).batchUpdate(startsWith("INSERT INTO player_fbref_matches"), matchArgs.capture());
 
         assertEquals(3, clubArgs.getValue().size());
-        assertEquals(List.of(1L, "Paris Saint-Germain", "Ligue 1"),
-                List.of(clubArgs.getValue().get(0)[0], clubArgs.getValue().get(0)[1], clubArgs.getValue().get(0)[2]));
+        assertEquals(
+                List.of(1L, "Paris Saint-Germain", "FR1", "France"),
+                List.of(clubArgs.getValue().get(0)[0], clubArgs.getValue().get(0)[1],
+                        clubArgs.getValue().get(0)[2], clubArgs.getValue().get(0)[3]));
 
         assertEquals(4, playerArgs.getValue().size());
         Object[] hakimi = playerArgs.getValue().get(0);
@@ -71,64 +77,82 @@ class PlayerImportServiceTest {
         assertEquals(LocalDate.of(1998, 11, 4), hakimi[3]);
         assertEquals(181, hakimi[7]);
         assertEquals(1L, hakimi[10]);
-        assertEquals("Ligue 1", hakimi[11]);
+        assertEquals("FR1", hakimi[11]);
         assertEquals(LocalDate.of(2026, 6, 30), hakimi[12]);
         assertEquals(60_000_000L, hakimi[13]);
         assertEquals(2740, hakimi[14]);
         assertEquals(0.16, hakimi[15]);
         assertEquals(1.2, hakimi[22]);
+        assertEquals(null, playerArgs.getValue().get(2)[14], "unreviewed player metrics remain withheld");
 
-        assertEquals(4, auditArgs.getValue().size());
-        Object[] audit = auditArgs.getValue().get(0);
-        assertEquals(42L, audit[0]);
-        assertEquals("exact", audit[1]);
-        assertEquals(100.0, audit[2]);
-        assertEquals("Achraf Hakimi", audit[3]);
-        assertEquals("Paris Saint-Germain", audit[4]);
-        assertEquals(false, audit[5]);
+        assertEquals(4, matchArgs.getValue().size());
+        Object[] match = matchArgs.getValue().get(0);
+        assertEquals(42L, match[0]);
+        assertEquals(100, match[1]);
+        assertEquals("a".repeat(64), match[2]);
+        assertEquals("Achraf Hakimi", match[3]);
+        assertEquals(1998, match[5]);
+        assertEquals("exact", match[6]);
+        assertEquals(false, match[8]);
+        assertEquals(2740, match[9]);
+        assertEquals(1.2, match[17]);
     }
 
     @Test
-    void dryRunValidatesWithoutTouchingTheDatabase() throws Exception {
+    void dryRunValidatesAllThreeFilesWithoutTouchingDatabase() {
         PlayerImportService service = new PlayerImportService(jdbc);
 
         PlayerImportService.ImportReport report = service.importReaders(
-                resource("/players_clean_fixture.csv"), resource("/players_audit_fixture.csv"), true);
+                resource("/players_fixture.csv"),
+                resource("/clubs_fixture.csv"),
+                resource("/player_fbref_matches_fixture.csv"),
+                true);
 
         assertEquals(4, report.players());
         assertEquals(3, report.clubs());
-        assertEquals(4, report.auditRows());
+        assertEquals(4, report.fbrefMatches());
         assertTrue(report.dryRun());
         verifyNoInteractions(jdbc);
     }
 
     @Test
-    void auditMustReferencePlayersFromTheSameExport() throws Exception {
+    void everyPlayerMustHaveExactlyOneAuditRow() {
         PlayerImportService service = new PlayerImportService(jdbc);
-        String players = "player_id,name,club_id,club,league,minutes\n"
-                + "1,Joueur A,1,Club A,Ligue 1,900\n";
-        String audit = "player_id,match_status\n1,exact\n99,exact\n";
+        String players = "id,name,club_id,league,minutes\n1,Player,1,GB1,900\n";
+        String clubs = "id,name,league,country\n1,Club,GB1,England\n";
+        String matches = "player_id,fbref_row_index,source_sha256,fbref_player,fbref_squad,"
+                + "fbref_birth_year,match_status,match_score,is_goalkeeper,minutes,goals_p90,"
+                + "assists_p90,xg_p90,prog_passes_p90,prog_carries_p90,tackles_p90,"
+                + "interceptions_p90,dribbles_p90\n";
 
         PlayerImportException error = assertThrows(PlayerImportException.class,
-                () -> service.importReaders(new java.io.StringReader(players), new java.io.StringReader(audit), false));
+                () -> service.importReaders(
+                        new java.io.StringReader(players),
+                        new java.io.StringReader(clubs),
+                        new java.io.StringReader(matches),
+                        false));
 
-        assertTrue(error.getMessage().contains("99"), error.getMessage());
+        assertTrue(error.getMessage().contains("joueurs sans lien FBref"), error.getMessage());
         verifyNoInteractions(jdbc);
     }
 
     @Test
-    void missingFileIsReportedWithAClearMessage(@org.junit.jupiter.api.io.TempDir Path dir) {
+    void missingFileIsReportedClearly(@org.junit.jupiter.api.io.TempDir Path dir) {
         PlayerImportService service = new PlayerImportService(jdbc);
         PlayerImportException error = assertThrows(PlayerImportException.class,
-                () -> service.importFiles(dir.resolve("nope.csv"), null, true));
+                () -> service.importFiles(
+                        dir.resolve("nope-players.csv"),
+                        dir.resolve("nope-clubs.csv"),
+                        dir.resolve("nope-matches.csv"),
+                        true));
         assertTrue(error.getMessage().contains("Lecture impossible"), error.getMessage());
         verifyNoInteractions(jdbc);
     }
 
     @Test
-    void runnerDoesNothingWhenNoFileIsConfigured() {
+    void runnerDoesNothingWhenNoFilesAreConfigured() {
         PlayerImportService service = org.mockito.Mockito.mock(PlayerImportService.class);
-        new PlayerImportRunner(service, "", "", false).run(null);
+        new PlayerImportRunner(service, "", "", "", false).run(null);
         verifyNoInteractions(service);
     }
 
@@ -136,12 +160,25 @@ class PlayerImportServiceTest {
     void runnerImportsConfiguredFiles(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
         PlayerImportService service = org.mockito.Mockito.mock(PlayerImportService.class);
         Path players = Files.createFile(dir.resolve("players.csv"));
-        Path audit = Files.createFile(dir.resolve("audit.csv"));
-        when(service.importFiles(players, audit, true))
+        Path clubs = Files.createFile(dir.resolve("clubs.csv"));
+        Path matches = Files.createFile(dir.resolve("matches.csv"));
+        when(service.importFiles(players, clubs, matches, true))
                 .thenReturn(new PlayerImportService.ImportReport(1, 1, 1, true));
 
-        new PlayerImportRunner(service, players.toString(), audit.toString(), true).run(null);
+        new PlayerImportRunner(
+                service, players.toString(), clubs.toString(), matches.toString(), true).run(null);
 
-        verify(service, times(1)).importFiles(players, audit, true);
+        verify(service, times(1)).importFiles(players, clubs, matches, true);
+    }
+
+    @Test
+    void runnerRejectsPartialConfiguration() {
+        PlayerImportService service = org.mockito.Mockito.mock(PlayerImportService.class);
+
+        PlayerImportException error = assertThrows(PlayerImportException.class,
+                () -> new PlayerImportRunner(service, "players.csv", "", "", false).run(null));
+
+        assertTrue(error.getMessage().contains("Configurez ensemble"));
+        verifyNoInteractions(service);
     }
 }

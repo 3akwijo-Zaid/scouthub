@@ -55,8 +55,9 @@ scouthub:
     min-score: ${RAG_MIN_SCORE:0.6}
   import:
     # Optional one-shot import of Saad's exports at startup (see README).
-    players-file: ${PLAYERS_IMPORT_FILE:}
-    audit-file:   ${PLAYERS_IMPORT_AUDIT_FILE:}
+    players-file: ${PLAYERS_IMPORT_PLAYERS_FILE:}
+    clubs-file: ${PLAYERS_IMPORT_CLUBS_FILE:}
+    fbref-matches-file: ${PLAYERS_IMPORT_FBREF_MATCHES_FILE:}
     dry-run:      ${PLAYERS_IMPORT_DRY_RUN:false}
 
 datasets:

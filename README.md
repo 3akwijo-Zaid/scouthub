@@ -37,42 +37,53 @@ npx @stoplight/prism-cli mock docs/api/openapi.yaml
 # → mock server sur http://localhost:4010
 ```
 
-## Import des joueurs (Role A)
+## Préparation et import des joueurs (Role A + Role C)
 
-L'API `GET /players` lit la table `players` (et `GET /players/{id}` le détail). Les exports attendus
-de Saad (`ml/notebooks/01_preparation.ipynb`, non versionnés — le notebook doit encore les écrire
-dans `ml/data/processed/`) sont :
+Le notebook `ml/notebooks/01_preparation.ipynb` produit les trois exports canoniques dans
+`ml/data/processed/` (répertoire ignoré par Git) :
 
-- `players_clean.csv` — colonnes `player_id,name,birth_date,age,position,...,dribbles_p90,fbref_id`
-- `players_audit.csv` — colonnes `player_id,match_status,match_score,Player FBref,Squad FBref,is_goalkeeper`
+- `players.csv` — colonnes alignées au schéma `players`; `fbref_id` reste vide car FBref ne fournit
+  pas d'identifiant officiel.
+- `clubs.csv` — les clubs Transfermarkt référencés par les joueurs, avec compétition et pays.
+- `player_fbref_matches.csv` — lien unique joueur ↔ ligne source FBref, hash SHA-256 du CSV source,
+  index de ligne, statut de rapprochement et statistiques.
 
-L'import est idempotent : il upsert les clubs puis les joueurs par identifiant Transfermarkt et
-remplit `player_audit` (la colonne `age` est ignorée, l'API la recalcule depuis `birth_date`).
-`fbref_id` reste vide (FBref n'a pas d'identifiant externe).
+Les statistiques des rapprochements `nominal` et `autre_club` restent dans l'audit, mais sont
+masquées dans `players.csv` tant que ces identités n'ont pas été vérifiées. `player_fbref_matches`
+est la table canonique. La table historique `player_audit` (migration `V20261220_1700`) est conservée
+pour compatibilité avec les bases existantes, mais le chargeur ne l'utilise plus.
+
+L'importeur Java lit les trois fichiers, les valide ensemble, puis effectue les upserts clubs →
+joueurs → liens FBref dans une transaction. Générer d'abord les exports avec les commandes du
+[guide de préparation](ml/docs/preparation-and-loading.md), puis depuis `backend/` :
 
 ```bash
 cd backend && ./gradlew bootJar
 JAR=build/libs/scouthub-backend-0.1.0-SNAPSHOT.jar
+EXPORTS=../ml/data/processed
 
-# 1. Validation sans écriture (dry-run)
+# 1. Validation complète sans écriture (dry-run)
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/scouthub \
 SPRING_DATASOURCE_USERNAME=scouthub SPRING_DATASOURCE_PASSWORD=change_me \
-PLAYERS_IMPORT_FILE=../ml/data/processed/players_clean.csv \
-PLAYERS_IMPORT_AUDIT_FILE=../ml/data/processed/players_audit.csv \
+PLAYERS_IMPORT_PLAYERS_FILE="$EXPORTS/players.csv" \
+PLAYERS_IMPORT_CLUBS_FILE="$EXPORTS/clubs.csv" \
+PLAYERS_IMPORT_FBREF_MATCHES_FILE="$EXPORTS/player_fbref_matches.csv" \
 PLAYERS_IMPORT_DRY_RUN=true \
 java -jar "$JAR" --spring.main.web-application-type=none
 
-# 2. Import réel
+# 2. Import idempotent en base (Flyway applique d'abord les migrations)
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/scouthub \
 SPRING_DATASOURCE_USERNAME=scouthub SPRING_DATASOURCE_PASSWORD=change_me \
-PLAYERS_IMPORT_FILE=../ml/data/processed/players_clean.csv \
-PLAYERS_IMPORT_AUDIT_FILE=../ml/data/processed/players_audit.csv \
+PLAYERS_IMPORT_PLAYERS_FILE="$EXPORTS/players.csv" \
+PLAYERS_IMPORT_CLUBS_FILE="$EXPORTS/clubs.csv" \
+PLAYERS_IMPORT_FBREF_MATCHES_FILE="$EXPORTS/player_fbref_matches.csv" \
 java -jar "$JAR" --spring.main.web-application-type=none
 ```
 
-Le log doit afficher `1 797 joueurs, 96 clubs, 1 797 lignes d'audit` à partir de l'export complet.
-Sans fichier configuré, le runner ne fait rien ; l'import est aussi possible en laissant le
-backend tourner (le runner s'exécute une fois au démarrage).
+Le log doit afficher `1 797 joueurs, 96 clubs, 1 797 liens FBref` pour l'export actuel. Les détails
+de régénération sont dans [ml/docs/preparation-and-loading.md](ml/docs/preparation-and-loading.md).
+Sans les trois variables `PLAYERS_IMPORT_*_FILE`, l'importeur ne fait rien ; une configuration
+partielle est explicitement rejetée.
 
 ## Scout Copilot (RAG)
 
@@ -116,5 +127,7 @@ marqueurs `[n]`, une ligne déterministe `Sources : [1] titre ; …` est ajouté
 
 - **Migrations Flyway** : `V1__init.sql` contient les tables partagées. Ensuite, chaque migration est nommée avec un horodatage
   (`V20261121_1800__datasets.sql`) pour que deux branches ne prennent jamais le même numéro de version.
+- **Vérification des migrations** : `git fetch origin main` puis `bash verify.sh origin/main` vérifie les noms, doublons,
+  l'immutabilité des migrations fusionnées et le numéro des nouvelles migrations avant la dernière version de `main`.
 - **Erreurs API** : toutes les erreurs sont renvoyées au format RFC 7807 (`application/problem+json`) par `common/ApiExceptionHandler`.
 - **Tests** : `cd backend && ./gradlew build` · `cd ml && pip install -r requirements-dev.txt && pytest`.
