@@ -4,6 +4,8 @@ import com.scouthub.auth.AuthException;
 import com.scouthub.datasets.DatasetAccessDeniedException;
 import com.scouthub.datasets.DatasetImportException;
 import com.scouthub.datasets.DatasetNotFoundException;
+import com.scouthub.players.PlayerNotFoundException;
+import com.scouthub.players.PlayerQueryException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -39,6 +41,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DatasetAccessDeniedException.class)
     public ProblemDetail forbidden(DatasetAccessDeniedException e) {
         return problem(HttpStatus.FORBIDDEN, "Accès refusé", e.getMessage());
+    }
+
+    @ExceptionHandler(PlayerNotFoundException.class)
+    public ProblemDetail playerNotFound(PlayerNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "Ressource introuvable", e.getMessage());
+    }
+
+    @ExceptionHandler(PlayerQueryException.class)
+    public ProblemDetail badPlayerQuery(PlayerQueryException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
     }
 
     @ExceptionHandler(AuthException.class)
