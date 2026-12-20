@@ -3,6 +3,7 @@ package com.scouthub.common;
 import com.scouthub.auth.AuthException;
 import com.scouthub.datasets.DatasetAccessDeniedException;
 import com.scouthub.datasets.DatasetImportException;
+import com.scouthub.copilot.OllamaUnavailableException;
 import com.scouthub.datasets.DatasetNotFoundException;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.players.PlayerQueryException;
@@ -51,6 +52,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(PlayerQueryException.class)
     public ProblemDetail badPlayerQuery(PlayerQueryException e) {
         return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
+    }
+
+    @ExceptionHandler(OllamaUnavailableException.class)
+    public ProblemDetail ollamaUnavailable(OllamaUnavailableException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service indisponible", e.getMessage());
     }
 
     @ExceptionHandler(AuthException.class)
