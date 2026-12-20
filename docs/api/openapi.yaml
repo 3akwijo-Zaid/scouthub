@@ -267,6 +267,33 @@ components:
         playerId: { type: integer, format: int64 }
         chunks:   { type: integer, description: "Nombre de chunks embeddés et stockés" }
 
+    ReportSummary:
+      type: object
+      properties:
+        id:        { type: integer, format: int64 }
+        title:     { type: string }
+        playerId:  { type: integer, format: int64, description: "Absent quand le rapport n'est rattaché à aucun joueur" }
+        chunks:    { type: integer, description: "Nombre de chunks indexés" }
+        createdAt: { type: string, format: date-time }
+
+    ReportDetail:
+      type: object
+      properties:
+        id:        { type: integer, format: int64 }
+        title:     { type: string }
+        body:      { type: string }
+        playerId:  { type: integer, format: int64, description: "Absent quand le rapport n'est rattaché à aucun joueur" }
+        chunks:    { type: integer, description: "Nombre de chunks indexés" }
+        createdAt: { type: string, format: date-time }
+
+    PagedReports:
+      type: object
+      properties:
+        content:  { type: array, items: { $ref: '#/components/schemas/ReportSummary' } }
+        totalItems: { type: integer, format: int64 }
+        page:     { type: integer }
+        pageSize: { type: integer }
+
     CopilotQuestion:
       type: object
       required: [question]
@@ -285,6 +312,9 @@ components:
 
     CopilotAnswer:
       type: object
+      description: |
+        If the chat model omits valid inline `[n]` citations, a deterministic
+        `\n\nSources : [1] title ; [2] title` line is appended to `answer`.
       properties:
         answer:  { type: string }
         sources: { type: array, items: { $ref: '#/components/schemas/CopilotSource' } }
@@ -630,6 +660,28 @@ paths:
 
   # ── Scout Copilot (owner: Zaid) ────────────────────────────────────────
   /reports:
+    get:
+      tags: [Reports]
+      summary: List scouting reports (newest first), optionally filtered by player
+      parameters:
+        - in: query
+          name: playerId
+          description: Transfermarkt player_id; omit for all reports.
+          schema: { type: integer, format: int64 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Paged report summaries (without body)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagedReports' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
     post:
       tags: [Reports]
       summary: Create a scouting report and index it for the Copilot (chunks + Ollama embeddings)
@@ -658,10 +710,37 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /reports/{id}:
+    get:
+      tags: [Reports]
+      summary: Read one full scouting report with its indexed chunk count
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Full report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Unknown report id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /copilot/ask:
     post:
       tags: [Copilot]
       summary: Ask the Scout Copilot a question answered from the indexed reports, with citations
+      description: |
+        Only chunks with cosine similarity >= `scouthub.rag.min-score` (`RAG_MIN_SCORE`, default 0.6)
+        are given to the chat model. If no chunk passes the threshold, `answer` explains that no
+        relevant excerpt was found and `sources` is empty (the model is not called).
       requestBody:
         required: true
         content:

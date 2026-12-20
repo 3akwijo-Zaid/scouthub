@@ -1,23 +1,28 @@
 package com.scouthub.copilot;
 
 import com.scouthub.copilot.dto.CreateReportRequest;
+import com.scouthub.copilot.dto.PagedReports;
 import com.scouthub.copilot.dto.ReportCreated;
+import com.scouthub.copilot.dto.ReportDetail;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 
 /**
- * Scouting reports, indexed for the Scout Copilot. Any logged-in user can add one;
- * the author is taken from the JWT (never from the request body).
+ * Scouting reports, indexed for the Scout Copilot. Any logged-in user can add, list and read
+ * reports; the author is taken from the JWT (never from the request body).
  */
 @RestController
 @RequestMapping("/reports")
@@ -28,6 +33,20 @@ public class ReportController {
 
     public ReportController(RagService service) {
         this.service = service;
+    }
+
+    @GetMapping
+    @Operation(summary = "Lister les rapports de scouting (du plus récent au plus ancien, filtre playerId)")
+    public PagedReports list(@RequestParam(value = "playerId", required = false) Long playerId,
+                             @RequestParam(value = "page", defaultValue = "0") int page,
+                             @RequestParam(value = "size", defaultValue = "20") int size) {
+        return service.listReports(playerId, page, size);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Lire un rapport de scouting complet")
+    public ReportDetail get(@PathVariable("id") long id) {
+        return service.getReport(id);
     }
 
     @PostMapping

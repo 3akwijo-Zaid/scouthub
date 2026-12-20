@@ -74,6 +74,16 @@ Le log doit afficher `1 797 joueurs, 96 clubs, 1 797 lignes d'audit` à partir d
 Sans fichier configuré, le runner ne fait rien ; l'import est aussi possible en laissant le
 backend tourner (le runner s'exécute une fois au démarrage).
 
+## Scout Copilot (RAG)
+
+Les rapports se créent avec `POST /api/reports` (le corps est découpé en chunks, embeddés par
+Ollama puis stockés dans pgvector), se listent avec `GET /api/reports` (pagination, filtre
+`playerId`) et se lisent avec `GET /api/reports/{id}`. `POST /api/copilot/ask` ne transmet au
+modèle de chat que les chunks dont la similarité cosinus atteint `RAG_MIN_SCORE` (défaut `0.6`) ;
+en dessous, le Copilot répond qu'aucun extrait n'est pertinent et n'appelle pas le modèle.
+`RAG_TOP_K` (défaut `5`) borne le nombre de chunks candidats. Si le modèle omet les
+marqueurs `[n]`, une ligne déterministe `Sources : [1] titre ; …` est ajoutée à la réponse.
+
 ## Services
 
 | Service    | URL locale             | Description               |

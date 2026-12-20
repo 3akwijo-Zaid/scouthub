@@ -4,7 +4,10 @@ import com.scouthub.copilot.RagRepository.RetrievedChunk;
 import com.scouthub.copilot.dto.CopilotAnswer;
 import com.scouthub.copilot.dto.CopilotSource;
 import com.scouthub.copilot.dto.CreateReportRequest;
+import com.scouthub.copilot.dto.PagedReports;
 import com.scouthub.copilot.dto.ReportCreated;
+import com.scouthub.copilot.dto.ReportDetail;
+import com.scouthub.copilot.dto.ReportSummary;
 import com.scouthub.players.PlayerNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -13,12 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Scout Copilot skeleton (CdC Sprint 3): a scouting report is chunked, each chunk is
  * embedded with Ollama and stored in pgvector; a question is embedded, the closest chunks
  * are retrieved by cosine distance and given to the chat model as the only context.
- * The answer cites the reports it was given; nothing is generated when there is no report.
+ * Chunks below {@code scouthub.rag.min-score} are discarded, so an unrelated question
+ * gets no answer instead of the model's general knowledge.
  */
 @Service
 public class RagService {
@@ -26,10 +31,19 @@ public class RagService {
     /** nomic-embed-text returns 768 dimensions; must match {@code vector(768)} in the migration. */
     static final int EMBEDDING_DIMENSIONS = 768;
     static final int EXCERPT_CHARS = 160;
+    static final int MAX_PAGE_SIZE = 100;
+
+    static final String NO_REPORTS_ANSWER =
+            "Aucun rapport de scouting n'est indexé pour l'instant : ajoutez un rapport avant d'interroger le Copilot.";
+    static final String NO_RELEVANT_ANSWER =
+            "Aucun extrait de rapport n'est assez pertinent pour répondre à cette question.";
+
+    private static final Pattern CITATION = Pattern.compile("\\[(\\d+)]");
 
     private static final String ANSWER_SYSTEM_PROMPT = """
             Tu es Scout Copilot, l'assistant de scouting de ScoutHub.
             Réponds à la question uniquement à partir des extraits de rapports fournis.
+            N'utilise aucune connaissance extérieure aux extraits.
             Cite chaque source utilisée avec son numéro entre crochets, par exemple [1].
             Si les extraits ne permettent pas de répondre, dis-le clairement sans inventer.
             Réponds dans la langue de la question, en quelques phrases.
@@ -38,12 +52,15 @@ public class RagService {
     private final RagRepository repository;
     private final OllamaClient ollama;
     private final int topK;
+    private final double minScore;
 
     public RagService(RagRepository repository, OllamaClient ollama,
-                      @Value("${scouthub.rag.top-k:5}") int topK) {
+                      @Value("${scouthub.rag.top-k:5}") int topK,
+                      @Value("${scouthub.rag.min-score:0.6}") double minScore) {
         this.repository = repository;
         this.ollama = ollama;
         this.topK = Math.max(1, Math.min(topK, 20));
+        this.minScore = Double.isFinite(minScore) ? Math.max(-1.0, Math.min(1.0, minScore)) : 0.0;
     }
 
     /**
@@ -71,15 +88,52 @@ public class RagService {
         return new ReportCreated(reportId, title, request.playerId(), chunks.size());
     }
 
-    /** Retrieves the closest report chunks and asks Ollama to answer from them only. */
+    /** Paginated report list, newest first, optionally restricted to one player. */
+    @Transactional(readOnly = true)
+    public PagedReports listReports(Long playerId, int page, int size) {
+        if (page < 0) {
+            throw new ReportQueryException("Le numéro de page doit être positif ou nul.");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ReportQueryException("La taille de page doit être comprise entre 1 et " + MAX_PAGE_SIZE + ".");
+        }
+        if (playerId != null && playerId <= 0) {
+            throw new ReportQueryException("L'identifiant de joueur doit être strictement positif.");
+        }
+        long offset = (long) page * size;
+        if (offset > Integer.MAX_VALUE) {
+            throw new ReportQueryException("Le numéro de page est trop grand.");
+        }
+        long total = repository.countReports(playerId);
+        if (total == 0 || offset >= total) {
+            return new PagedReports(List.of(), total, page, size);
+        }
+        List<ReportSummary> content = repository.findReports(playerId, size, (int) offset).stream()
+                .map(RagService::toSummary)
+                .toList();
+        return new PagedReports(content, total, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public ReportDetail getReport(long id) {
+        return repository.findReport(id)
+                .map(RagService::toDetail)
+                .orElseThrow(() -> new ReportNotFoundException(id));
+    }
+
+    /** Retrieves the closest relevant report chunks and asks Ollama to answer from them only. */
     public CopilotAnswer ask(String question) {
         String q = question.trim();
         float[] questionEmbedding = checkedEmbedding(ollama.embed(q));
-        List<RetrievedChunk> hits = repository.findNearest(RagRepository.vectorLiteral(questionEmbedding), topK);
+        List<RetrievedChunk> candidates = repository.findNearest(RagRepository.vectorLiteral(questionEmbedding), topK);
+        if (candidates.isEmpty()) {
+            return new CopilotAnswer(NO_REPORTS_ANSWER, List.of());
+        }
+        List<RetrievedChunk> hits = candidates.stream()
+                .filter(hit -> hit.score() >= minScore)
+                .toList();
         if (hits.isEmpty()) {
-            return new CopilotAnswer(
-                    "Aucun rapport de scouting n'est indexé pour l'instant : ajoutez un rapport avant d'interroger le Copilot.",
-                    List.of());
+            return new CopilotAnswer(NO_RELEVANT_ANSWER, List.of());
         }
 
         StringBuilder context = new StringBuilder();
@@ -89,9 +143,6 @@ public class RagService {
                     .append(hit.title()).append(" (rapport #").append(hit.reportId()).append(")\n")
                     .append(hit.content()).append("\n\n");
         }
-        String answer = ollama.chat(ANSWER_SYSTEM_PROMPT,
-                "Question : " + q + "\n\nExtraits :\n" + context);
-
         List<CopilotSource> sources = new ArrayList<>(hits.size());
         for (int i = 0; i < hits.size(); i++) {
             RetrievedChunk hit = hits.get(i);
@@ -103,7 +154,44 @@ public class RagService {
                     Math.round(hit.score() * 10_000.0) / 10_000.0,
                     excerpt(hit.content())));
         }
+        String answer = ollama.chat(ANSWER_SYSTEM_PROMPT,
+                "Question : " + q + "\n\nExtraits :\n" + context);
+        if (!hasValidCitation(answer, sources.size())) {
+            // Small local models sometimes forget the [n] markers: add a deterministic sources line.
+            StringBuilder cited = new StringBuilder(answer.strip()).append("\n\nSources : ");
+            for (int i = 0; i < sources.size(); i++) {
+                if (i > 0) {
+                    cited.append(" ; ");
+                }
+                CopilotSource source = sources.get(i);
+                cited.append('[').append(source.rank()).append("] ").append(source.title());
+            }
+            answer = cited.toString();
+        }
         return new CopilotAnswer(answer, sources);
+    }
+
+    private static boolean hasValidCitation(String answer, int sourceCount) {
+        var matcher = CITATION.matcher(answer);
+        while (matcher.find()) {
+            try {
+                int rank = Integer.parseInt(matcher.group(1));
+                if (rank >= 1 && rank <= sourceCount) {
+                    return true;
+                }
+            } catch (NumberFormatException ignored) {
+                // an oversized group cannot be a valid source rank
+            }
+        }
+        return false;
+    }
+
+    private static ReportSummary toSummary(RagRepository.ReportSummaryRow row) {
+        return new ReportSummary(row.id(), row.title(), row.playerId(), row.chunks(), row.createdAt());
+    }
+
+    private static ReportDetail toDetail(RagRepository.ReportDetailRow row) {
+        return new ReportDetail(row.id(), row.title(), row.body(), row.playerId(), row.chunks(), row.createdAt());
     }
 
     private static float[] checkedEmbedding(float[] embedding) {

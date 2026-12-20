@@ -3,6 +3,7 @@ package com.scouthub.copilot;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,15 @@ public class RagRepository {
 
     /** One chunk returned by the nearest-neighbour search; {@code score} is cosine similarity in [-1, 1]. */
     public record RetrievedChunk(long reportId, String title, Long playerId, String content, double score) {
+    }
+
+    /** Row of {@code GET /reports} (no body): the report plus its number of indexed chunks. */
+    public record ReportSummaryRow(long id, String title, Long playerId, int chunks, OffsetDateTime createdAt) {
+    }
+
+    /** Row of {@code GET /reports/{id}}: the full report plus its number of indexed chunks. */
+    public record ReportDetailRow(long id, String title, String body, Long playerId, int chunks,
+                                  OffsetDateTime createdAt) {
     }
 
     private final JdbcTemplate jdbc;
@@ -52,6 +62,54 @@ public class RagRepository {
                         INSERT INTO report_chunks (report_id, chunk_index, content, embedding)
                         VALUES (?, ?, ?, ?::vector)""",
                 reportId, chunkIndex, content, embeddingLiteral);
+    }
+
+    public long countReports(Long playerId) {
+        Long total;
+        if (playerId == null) {
+            total = jdbc.queryForObject("SELECT count(*) FROM scout_reports", Long.class);
+        } else {
+            total = jdbc.queryForObject("SELECT count(*) FROM scout_reports WHERE player_id = ?", Long.class, playerId);
+        }
+        return total == null ? 0 : total;
+    }
+
+    /** Newest reports first; {@code limit}/{@code offset} are already validated by the service. */
+    public List<ReportSummaryRow> findReports(Long playerId, int limit, int offset) {
+        String sql = "SELECT r.id, r.title, r.player_id, r.created_at, COUNT(c.id) AS chunks "
+                + "FROM scout_reports r LEFT JOIN report_chunks c ON c.report_id = r.id "
+                + (playerId == null ? "" : "WHERE r.player_id = ? ")
+                + "GROUP BY r.id, r.title, r.player_id, r.created_at "
+                + "ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?";
+        if (playerId == null) {
+            return jdbc.query(sql, (rs, rowNum) -> new ReportSummaryRow(
+                    rs.getLong("id"),
+                    rs.getString("title"),
+                    rs.getObject("player_id", Long.class),
+                    rs.getInt("chunks"),
+                    rs.getObject("created_at", OffsetDateTime.class)), limit, offset);
+        }
+        return jdbc.query(sql, (rs, rowNum) -> new ReportSummaryRow(
+                rs.getLong("id"),
+                rs.getString("title"),
+                rs.getObject("player_id", Long.class),
+                rs.getInt("chunks"),
+                rs.getObject("created_at", OffsetDateTime.class)), playerId, limit, offset);
+    }
+
+    public Optional<ReportDetailRow> findReport(long id) {
+        String sql = "SELECT r.id, r.title, r.body, r.player_id, r.created_at, COUNT(c.id) AS chunks "
+                + "FROM scout_reports r LEFT JOIN report_chunks c ON c.report_id = r.id "
+                + "WHERE r.id = ? "
+                + "GROUP BY r.id, r.title, r.body, r.player_id, r.created_at";
+        return jdbc.query(sql, (rs, rowNum) -> new ReportDetailRow(
+                        rs.getLong("id"),
+                        rs.getString("title"),
+                        rs.getString("body"),
+                        rs.getObject("player_id", Long.class),
+                        rs.getInt("chunks"),
+                        rs.getObject("created_at", OffsetDateTime.class)), id)
+                .stream().findFirst();
     }
 
     /** Closest chunks by cosine distance; only rows with an embedding are considered. */

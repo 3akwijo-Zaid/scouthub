@@ -4,6 +4,8 @@ import com.scouthub.auth.AuthException;
 import com.scouthub.datasets.DatasetAccessDeniedException;
 import com.scouthub.datasets.DatasetImportException;
 import com.scouthub.copilot.OllamaUnavailableException;
+import com.scouthub.copilot.ReportNotFoundException;
+import com.scouthub.copilot.ReportQueryException;
 import com.scouthub.datasets.DatasetNotFoundException;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.players.PlayerQueryException;
@@ -57,6 +59,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(OllamaUnavailableException.class)
     public ProblemDetail ollamaUnavailable(OllamaUnavailableException e) {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service indisponible", e.getMessage());
+    }
+
+    @ExceptionHandler(ReportNotFoundException.class)
+    public ProblemDetail reportNotFound(ReportNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "Ressource introuvable", e.getMessage());
+    }
+
+    @ExceptionHandler(ReportQueryException.class)
+    public ProblemDetail badReportQuery(ReportQueryException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
     }
 
     @ExceptionHandler(AuthException.class)

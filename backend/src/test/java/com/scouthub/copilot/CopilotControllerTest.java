@@ -4,7 +4,10 @@ import com.scouthub.common.ApiExceptionHandler;
 import com.scouthub.copilot.dto.CopilotAnswer;
 import com.scouthub.copilot.dto.CopilotSource;
 import com.scouthub.copilot.dto.CreateReportRequest;
+import com.scouthub.copilot.dto.PagedReports;
 import com.scouthub.copilot.dto.ReportCreated;
+import com.scouthub.copilot.dto.ReportDetail;
+import com.scouthub.copilot.dto.ReportSummary;
 import com.scouthub.players.PlayerNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +18,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -22,6 +26,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -140,6 +145,87 @@ class CopilotControllerTest {
     void unauthenticatedCallIsRejected() throws Exception {
         mvc.perform(post("/copilot/ask").contentType(MediaType.APPLICATION_JSON)
                         .with(csrf()).content("{\"question\":\"q\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser
+    void listsReportsWithPagingAndPlayerFilter() throws Exception {
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-12-20T10:15:30Z");
+        when(service.listReports(42L, 1, 10)).thenReturn(new PagedReports(List.of(
+                new ReportSummary(7L, "Hakimi", 42L, 2, createdAt),
+                new ReportSummary(8L, "Note", null, 1, createdAt)), 12, 1, 10));
+
+        mvc.perform(get("/reports").param("playerId", "42").param("page", "1").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(7))
+                .andExpect(jsonPath("$.content[0].title").value("Hakimi"))
+                .andExpect(jsonPath("$.content[0].playerId").value(42))
+                .andExpect(jsonPath("$.content[0].chunks").value(2))
+                .andExpect(jsonPath("$.content[0].createdAt").exists())
+                .andExpect(jsonPath("$.content[0].body").doesNotExist())
+                .andExpect(jsonPath("$.content[1].playerId").doesNotExist())
+                .andExpect(jsonPath("$.totalItems").value(12))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.pageSize").value(10));
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsInvalidReportPaging() throws Exception {
+        when(service.listReports(null, 0, 0))
+                .thenThrow(new ReportQueryException("La taille de page doit être comprise entre 1 et 100."));
+
+        mvc.perform(get("/reports").param("size", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("La taille de page doit être comprise entre 1 et 100."));
+    }
+
+    @Test
+    @WithMockUser
+    void nonNumericReportPlayerFilterReturnsProblem400() throws Exception {
+        mvc.perform(get("/reports").param("playerId", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Paramètre invalide"));
+    }
+
+    @Test
+    @WithMockUser
+    void returnsReportDetail() throws Exception {
+        when(service.getReport(7L)).thenReturn(new ReportDetail(7L, "Hakimi", "Rapport complet.", 42L, 2,
+                OffsetDateTime.parse("2026-12-20T10:15:30Z")));
+
+        mvc.perform(get("/reports/7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.title").value("Hakimi"))
+                .andExpect(jsonPath("$.body").value("Rapport complet."))
+                .andExpect(jsonPath("$.playerId").value(42))
+                .andExpect(jsonPath("$.chunks").value(2))
+                .andExpect(jsonPath("$.createdAt").exists());
+    }
+
+    @Test
+    @WithMockUser
+    void unknownReportReturnsProblem404() throws Exception {
+        when(service.getReport(99L)).thenThrow(new ReportNotFoundException(99));
+
+        mvc.perform(get("/reports/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Rapport 99 introuvable."));
+    }
+
+    @Test
+    @WithMockUser
+    void nonNumericReportIdReturnsProblem400() throws Exception {
+        mvc.perform(get("/reports/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Paramètre invalide"));
+    }
+
+    @Test
+    void unauthenticatedReportListIsRejected() throws Exception {
+        mvc.perform(get("/reports"))
                 .andExpect(status().isUnauthorized());
     }
 }
