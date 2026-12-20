@@ -11,6 +11,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -32,13 +33,17 @@ class PlayerControllerTest {
 
     private static PlayerDto player() {
         return new PlayerDto(42L, "Achraf Hakimi", "Defender", "Paris Saint-Germain", "Ligue 1",
-                "Morocco", 27, 60_000_000L, null, null);
+                "Morocco", 27, 60_000_000L, null, null,
+                "Right-Back", "right", 181, LocalDate.of(1998, 11, 4), "Morocco", 1L,
+                LocalDate.of(2026, 6, 30), 2740, 0.16, 0.20, 0.12,
+                5.8, 4.1,0.0, 0.0, 0.0);
     }
 
     @Test
     @WithMockUser
     void searchesPlayersWithDefaultPaging() throws Exception {
-        when(service.search(null, null, 0, 20)).thenReturn(new PagedPlayers(List.of(player()), 1, 0, 20));
+        when(service.search(null, null, null, null, 0, 20, "name", "asc"))
+                .thenReturn(new PagedPlayers(List.of(player()), 1, 0, 20));
 
         mvc.perform(get("/players"))
                 .andExpect(status().isOk())
@@ -46,6 +51,8 @@ class PlayerControllerTest {
                 .andExpect(jsonPath("$.content[0].name").value("Achraf Hakimi"))
                 .andExpect(jsonPath("$.content[0].club").value("Paris Saint-Germain"))
                 .andExpect(jsonPath("$.content[0].marketValue").value(60_000_000L))
+                .andExpect(jsonPath("$.content[0].heightCm").value(181))
+                .andExpect(jsonPath("$.content[0].goalsP90").value(0.16))
                 .andExpect(jsonPath("$.content[0].fairValue").doesNotExist())
                 .andExpect(jsonPath("$.content[0].signal").doesNotExist())
                 .andExpect(jsonPath("$.totalItems").value(1))
@@ -55,12 +62,14 @@ class PlayerControllerTest {
 
     @Test
     @WithMockUser
-    void passesSearchFiltersAndPagingToService() throws Exception {
-        when(service.search("hakimi", "Defender", 1, 10))
+    void passesSearchFiltersPagingAndSortToService() throws Exception {
+        when(service.search("hakimi", "Defender", "Ligue 1", 1L, 1, 10, "marketValue", "desc"))
                 .thenReturn(new PagedPlayers(List.of(player()), 11, 1, 10));
 
         mvc.perform(get("/players").param("q", "hakimi").param("position", "Defender")
-                        .param("page", "1").param("size", "10"))
+                        .param("league", "Ligue 1").param("clubId", "1")
+                        .param("page", "1").param("size", "10")
+                        .param("sort", "marketValue").param("direction", "desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.pageSize").value(10))
@@ -69,7 +78,7 @@ class PlayerControllerTest {
 
     @Test
     @WithMockUser
-    void returnsPlayerDetail() throws Exception {
+    void returnsPlayerDetailWithStats() throws Exception {
         when(service.get(42L)).thenReturn(player());
 
         mvc.perform(get("/players/42"))
@@ -77,7 +86,10 @@ class PlayerControllerTest {
                 .andExpect(jsonPath("$.id").value(42))
                 .andExpect(jsonPath("$.league").value("Ligue 1"))
                 .andExpect(jsonPath("$.nationality").value("Morocco"))
-                .andExpect(jsonPath("$.age").value(27));
+                .andExpect(jsonPath("$.age").value(27))
+                .andExpect(jsonPath("$.heightCm").value(181))
+                .andExpect(jsonPath("$.minutes").value(2740))
+                .andExpect(jsonPath("$.progPassesP90").value(5.8));
     }
 
     @Test
@@ -93,7 +105,7 @@ class PlayerControllerTest {
     @Test
     @WithMockUser
     void invalidPageSizeReturnsProblem400() throws Exception {
-        when(service.search(any(), any(), eq(0), eq(0)))
+        when(service.search(any(), any(), any(), any(), eq(0), eq(0), eq("name"), eq("asc")))
                 .thenThrow(new PlayerQueryException("La taille de page doit être comprise entre 1 et 100."));
 
         mvc.perform(get("/players").param("size", "0"))
@@ -105,6 +117,14 @@ class PlayerControllerTest {
     @WithMockUser
     void nonNumericPlayerIdReturnsProblem400() throws Exception {
         mvc.perform(get("/players/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Paramètre invalide"));
+    }
+
+    @Test
+    @WithMockUser
+    void nonNumericClubIdReturnsProblem400() throws Exception {
+        mvc.perform(get("/players").param("clubId", "psg"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Paramètre invalide"));
     }

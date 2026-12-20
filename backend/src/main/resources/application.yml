@@ -51,6 +51,11 @@ scouthub:
   rag:
     # Number of chunks sent to the chat model as context
     top-k: ${RAG_TOP_K:5}
+  import:
+    # Optional one-shot import of Saad's exports at startup (see README).
+    players-file: ${PLAYERS_IMPORT_FILE:}
+    audit-file:   ${PLAYERS_IMPORT_AUDIT_FILE:}
+    dry-run:      ${PLAYERS_IMPORT_DRY_RUN:false}
 
 datasets:
   # Hard limits for one CSV import

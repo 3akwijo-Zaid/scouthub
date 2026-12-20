@@ -37,6 +37,43 @@ npx @stoplight/prism-cli mock docs/api/openapi.yaml
 # → mock server sur http://localhost:4010
 ```
 
+## Import des joueurs (Role A)
+
+L'API `GET /players` lit la table `players` (et `GET /players/{id}` le détail). Les exports attendus
+de Saad (`ml/notebooks/01_preparation.ipynb`, non versionnés — le notebook doit encore les écrire
+dans `ml/data/processed/`) sont :
+
+- `players_clean.csv` — colonnes `player_id,name,birth_date,age,position,...,dribbles_p90,fbref_id`
+- `players_audit.csv` — colonnes `player_id,match_status,match_score,Player FBref,Squad FBref,is_goalkeeper`
+
+L'import est idempotent : il upsert les clubs puis les joueurs par identifiant Transfermarkt et
+remplit `player_audit` (la colonne `age` est ignorée, l'API la recalcule depuis `birth_date`).
+`fbref_id` reste vide (FBref n'a pas d'identifiant externe).
+
+```bash
+cd backend && ./gradlew bootJar
+JAR=build/libs/scouthub-backend-0.1.0-SNAPSHOT.jar
+
+# 1. Validation sans écriture (dry-run)
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/scouthub \
+SPRING_DATASOURCE_USERNAME=scouthub SPRING_DATASOURCE_PASSWORD=change_me \
+PLAYERS_IMPORT_FILE=../ml/data/processed/players_clean.csv \
+PLAYERS_IMPORT_AUDIT_FILE=../ml/data/processed/players_audit.csv \
+PLAYERS_IMPORT_DRY_RUN=true \
+java -jar "$JAR" --spring.main.web-application-type=none
+
+# 2. Import réel
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/scouthub \
+SPRING_DATASOURCE_USERNAME=scouthub SPRING_DATASOURCE_PASSWORD=change_me \
+PLAYERS_IMPORT_FILE=../ml/data/processed/players_clean.csv \
+PLAYERS_IMPORT_AUDIT_FILE=../ml/data/processed/players_audit.csv \
+java -jar "$JAR" --spring.main.web-application-type=none
+```
+
+Le log doit afficher `1 797 joueurs, 96 clubs, 1 797 lignes d'audit` à partir de l'export complet.
+Sans fichier configuré, le runner ne fait rien ; l'import est aussi possible en laissant le
+backend tourner (le runner s'exécute une fois au démarrage).
+
 ## Services
 
 | Service    | URL locale             | Description               |

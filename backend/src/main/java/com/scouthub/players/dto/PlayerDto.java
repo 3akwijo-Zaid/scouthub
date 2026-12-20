@@ -2,10 +2,13 @@ package com.scouthub.players.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.time.LocalDate;
+
 /**
  * A player as returned by {@code GET /players} and {@code GET /players/{id}}.
  * Fields that are not known yet (fairValue, signal before the model is trained,
  * or a missing club / birth date) are omitted instead of being sent as null.
+ * Per-90 stats and physical fields are included for the radar / comparison UI.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record PlayerDto(
@@ -18,5 +21,21 @@ public record PlayerDto(
         Integer age,
         Long marketValue,
         Double fairValue,
-        String signal) {
+        String signal,
+        String subPosition,
+        String foot,
+        Integer heightCm,
+        LocalDate birthDate,
+        String countryOfBirth,
+        Long clubId,
+        LocalDate contractExpiration,
+        Integer minutes,
+        Double goalsP90,
+        Double assistsP90,
+        Double xgP90,
+        Double progPassesP90,
+        Double progCarriesP90,
+        Double tacklesP90,
+        Double interceptionsP90,
+        Double dribblesP90) {
 }

@@ -1,0 +1,5 @@
+player_id,name,birth_date,age,position,sub_position,foot,height,nationality,country_of_birth,club_id,club,league,contract_expiration,market_value_eur,minutes,goals_p90,assists_p90,xg_p90,prog_passes_p90,prog_carries_p90,tackles_p90,interceptions_p90,dribbles_p90,fbref_id
+42,Achraf Hakimi,1998-11-04,28,Defender,Right-Back,right,181.0,Morocco,Morocco,1,Paris Saint-Germain,Ligue 1,2026-06-30,60000000.0,2740,0.16,0.20,0.12,5.8,4.1,2.3,1.7,1.2,
+43,Brahim Díaz,1999-08-03,27,Attack,Right Winger,left,171,Morocco,Spain,2,Real Madrid,La Liga,,40000000,1900,0.31,0.25,0.28,4.9,6.2,0.9,0.6,3.3,
+44,Ayoub El Kaabi,1993-06-25,33,Attack,Centre-Forward,right,182,Morocco,Morocco,3,Wydad AC,Botola Pro,2027-06-30,6000000,3100,0.52,0.11,0.47,2.4,2.0,0.5,0.4,1.4,
+45,"Sans Club, Test",2001-01-15,25,Midfield,,,180,Morocco,,, ,Botola Pro,,500000,900,,,,,,,,,NA
