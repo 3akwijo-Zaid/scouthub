@@ -76,8 +76,9 @@ class PlayerCsvParserTest {
                 + "interceptions_p90,dribbles_p90\n";
         String row = "1,3," + "a".repeat(64)
                 + ",A,Club,2000,exact,100,true,900,0,0,0,0,0,0,0,0\n";
+        String duplicateSourceRow = row.replaceFirst("^1,", "2,");
         PlayerImportException duplicate = assertThrows(PlayerImportException.class,
-                () -> PlayerCsvParser.parseMatches(new StringReader(header + row + row)));
+                () -> PlayerCsvParser.parseMatches(new StringReader(header + row + duplicateSourceRow)));
         assertTrue(duplicate.getMessage().contains("ligne source FBref déjà utilisée"));
 
         PlayerImportException invalidHash = assertThrows(PlayerImportException.class,
