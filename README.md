@@ -25,6 +25,8 @@ scouthub/
 cp .env.example .env          # copier et adapter les secrets
 docker compose up -d          # postgres + redis + backend + ml + web
 docker compose --profile ai up -d           # + Ollama
+docker compose --profile ai exec ollama ollama pull nomic-embed-text  # embeddings du Scout Copilot
+docker compose --profile ai exec ollama ollama pull qwen2.5:3b        # réponses du Scout Copilot
 docker compose --profile monitoring up -d   # + Prometheus + Grafana
 ```
 

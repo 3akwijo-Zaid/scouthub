@@ -43,6 +43,14 @@ scouthub:
     # First administrator, created at startup only while no ADMIN exists
     email:    ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  ollama:
+    url:         ${OLLAMA_URL:http://localhost:11434}
+    chat-model:  ${OLLAMA_CHAT_MODEL:qwen2.5:3b}
+    # Embedding model must return 768 dimensions (vector(768) in the rag migration)
+    embed-model: ${OLLAMA_EMBED_MODEL:nomic-embed-text}
+  rag:
+    # Number of chunks sent to the chat model as context
+    top-k: ${RAG_TOP_K:5}
 
 datasets:
   # Hard limits for one CSV import

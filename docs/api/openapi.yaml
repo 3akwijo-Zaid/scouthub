@@ -234,6 +234,45 @@ components:
         page:       { type: integer }
         pageSize:   { type: integer }
 
+    # ── Scout Copilot (owner: Zaid) ────────────────────────────────────
+    NewReport:
+      type: object
+      required: [title, body]
+      properties:
+        playerId: { type: integer, format: int64, description: "Transfermarkt player_id, optional" }
+        title:    { type: string, maxLength: 200, example: "Hakimi — latéral droit complet" }
+        body:     { type: string, maxLength: 50000, description: "Rapport de scouting ; découpé en chunks puis embeddé" }
+
+    ReportCreated:
+      type: object
+      properties:
+        id:       { type: integer, format: int64 }
+        title:    { type: string }
+        playerId: { type: integer, format: int64 }
+        chunks:   { type: integer, description: "Nombre de chunks embeddés et stockés" }
+
+    CopilotQuestion:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, maxLength: 2000 }
+
+    CopilotSource:
+      type: object
+      properties:
+        rank:     { type: integer, description: "Numéro [n] cité dans la réponse" }
+        reportId: { type: integer, format: int64 }
+        title:    { type: string }
+        playerId: { type: integer, format: int64, description: "Absent quand le rapport n'est rattaché à aucun joueur" }
+        score:    { type: number, description: "Similarité cosinus du chunk avec la question" }
+        excerpt:  { type: string }
+
+    CopilotAnswer:
+      type: object
+      properties:
+        answer:  { type: string }
+        sources: { type: array, items: { $ref: '#/components/schemas/CopilotSource' } }
+
 security:
   - bearerAuth: []
 
@@ -527,6 +566,58 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '404':
           description: Unknown dataset
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ── Scout Copilot (owner: Zaid) ────────────────────────────────────────
+  /reports:
+    post:
+      tags: [Reports]
+      summary: Create a scouting report and index it for the Copilot (chunks + Ollama embeddings)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewReport' }
+      responses:
+        '201':
+          description: Report stored and indexed
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportCreated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404':
+          description: Unknown playerId
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: Ollama unavailable (embedding could not be computed)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /copilot/ask:
+    post:
+      tags: [Copilot]
+      summary: Ask the Scout Copilot a question answered from the indexed reports, with citations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopilotQuestion' }
+      responses:
+        '200':
+          description: Answer and the report chunks used as context
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopilotAnswer' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '503':
+          description: Ollama unavailable
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

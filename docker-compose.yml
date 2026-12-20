@@ -69,6 +69,11 @@ services:
       ADMIN_EMAIL:                ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD:             ${ADMIN_PASSWORD:-}
       ML_SERVICE_URL:             http://ml:8000
+      # Optional: only needed for POST /reports and POST /copilot/ask (Scout Copilot).
+      # The ollama service is in the "ai" profile: docker compose --profile ai up -d
+      OLLAMA_URL:                 http://ollama:11434
+      OLLAMA_CHAT_MODEL:          ${OLLAMA_MODEL:-qwen2.5:3b}
+      OLLAMA_EMBED_MODEL:         ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
