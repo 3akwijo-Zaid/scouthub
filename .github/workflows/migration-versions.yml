@@ -1,0 +1,32 @@
+name: Migration version check
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/main/resources/db/migration/**'
+      - 'verify.sh'
+      - '.github/workflows/migration-versions.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/src/main/resources/db/migration/**'
+      - 'verify.sh'
+      - '.github/workflows/migration-versions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  migration-versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch main for version comparison
+        run: git fetch origin main
+      - name: Validate migration filenames, uniqueness, immutability, and ordering
+        run: bash verify.sh origin/main

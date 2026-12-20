@@ -12,6 +12,7 @@ GitHub Actions is currently unavailable on this account, so every PR must carry 
 Run the checks that apply and paste the result below.
 
 - [ ] `cd backend && ./gradlew build`
+- [ ] `bash verify.sh origin/main` (if Flyway migrations changed)
 - [ ] `cd web && npm ci && npm run lint && npm run build`
 - [ ] `cd ml && pip install -r requirements-dev.txt && pytest -q`
 - [ ] Notebook run top to bottom (ML changes), with the key numbers below
