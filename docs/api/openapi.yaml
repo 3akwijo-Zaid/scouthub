@@ -97,7 +97,7 @@ components:
     Player:
       type: object
       properties:
-        id:           { type: string, format: uuid }
+        id:           { type: integer, format: int64, description: "Transfermarkt player_id" }
         name:         { type: string }
         position:     { type: string }
         club:         { type: string }
@@ -412,7 +412,8 @@ paths:
         - in: path
           name: id
           required: true
-          schema: { type: string, format: uuid }
+          description: Transfermarkt player_id
+          schema: { type: integer, format: int64 }
       responses:
         '200':
           description: Player detail
