@@ -46,7 +46,7 @@ class RagServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RagService(repository, ollama, 3);
+        service = new RagService(repository, ollama, 3, 0.0);
     }
 
     private static float[] vector(float value) {
@@ -195,8 +195,8 @@ class RagServiceTest {
 
     @Test
     void topKLimitsAreClamped() {
-        RagService low = new RagService(repository, ollama, 0);
-        RagService high = new RagService(repository, ollama, 999);
+        RagService low = new RagService(repository, ollama, 0, 0.0);
+        RagService high = new RagService(repository, ollama, 999, 0.0);
         when(ollama.embed(anyString())).thenReturn(vector(0.1f));
         when(repository.findNearest(anyString(), anyInt())).thenReturn(List.of());
 
@@ -205,5 +205,151 @@ class RagServiceTest {
 
         verify(repository).findNearest(anyString(), eq(1));
         verify(repository).findNearest(anyString(), eq(20));
+    }
+
+    @Test
+    void offTopicQuestionBelowMinScoreSkipsChatAndReturnsNoRelevantMessage() {
+        RagService strict = new RagService(repository, ollama, 3, 0.6);
+        when(ollama.embed("Quelle est la capitale de la France ?")).thenReturn(vector(0.25f));
+        when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
+                new RetrievedChunk(7L, "Hakimi", 42L, "Presse haut.", 0.57),
+                new RetrievedChunk(8L, "El Kaabi", 44L, "Fort dans les airs.", 0.52)));
+
+        CopilotAnswer answer = strict.ask("Quelle est la capitale de la France ?");
+
+        assertTrue(answer.answer().contains("assez pertinent"), answer.answer());
+        assertTrue(answer.sources().isEmpty());
+        verify(ollama, never()).chat(anyString(), anyString());
+    }
+
+    @Test
+    void dropsLowScoreCandidatesAndKeepsOnlyRelevantSources() {
+        RagService strict = new RagService(repository, ollama, 3, 0.6);
+        when(ollama.embed("Qui presse haut ?")).thenReturn(vector(0.3f));
+        when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
+                new RetrievedChunk(7L, "Hakimi", 42L, "Presse très haut.", 0.71),
+                new RetrievedChunk(9L, "Note cuisine", null, "Recette de couscous.", 0.55)));
+        when(ollama.chat(anyString(), anyString())).thenReturn("Hakimi presse haut [1].");
+
+        CopilotAnswer answer = strict.ask("Qui presse haut ?");
+
+        assertEquals("Hakimi presse haut [1].", answer.answer());
+        assertEquals(1, answer.sources().size());
+        assertEquals(1, answer.sources().get(0).rank());
+        assertEquals(7L, answer.sources().get(0).reportId());
+        ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+        verify(ollama).chat(anyString(), userPrompt.capture());
+        assertTrue(userPrompt.getValue().contains("[1] Hakimi (rapport #7)"));
+        assertTrue(userPrompt.getValue().contains("Presse très haut."));
+        assertTrue(!userPrompt.getValue().contains("couscous"));
+    }
+
+    @Test
+    void scoreEqualToMinScoreIsAccepted() {
+        RagService strict = new RagService(repository, ollama, 3, 0.6);
+        when(ollama.embed("q")).thenReturn(vector(0.3f));
+        when(repository.findNearest(anyString(), eq(3)))
+                .thenReturn(List.of(new RetrievedChunk(7L, "T", null, "C", 0.6)));
+        when(ollama.chat(anyString(), anyString())).thenReturn("ok [1]");
+
+        CopilotAnswer answer = strict.ask("q");
+
+        assertEquals(1, answer.sources().size());
+        verify(ollama).chat(anyString(), anyString());
+    }
+
+    @Test
+    void uncitedAnswerGetsADeterministicSourcesLine() {
+        when(ollama.embed("Qui presse ?")).thenReturn(vector(0.3f));
+        when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
+                new RetrievedChunk(7L, "Hakimi", 42L, "Presse haut.", 0.91),
+                new RetrievedChunk(8L, "El Kaabi", 44L, "Fort dans les airs.", 0.72)));
+        when(ollama.chat(anyString(), anyString())).thenReturn("Hakimi presse haut.");
+
+        CopilotAnswer answer = service.ask("Qui presse ?");
+
+        assertEquals("Hakimi presse haut.\n\nSources : [1] Hakimi ; [2] El Kaabi", answer.answer());
+        assertEquals(2, answer.sources().size());
+    }
+
+    @Test
+    void outOfRangeCitationIsTreatedAsUncitedAndReplacedByRealSources() {
+        when(ollama.embed("Qui presse ?")).thenReturn(vector(0.3f));
+        when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
+                new RetrievedChunk(7L, "Hakimi", 42L, "Presse haut.", 0.91)));
+        when(ollama.chat(anyString(), anyString())).thenReturn("Selon [9], Hakimi presse haut.");
+
+        CopilotAnswer answer = service.ask("Qui presse ?");
+
+        assertTrue(answer.answer().endsWith("Sources : [1] Hakimi"), answer.answer());
+        assertTrue(answer.answer().startsWith("Selon [9], Hakimi presse haut."));
+    }
+
+    @Test
+    void listReportsMapsRowsAndPagination() {
+        var createdAt = java.time.OffsetDateTime.parse("2026-12-20T10:15:30Z");
+        when(repository.countReports(null)).thenReturn(2L);
+        when(repository.findReports(null, 20, 0)).thenReturn(List.of(
+                new RagRepository.ReportSummaryRow(7L, "Hakimi", 42L, 2, createdAt),
+                new RagRepository.ReportSummaryRow(8L, "Note", null, 1, createdAt)));
+
+        com.scouthub.copilot.dto.PagedReports page = service.listReports(null, 0, 20);
+
+        assertEquals(2, page.totalItems());
+        assertEquals(0, page.page());
+        assertEquals(20, page.pageSize());
+        assertEquals(2, page.content().size());
+        assertEquals(7L, page.content().get(0).id());
+        assertEquals("Hakimi", page.content().get(0).title());
+        assertEquals(42L, page.content().get(0).playerId());
+        assertEquals(2, page.content().get(0).chunks());
+        assertEquals(createdAt, page.content().get(0).createdAt());
+        assertNull(page.content().get(1).playerId());
+    }
+
+    @Test
+    void listReportsFiltersByPlayerAndSkipsEmptyPages() {
+        when(repository.countReports(42L)).thenReturn(0L);
+
+        var empty = service.listReports(42L, 0, 20);
+
+        assertTrue(empty.content().isEmpty());
+        assertEquals(0, empty.totalItems());
+        verify(repository, never()).findReports(any(), anyInt(), anyInt());
+
+        when(repository.countReports(null)).thenReturn(25L);
+        var beyond = service.listReports(null, 2, 10);
+        assertTrue(beyond.content().isEmpty());
+        assertEquals(25, beyond.totalItems());
+        verify(repository, never()).findReports(null, 10, 30);
+    }
+
+    @Test
+    void listReportsRejectsInvalidPagingAndPlayerId() {
+        assertThrows(ReportQueryException.class, () -> service.listReports(null, -1, 20));
+        assertThrows(ReportQueryException.class, () -> service.listReports(null, 0, 0));
+        assertThrows(ReportQueryException.class, () -> service.listReports(null, 0, RagService.MAX_PAGE_SIZE + 1));
+        assertThrows(ReportQueryException.class, () -> service.listReports(0L, 0, 20));
+        assertThrows(ReportQueryException.class, () -> service.listReports(null, Integer.MAX_VALUE, 20));
+    }
+
+    @Test
+    void getReportMapsDetailOrThrowsNotFound() {
+        var createdAt = java.time.OffsetDateTime.parse("2026-12-20T10:15:30Z");
+        when(repository.findReport(7L)).thenReturn(Optional.of(
+                new RagRepository.ReportDetailRow(7L, "Hakimi", "Rapport complet.", 42L, 2, createdAt)));
+        when(repository.findReport(99L)).thenReturn(Optional.empty());
+
+        var detail = service.getReport(7L);
+
+        assertEquals(7L, detail.id());
+        assertEquals("Hakimi", detail.title());
+        assertEquals("Rapport complet.", detail.body());
+        assertEquals(42L, detail.playerId());
+        assertEquals(2, detail.chunks());
+        assertEquals(createdAt, detail.createdAt());
+
+        ReportNotFoundException error = assertThrows(ReportNotFoundException.class, () -> service.getReport(99L));
+        assertEquals("Rapport 99 introuvable.", error.getMessage());
     }
 }
