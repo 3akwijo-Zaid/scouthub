@@ -47,4 +47,10 @@ java -jar "$JAR" --spring.main.web-application-type=none
 
 The import is idempotent on Transfermarkt player IDs, club IDs, and FBref match `player_id`s. The legacy `player_audit` table from migration `V20261220_1700` is retained for existing databases but is no longer read or written; `player_fbref_matches` is canonical.
 
-The new table is added by `backend/src/main/resources/db/migration/V20261220_1800__player_fbref_matches.sql`, after the existing `V20261220_1700` migration, so Flyway can apply it both to a fresh database and to one already migrated through `1700`. Run `git fetch origin main` then `bash verify.sh origin/main` from the repository root to check migration names, duplicates, immutability, and ordering. The local database migration paths were not exercised in this environment because the Docker engine is unavailable.
+The new table is added by `backend/src/main/resources/db/migration/V20261220_1800__player_fbref_matches.sql`, after the existing `V20261220_1700` migration, so Flyway can apply it both to a fresh database and to one already migrated through `1700`. Run `git fetch origin main` then `bash verify.sh origin/main` from the repository root to check migration names, duplicates, immutability, and ordering.
+
+## Local import verification (2026-12-20)
+
+With Temurin 21, `cd backend && ./gradlew test bootJar --no-daemon -q` passed. The Java importer was also run against a disposable PostgreSQL 18.6 cluster in two states: a fresh database, and a database first migrated through `V20261220_1700`. Both runs applied `V20261220_1800` and imported 1,797 players, 96 clubs, and 1,797 FBref matches. Repeating the import left the row counts unchanged.
+
+The local PostgreSQL installation does not include pgvector. To exercise the importer without changing repository migrations, the disposable test cluster used temporary copies of the historical migrations: the pgvector extension declaration in `V1` was omitted, and the vector column and HNSW index in `V20261220_1600` were replaced/omitted. `V20261220_1800` and the Java importer were unchanged. This verifies the new migration and importer on both database histories, but does not verify the exact full migration chain with pgvector installed; that remains a separate environment-level check.
