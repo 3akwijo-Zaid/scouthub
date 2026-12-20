@@ -51,13 +51,11 @@ The new table is added by `backend/src/main/resources/db/migration/V20261220_180
 
 ## Local import verification (2026-12-20)
 
-With Temurin 21, `cd backend && ./gradlew test bootJar --no-daemon -q` passed. The Java importer was also run with the unmodified repository migrations against a disposable `pgvector/pgvector:pg18` container (PostgreSQL 18.7, pgvector 1.0.0), without a persistent volume or changes to the host PostgreSQL service.
+With Temurin 21, `cd backend && ./gradlew test bootJar --no-daemon -q` passed. The Java importer was run with the unmodified repository migrations against disposable `pgvector/pgvector:pg16` and `pgvector/pgvector:pg18` containers (PostgreSQL 16.16 and 18.7, pgvector 1.0.0), without persistent volumes or changes to the host PostgreSQL service. PostgreSQL 16 matches the project's Compose image.
 
 Two database histories were verified:
 
 - Fresh database: Flyway applied the complete migration chain through `V20261220_1800`.
 - Existing database: Flyway first migrated through `V20261220_1700`, then applied `V20261220_1800` when the importer started.
 
-Both imports produced 1,797 players, 96 clubs, and 1,797 FBref matches. Repeating each import left these counts unchanged. The temporary `scouthub` role was made a PostgreSQL superuser to match the project's Compose setup, where `POSTGRES_USER=scouthub` initializes the database superuser.
-
-The project's Compose file currently uses PostgreSQL 16; this local integration run used PostgreSQL 18 because that was the host database version. The migration and importer passed on PostgreSQL 18 with the real pgvector extension; a PostgreSQL 16 run remains useful as a version-specific cross-check.
+All four first imports produced 1,797 players, 96 clubs, and 1,797 FBref matches. Repeating each import left the row counts unchanged. The temporary `scouthub` role was made a PostgreSQL superuser to match the project's Compose setup, where `POSTGRES_USER=scouthub` initializes the database superuser.
