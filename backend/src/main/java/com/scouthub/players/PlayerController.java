@@ -26,16 +26,20 @@ public class PlayerController {
     }
 
     @GetMapping
-    @Operation(summary = "Rechercher des joueurs (nom, poste) avec pagination")
+    @Operation(summary = "Rechercher des joueurs (nom, poste, ligue, club) avec tri et pagination")
     public PagedPlayers search(@RequestParam(value = "q", required = false) String query,
                                @RequestParam(value = "position", required = false) String position,
+                               @RequestParam(value = "league", required = false) String league,
+                               @RequestParam(value = "clubId", required = false) Long clubId,
                                @RequestParam(value = "page", defaultValue = "0") int page,
-                               @RequestParam(value = "size", defaultValue = "20") int size) {
-        return service.search(query, position, page, size);
+                               @RequestParam(value = "size", defaultValue = "20") int size,
+                               @RequestParam(value = "sort", defaultValue = "name") String sort,
+                               @RequestParam(value = "direction", defaultValue = "asc") String direction) {
+        return service.search(query, position, league, clubId, page, size, sort, direction);
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Fiche d'un joueur (id Transfermarkt)")
+    @Operation(summary = "Fiche d'un joueur (id Transfermarkt) avec statistiques par 90 minutes")
     public PlayerDto get(@PathVariable("id") long id) {
         return service.get(id);
     }

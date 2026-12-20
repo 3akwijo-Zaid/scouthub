@@ -105,8 +105,24 @@ components:
         nationality:  { type: string }
         age:          { type: integer }
         marketValue:  { type: number, description: "Current Transfermarkt value in €" }
-        fairValue:    { type: number, description: "Model predicted value in €" }
-        signal:       { type: string, enum: [UNDERVALUED, OVERVALUED, FAIR] }
+        fairValue:    { type: number, description: "Model predicted value in €; omitted until the ML model is served" }
+        signal:       { type: string, enum: [UNDERVALUED, OVERVALUED, FAIR], description: "Omitted until fairValue is available" }
+        subPosition:  { type: string, description: "e.g. Centre-Forward, Right-Back" }
+        foot:         { type: string }
+        heightCm:     { type: integer }
+        birthDate:    { type: string, format: date }
+        countryOfBirth: { type: string }
+        clubId:       { type: integer, format: int64, description: "Transfermarkt club_id" }
+        contractExpiration: { type: string, format: date }
+        minutes:      { type: integer, description: "FBref minutes played" }
+        goalsP90:     { type: number }
+        assistsP90:   { type: number }
+        xgP90:        { type: number }
+        progPassesP90: { type: number }
+        progCarriesP90: { type: number }
+        tacklesP90:   { type: number }
+        interceptionsP90: { type: number }
+        dribblesP90:  { type: number }
 
     PagedPlayers:
       type: object
@@ -424,25 +440,55 @@ paths:
   /players:
     get:
       summary: Search players
+      description: |
+        Returns players sorted by `name` ascending by default, then by id for a stable order.
+        Blank filters are ignored. `age` is computed from `birth_date`.
       parameters:
         - in: query
           name: q
+          description: Case-insensitive substring match on the player name (LIKE wildcards are escaped).
           schema: { type: string }
         - in: query
           name: position
+          description: Exact case-insensitive position ("Attack", "Midfield", "Defender", "Goalkeeper").
           schema: { type: string }
         - in: query
+          name: league
+          description: Exact case-insensitive league code (e.g. "L1", "ES1").
+          schema: { type: string }
+        - in: query
+          name: clubId
+          description: Transfermarkt club_id.
+          schema: { type: integer, format: int64 }
+        - in: query
           name: page
-          schema: { type: integer, default: 0 }
+          schema: { type: integer, minimum: 0, default: 0 }
         - in: query
           name: size
-          schema: { type: integer, default: 20 }
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: sort
+          description: "`age` ascending returns the youngest players first."
+          schema:
+            type: string
+            enum: [name, age, marketValue, minutes, goalsP90, assistsP90, xgP90]
+            default: name
+        - in: query
+          name: direction
+          schema: { type: string, enum: [asc, desc], default: asc }
       responses:
         '200':
           description: Paged player list
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PagedPlayers' }
+        '400':
+          description: Invalid paging, sort or filter parameter
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /players/{id}:
     get:
@@ -459,6 +505,18 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Player' }
+        '400':
+          description: Invalid player id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Unknown player id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   # ── Datasets (owner: Aymen) ─────────────────────────────────────────
   /datasets:

@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -69,13 +70,15 @@ class PlayerServiceTest {
     void searchesWithTrimmedFiltersAndPageRequest() {
         Club club = new Club(1L, "PSG", "Ligue 1", "France");
         Player player = new Player(42L, "Achraf Hakimi", "Defender", null, "Morocco", "Ligue 1", null, club);
-        when(repository.search(eq("hakimi"), eq("Defender"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(player), PageRequest.of(0, 20), 1));
+        PageRequest expectedPage = PageRequest.of(0, 20,
+                Sort.by(Sort.Direction.ASC, "name").and(Sort.by(Sort.Direction.ASC, "id")));
+        when(repository.search(eq("hakimi"), eq("Defender"), eq("Ligue 1"), eq(1L), eq(expectedPage)))
+                .thenReturn(new PageImpl<>(List.of(player)));
 
-        PagedPlayers result = service.search("  hakimi ", " Defender ", 0, 20);
+        PagedPlayers result = service.search("  hakimi ", " Defender ", " Ligue 1 ", 1L, 0, 20, null, null);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(repository).search(eq("hakimi"), eq("Defender"), pageable.capture());
+        verify(repository).search(eq("hakimi"), eq("Defender"), eq("Ligue 1"), eq(1L), pageable.capture());
         assertEquals(0, pageable.getValue().getPageNumber());
         assertEquals(20, pageable.getValue().getPageSize());
         assertEquals("name: ASC,id: ASC", pageable.getValue().getSort().toString());
@@ -85,14 +88,43 @@ class PlayerServiceTest {
     }
 
     @Test
-    void blankFiltersBecomeEmpty() {
-        when(repository.search("", "", PageRequest.of(0, 20, Sort.by("name").ascending().and(Sort.by("id").ascending()))))
-                .thenReturn(new PageImpl<>(List.of()));
+    void blankFiltersBecomeEmptyAndDefaultSortIsNameAsc() {
+        PageRequest expectedPage = PageRequest.of(0, 20,
+                Sort.by(Sort.Direction.ASC, "name").and(Sort.by(Sort.Direction.ASC, "id")));
+        when(repository.search("", "", "", null, expectedPage)).thenReturn(new PageImpl<>(List.of()));
 
-        PagedPlayers result = service.search("   ", null, 0, 20);
+        PagedPlayers result = service.search("   ", null, null, null, 0, 20, "  ", "");
 
         assertEquals(0, result.totalItems());
         assertTrue(result.content().isEmpty());
+    }
+
+    @Test
+    void sortsByMarketValueDescendingAndAgeAscending() {
+        PageRequest marketValue = PageRequest.of(0, 20,
+                Sort.by(Sort.Direction.DESC, "marketValueEur").and(Sort.by(Sort.Direction.ASC, "id")));
+        when(repository.search("", "", "", null, marketValue)).thenReturn(new PageImpl<>(List.of()));
+
+        service.search(null, null, null, null, 0, 20, "marketValue", "desc");
+        verify(repository).search(eq(""), eq(""), eq(""), isNull(), eq(marketValue));
+
+        PageRequest youngest = PageRequest.of(0, 20,
+                Sort.by(Sort.Direction.DESC, "birthDate").and(Sort.by(Sort.Direction.ASC, "id")));
+        when(repository.search("", "", "", null, youngest)).thenReturn(new PageImpl<>(List.of()));
+
+        service.search(null, null, null, null, 0, 20, "age", "asc");
+        verify(repository).search(eq(""), eq(""), eq(""), isNull(), eq(youngest));
+    }
+
+    @Test
+    void rejectsUnknownSortFieldAndDirection() {
+        PlayerQueryException sortError = assertThrows(PlayerQueryException.class,
+                () -> service.search(null, null, null, null, 0, 20, "salary", "asc"));
+        assertTrue(sortError.getMessage().contains("salary"), sortError.getMessage());
+
+        PlayerQueryException directionError = assertThrows(PlayerQueryException.class,
+                () -> service.search(null, null, null, null, 0, 20, "name", "sideways"));
+        assertTrue(directionError.getMessage().contains("sideways"), directionError.getMessage());
     }
 
     @Test
@@ -101,10 +133,12 @@ class PlayerServiceTest {
     }
 
     @Test
-    void rejectsInvalidPaging() {
-        assertThrows(PlayerQueryException.class, () -> service.search(null, null, -1, 20));
-        assertThrows(PlayerQueryException.class, () -> service.search(null, null, 0, 0));
-        assertThrows(PlayerQueryException.class, () -> service.search(null, null, 0, PlayerService.MAX_PAGE_SIZE + 1));
+    void rejectsInvalidPagingAndClubId() {
+        assertThrows(PlayerQueryException.class, () -> service.search(null, null, null, null, -1, 20, null, null));
+        assertThrows(PlayerQueryException.class, () -> service.search(null, null, null, null, 0, 0, null, null));
+        assertThrows(PlayerQueryException.class,
+                () -> service.search(null, null, null, null, 0, PlayerService.MAX_PAGE_SIZE + 1, null, null));
+        assertThrows(PlayerQueryException.class, () -> service.search(null, null, null, 0L, 0, 20, null, null));
     }
 
     @Test
