@@ -28,6 +28,7 @@ __pycache__/
 *.pyo
 .venv/
 venv/
+ml/.venv_test/
 *.egg-info/
 ml/models/*.pkl
 ml/models/*.joblib

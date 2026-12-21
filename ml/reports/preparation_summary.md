@@ -2,6 +2,10 @@
 
 Generated from `ml/notebooks/01_preparation.ipynb`. Player-level CSV exports are regenerated locally and ignored by Git.
 
+## Source snapshot
+- Machine-readable manifest: `ml/reports/source_manifest.json`.
+- File hashes and input/output row counts are recorded; acquisition URLs, retrieval dates, source versions, and terms remain unknown until verified.
+
 ## FBref preparation
 - Raw rows: 2,854
 - Rows retained at >= 450 minutes: 1,982
@@ -12,9 +16,15 @@ Generated from `ml/notebooks/01_preparation.ipynb`. Player-level CSV exports are
 - `ml/data/processed/players.csv` (database-shaped; unreviewed FBref statistics withheld)
 - `ml/data/processed/clubs.csv` (all player-referenced clubs; 96 in the current dataset)
 - `ml/data/processed/player_fbref_matches.csv` (hashed source row locator and match/statistics audit)
+- `ml/data/processed/market_value_observations.csv` (valuation date/age audit sidecar; not an input to the Java importer)
 - `players.fbref_id` remains NULL: FBref does not provide an official player ID.
 - Players: 1,797; clubs: 96; one-to-one audit links: 1,797.
 - `nominal` and `autre_club` rows withheld from API statistics pending manual verification: 95.
+
+## Market-value observation snapshot
+- Selected observations: 2,411 for 2,411 unique players.
+- Valuation dates: 2024-12-20 to 2025-06-30.
+- Observation age: 0 to 192 days; configured maximum: 365 days.
 
 ## Final FBref coverage by league
 | League | FBref rows | Matched rows | Coverage |
@@ -26,7 +36,8 @@ Generated from `ml/notebooks/01_preparation.ipynb`. Player-level CSV exports are
 | L1 | 350 | 333 | 95.1% |
 
 - Final row coverage: 1797/1982 = 90.7%.
-- Final unique-player coverage: 1796/1948 = 92.2%.
+- Final unique-player coverage (valid birth year only): 1796/1946 = 92.3%.
+- Distinct FBref identities without a birth year, excluded from unique-player coverage: 2.
 
 ## Transfermarkt statuses after D3
 | Status | Players |
@@ -145,3 +156,12 @@ These are flagged for manual identity review; the namesakes/variants are not ass
 | Abel | 2000 | Osasuna | 2074 |
 | Sandro Ramírez | 1995 | Las Palmas | 2034 |
 | Viti | 1997 | Las Palmas | 1982 |
+
+## Player-season pilot (separate from Java imports)
+- Resolved player-club stints before the exposure filter: 2,327.
+- Player-season rows: 2,188; multi-stint players: 139.
+- Player-seasons at or above 450 aggregated minutes: 1,807.
+- Unresolved player-club pairs: 49; review/candidate rows: 111 ({'unmatched': 111}).
+- Nominal stints accepted by simulated rules: 101; this is not human verification and does not change players.csv or the Java import contract.
+- Per-90 values are recalculated from summed source totals and summed 90s; missing source totals remain missing.
+- Persisted sidecars: `data/processed/player_season_stints.csv`, `players_season_2024_25.csv`, and `player_season_review.csv`.
