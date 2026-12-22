@@ -132,6 +132,70 @@ components:
         page:       { type: integer }
         pageSize:   { type: integer }
 
+    # ── Statistical twins (owner: Aymen) ──────────────────────────────
+    TwinPlayer:
+      type: object
+      description: Identity on a twin card. Unknown fields are omitted; id is absent for a scouted profile.
+      properties:
+        id:          { type: integer, format: int64 }
+        name:        { type: string }
+        position:    { type: string, example: Midfield }
+        subPosition: { type: string, example: Central Midfield }
+        club:        { type: string }
+        clubId:      { type: integer, format: int64 }
+        league:      { type: string, example: FR1 }
+        age:         { type: integer }
+        marketValue: { type: integer, format: int64 }
+        minutes:     { type: integer }
+    TwinMetricGap:
+      type: object
+      properties:
+        key:              { type: string, example: tacklesP90 }
+        label:            { type: string, example: Tacles }
+        targetValue:      { type: number }
+        twinValue:        { type: number }
+        targetPercentile: { type: number, description: "0-100 over every outfield player with complete stats" }
+        twinPercentile:   { type: number }
+    TwinMatch:
+      type: object
+      properties:
+        player:     { $ref: '#/components/schemas/TwinPlayer' }
+        score:      { type: number, description: "100 - mean |percentile gap| over the compared metrics", example: 93.4 }
+        valueRatio: { type: number, description: "Twin market value / target market value, when both are known", example: 0.2 }
+        breakdown:  { type: array, items: { $ref: '#/components/schemas/TwinMetricGap' } }
+    TwinResponse:
+      type: object
+      properties:
+        target: { $ref: '#/components/schemas/TwinPlayer' }
+        targetProfile:
+          type: array
+          items:
+            type: object
+            properties:
+              key:        { type: string }
+              label:      { type: string }
+              value:      { type: number }
+              percentile: { type: number }
+        comparedOn: { type: array, items: { type: string }, example: [goalsP90, xgP90, tacklesP90] }
+        poolSize:   { type: integer, description: Outfield players with complete per-90 stats }
+        candidates: { type: integer, description: Players left after the filters }
+        twins:      { type: array, items: { $ref: '#/components/schemas/TwinMatch' } }
+    ScoutedProfile:
+      type: object
+      description: Per-90 values of a scouted player who is not in the base. At least 3 values; missing ones are not compared.
+      properties:
+        name:             { type: string, maxLength: 150 }
+        position:         { type: string, maxLength: 30, example: Attack }
+        club:             { type: string, maxLength: 150 }
+        goalsP90:         { type: number, minimum: 0, maximum: 30 }
+        assistsP90:       { type: number, minimum: 0, maximum: 30 }
+        xgP90:            { type: number, minimum: 0, maximum: 30 }
+        progPassesP90:    { type: number, minimum: 0, maximum: 30 }
+        progCarriesP90:   { type: number, minimum: 0, maximum: 30 }
+        tacklesP90:       { type: number, minimum: 0, maximum: 30 }
+        interceptionsP90: { type: number, minimum: 0, maximum: 30 }
+        dribblesP90:      { type: number, minimum: 0, maximum: 30 }
+
     # ── Datasets (owner: Aymen) ───────────────────────────────────────
     Problem:
       type: object
@@ -544,6 +608,80 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: Unknown player id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ── Statistical twins (owner: Aymen) ────────────────────────────────
+  /twins/players/{id}:
+    get:
+      summary: Statistical twins of a player of the base (or replacements when he leaves)
+      tags: [Twins]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 }, description: Transfermarkt player_id }
+        - { in: query, name: position, schema: { type: string }, description: "Position filter; default = target's position, 'any' = every position" }
+        - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 45 } }
+        - { in: query, name: maxValue, schema: { type: integer, format: int64, minimum: 0 }, description: Budget cap (market value in EUR) }
+        - { in: query, name: league, schema: { type: string } }
+        - { in: query, name: excludeOwnClub, schema: { type: boolean, default: false }, description: "Replacement mode: leaves out the target's club" }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+        - { in: query, name: metrics, schema: { type: array, items: { type: string } }, style: form, explode: false, description: "Subset of the 8 per-90 keys (at least 3); default = all" }
+      responses:
+        '200':
+          description: Twins, best first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TwinResponse' }
+        '400':
+          description: Invalid filter
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: No twin possible (goalkeeper, unverified or too few stats)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Unknown player id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /twins/search:
+    post:
+      summary: Statistical twins of a scouted player typed in by hand
+      tags: [Twins]
+      parameters:
+        - { in: query, name: position, schema: { type: string }, description: "Position filter; default = target's position, 'any' = every position" }
+        - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 45 } }
+        - { in: query, name: maxValue, schema: { type: integer, format: int64, minimum: 0 }, description: Budget cap (market value in EUR) }
+        - { in: query, name: league, schema: { type: string } }
+        - { in: query, name: excludeOwnClub, schema: { type: boolean, default: false }, description: "Replacement mode: leaves out the target's club" }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+        - { in: query, name: metrics, schema: { type: array, items: { type: string } }, style: form, explode: false, description: "Subset of the 8 per-90 keys (at least 3); default = all" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScoutedProfile' }
+      responses:
+        '200':
+          description: Twins, best first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TwinResponse' }
+        '400':
+          description: Invalid filter
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: No twin possible (goalkeeper, unverified or too few stats)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

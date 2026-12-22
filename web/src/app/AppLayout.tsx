@@ -15,6 +15,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: '/', label: 'Tableau de bord' },
   { to: '/players', label: 'Joueurs', soon: true },
+  { to: '/twins', label: 'Jumeau statistique' },
   { to: '/galaxy', label: 'Player Galaxy', soon: true },
   { to: '/copilot', label: 'Scout Copilot', soon: true },
   { to: '/datasets', label: 'Datasets' },
