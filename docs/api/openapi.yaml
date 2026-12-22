@@ -319,6 +319,92 @@ components:
         answer:  { type: string }
         sources: { type: array, items: { $ref: '#/components/schemas/CopilotSource' } }
 
+    # ── Club and league dashboards (owner: Aymen) ─────────────────────
+    DashboardPlayer:
+      type: object
+      properties:
+        id:                 { type: integer, format: int64 }
+        name:               { type: string }
+        position:           { type: string }
+        subPosition:        { type: string }
+        clubId:             { type: integer, format: int64 }
+        club:               { type: string }
+        age:                { type: integer }
+        marketValue:        { type: integer, format: int64 }
+        minutes:            { type: integer }
+        goalsP90:           { type: number }
+        assistsP90:         { type: number }
+        contractExpiration: { type: string, format: date }
+    LeagueKpi:
+      type: object
+      properties:
+        code:              { type: string, example: FR1 }
+        name:              { type: string, example: Ligue 1 }
+        country:           { type: string, example: France }
+        clubs:             { type: integer }
+        players:           { type: integer }
+        averageAge:        { type: number }
+        totalMarketValue:  { type: integer, format: int64 }
+        medianMarketValue: { type: integer, format: int64 }
+        under23:           { type: integer, description: Players aged 22 or less }
+        expiringContracts: { type: integer, description: "Contracts ending between today and expiringBefore" }
+        mostValuable:      { $ref: '#/components/schemas/DashboardPlayer' }
+        topScorer:         { $ref: '#/components/schemas/DashboardPlayer', description: "Best goals per 90, 900+ minutes" }
+    ClubRow:
+      type: object
+      properties:
+        id:                { type: integer, format: int64 }
+        name:              { type: string }
+        players:           { type: integer }
+        averageAge:        { type: number }
+        squadValue:        { type: integer, format: int64 }
+        valueRank:         { type: integer, description: 1 = most valuable squad of the league }
+        under23:           { type: integer }
+        expiringContracts: { type: integer }
+    CountRow:
+      type: object
+      properties:
+        label:       { type: string }
+        players:     { type: integer }
+        marketValue: { type: integer, format: int64 }
+    LeaguesOverview:
+      type: object
+      properties:
+        leagues:        { type: array, items: { $ref: '#/components/schemas/LeagueKpi' } }
+        expiringBefore: { type: string, format: date }
+    LeagueDashboard:
+      type: object
+      properties:
+        league:         { $ref: '#/components/schemas/LeagueKpi' }
+        clubs:          { type: array, items: { $ref: '#/components/schemas/ClubRow' } }
+        positions:      { type: array, items: { $ref: '#/components/schemas/CountRow' }, description: "Every position, whatever the filter" }
+        mostValuable:   { type: array, items: { $ref: '#/components/schemas/DashboardPlayer' } }
+        topScorers:     { type: array, items: { $ref: '#/components/schemas/DashboardPlayer' } }
+        topCreators:    { type: array, items: { $ref: '#/components/schemas/DashboardPlayer' } }
+        expiringBefore: { type: string, format: date }
+    ClubDashboard:
+      type: object
+      properties:
+        club:
+          type: object
+          properties:
+            id:                { type: integer, format: int64 }
+            name:              { type: string }
+            league:            { type: string }
+            leagueName:        { type: string }
+            country:           { type: string }
+            players:           { type: integer }
+            averageAge:        { type: number }
+            squadValue:        { type: integer, format: int64 }
+            valueRank:         { type: integer }
+            leagueClubs:       { type: integer }
+            under23:           { type: integer }
+            expiringContracts: { type: integer }
+        positions:      { type: array, items: { $ref: '#/components/schemas/CountRow' } }
+        ageBands:       { type: array, items: { $ref: '#/components/schemas/CountRow' } }
+        squad:          { type: array, items: { $ref: '#/components/schemas/DashboardPlayer' } }
+        expiringBefore: { type: string, format: date }
+
 security:
   - bearerAuth: []
 
@@ -755,6 +841,73 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '503':
           description: Ollama unavailable
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ── Club and league dashboards (owner: Aymen) ───────────────────────
+  /dashboards/leagues:
+    get:
+      summary: KPIs of every league (squads, age, value, expiring contracts)
+      tags: [Dashboards]
+      parameters:
+        - { in: query, name: position, schema: { type: string, enum: [Attack, Midfield, Defender, Goalkeeper, any] }, description: "Only players of this position; omitted or 'any' = all" }
+      responses:
+        '200':
+          description: One entry per league, most valuable first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaguesOverview' }
+        '400':
+          description: Unknown position
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /dashboards/leagues/{code}:
+    get:
+      summary: League dashboard (clubs table, positions, top 5 players)
+      tags: [Dashboards]
+      parameters:
+        - { in: path, name: code, required: true, schema: { type: string }, description: "Transfermarkt competition code, case-insensitive (GB1, ES1, IT1, L1, FR1)" }
+        - { in: query, name: position, schema: { type: string, enum: [Attack, Midfield, Defender, Goalkeeper, any] }, description: "Only players of this position; omitted or 'any' = all" }
+      responses:
+        '200':
+          description: League dashboard
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeagueDashboard' }
+        '400':
+          description: Unknown position
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Not found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /dashboards/clubs/{id}:
+    get:
+      summary: Club dashboard (KPIs, age bands, positions, squad)
+      tags: [Dashboards]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Club dashboard
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClubDashboard' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Not found
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

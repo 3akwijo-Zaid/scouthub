@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { to: '/galaxy', label: 'Player Galaxy', soon: true },
   { to: '/copilot', label: 'Scout Copilot', soon: true },
   { to: '/datasets', label: 'Datasets' },
+  { to: '/dashboards', label: 'Clubs et ligues' },
   { to: '/admin/users', label: 'Utilisateurs', roles: ['ADMIN'] },
 ]
 
