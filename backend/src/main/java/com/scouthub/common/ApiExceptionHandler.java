@@ -9,6 +9,8 @@ import com.scouthub.copilot.ReportQueryException;
 import com.scouthub.datasets.DatasetNotFoundException;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.players.PlayerQueryException;
+import com.scouthub.twins.TwinQueryException;
+import com.scouthub.twins.TwinUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -54,6 +56,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(PlayerQueryException.class)
     public ProblemDetail badPlayerQuery(PlayerQueryException e) {
         return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
+    }
+
+    @ExceptionHandler(TwinQueryException.class)
+    public ProblemDetail badTwinQuery(TwinQueryException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
+    }
+
+    @ExceptionHandler(TwinUnavailableException.class)
+    public ProblemDetail twinUnavailable(TwinUnavailableException e) {
+        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Jumeau indisponible", e.getMessage());
     }
 
     @ExceptionHandler(OllamaUnavailableException.class)
