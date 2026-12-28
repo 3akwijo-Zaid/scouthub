@@ -2,6 +2,8 @@ package com.scouthub.players;
 
 import com.scouthub.players.dto.PagedPlayers;
 import com.scouthub.players.dto.PlayerDto;
+import com.scouthub.players.value.FairValueService;
+import com.scouthub.players.value.ValueAssessment;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -16,6 +18,7 @@ import org.springframework.data.domain.Sort;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,6 +36,9 @@ class PlayerServiceTest {
 
     @Mock
     private PlayerRepository repository;
+
+    @Mock
+    private FairValueService fairValueService;
 
     @InjectMocks
     private PlayerService service;
@@ -139,6 +145,41 @@ class PlayerServiceTest {
         assertThrows(PlayerQueryException.class,
                 () -> service.search(null, null, null, null, 0, PlayerService.MAX_PAGE_SIZE + 1, null, null));
         assertThrows(PlayerQueryException.class, () -> service.search(null, null, null, 0L, 0, 20, null, null));
+    }
+
+    @Test
+    void enrichesSearchResultsWithFairValueAndSignal() {
+        Club club = new Club(1L, "PSG", "Ligue 1", "France");
+        Player first = new Player(1L, "First", "Defender", null, "Morocco", "Ligue 1", 60_000_000L, club);
+        Player second = new Player(2L, "Second", "Forward", null, "France", "Ligue 1", null, club);
+        PageRequest expectedPage = PageRequest.of(0, 20,
+                Sort.by(Sort.Direction.ASC, "name").and(Sort.by(Sort.Direction.ASC, "id")));
+        when(repository.search("", "", "", null, expectedPage))
+                .thenReturn(new PageImpl<>(List.of(first, second)));
+        when(fairValueService.assess(List.of(first, second)))
+                .thenReturn(Map.of(1L, new ValueAssessment(80_000_000.0, "UNDERVALUED")));
+
+        PagedPlayers result = service.search(null, null, null, null, 0, 20, null, null);
+
+        assertEquals(80_000_000.0, result.content().get(0).fairValue());
+        assertEquals("UNDERVALUED", result.content().get(0).signal());
+        assertNull(result.content().get(1).fairValue(), "players without a prediction stay unenriched");
+        assertNull(result.content().get(1).signal());
+    }
+
+    @Test
+    void playerDetailIsEnrichedWhenAssessmentExists() {
+        Player player = new Player(42L, "Achraf Hakimi", "Defender", null, "Morocco", "Ligue 1",
+                60_000_000L, new Club(1L, "PSG", "Ligue 1", "France"));
+        when(repository.findById(42L)).thenReturn(Optional.of(player));
+        when(fairValueService.assess(List.of(player)))
+                .thenReturn(Map.of(42L, new ValueAssessment(45_000_000.0, "OVERVALUED")));
+
+        PlayerDto dto = service.get(42L);
+
+        assertEquals(45_000_000.0, dto.fairValue());
+        assertEquals("OVERVALUED", dto.signal());
+        verify(fairValueService).assess(List.of(player));
     }
 
     @Test

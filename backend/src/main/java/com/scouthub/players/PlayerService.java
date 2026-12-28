@@ -2,6 +2,8 @@ package com.scouthub.players;
 
 import com.scouthub.players.dto.PagedPlayers;
 import com.scouthub.players.dto.PlayerDto;
+import com.scouthub.players.value.FairValueService;
+import com.scouthub.players.value.ValueAssessment;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -12,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Player search and detail (CdC §5.4). The response shape follows the
@@ -24,9 +28,11 @@ public class PlayerService {
     static final int MAX_PAGE_SIZE = 100;
 
     private final PlayerRepository repository;
+    private final FairValueService fairValueService;
 
-    public PlayerService(PlayerRepository repository) {
+    public PlayerService(PlayerRepository repository, FairValueService fairValueService) {
         this.repository = repository;
+        this.fairValueService = fairValueService;
     }
 
     @Transactional(readOnly = true)
@@ -44,21 +50,29 @@ public class PlayerService {
         Pageable pageable = PageRequest.of(page, size, sortFor(sort, direction));
         Page<Player> result = repository.search(
                 escapeLike(trimToEmpty(q)), trimToEmpty(position), trimToEmpty(league), clubId, pageable);
-        return new PagedPlayers(
-                result.getContent().stream().map(PlayerService::toDto).toList(),
-                result.getTotalElements(),
-                page,
-                size);
+        return new PagedPlayers(toDtos(result.getContent()), result.getTotalElements(), page, size);
     }
 
     @Transactional(readOnly = true)
     public PlayerDto get(long id) {
-        return repository.findById(id)
-                .map(PlayerService::toDto)
+        Player player = repository.findById(id)
                 .orElseThrow(() -> new PlayerNotFoundException(id));
+        Map<Long, ValueAssessment> assessments = fairValueService.assess(List.of(player));
+        return toDto(player, assessments.get(player.getId()));
+    }
+
+    private List<PlayerDto> toDtos(List<Player> players) {
+        Map<Long, ValueAssessment> assessments = fairValueService.assess(players);
+        return players.stream()
+                .map(player -> toDto(player, assessments.get(player.getId())))
+                .toList();
     }
 
     static PlayerDto toDto(Player p) {
+        return toDto(p, null);
+    }
+
+    static PlayerDto toDto(Player p, ValueAssessment assessment) {
         Club club = p.getClub();
         return new PlayerDto(
                 p.getId(),
@@ -69,8 +83,8 @@ public class PlayerService {
                 p.getNationality(),
                 age(p.getBirthDate()),
                 p.getMarketValueEur(),
-                null,   // fairValue: filled in when the value model is served by the ML service
-                null,   // signal: UNDER/OVER/FAIR, derived from fairValue vs marketValue
+                assessment == null ? null : assessment.fairValue(),
+                assessment == null ? null : assessment.signal(),
                 p.getSubPosition(),
                 p.getFoot(),
                 p.getHeightCm(),
@@ -121,7 +135,7 @@ public class PlayerService {
         return Sort.by(order, property).and(Sort.by(Sort.Direction.ASC, "id"));
     }
 
-    static Integer age(LocalDate birthDate) {
+    public static Integer age(LocalDate birthDate) {
         if (birthDate == null) {
             return null;
         }

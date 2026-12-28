@@ -32,8 +32,12 @@ class PlayerControllerTest {
     private PlayerService service;
 
     private static PlayerDto player() {
+        return player(null, null);
+    }
+
+    private static PlayerDto player(Double fairValue, String signal) {
         return new PlayerDto(42L, "Achraf Hakimi", "Defender", "Paris Saint-Germain", "Ligue 1",
-                "Morocco", 27, 60_000_000L, null, null,
+                "Morocco", 27, 60_000_000L, fairValue, signal,
                 "Right-Back", "right", 181, LocalDate.of(1998, 11, 4), "Morocco", 1L,
                 LocalDate.of(2026, 6, 30), 2740, 0.16, 0.20, 0.12,
                 5.8, 4.1,0.0, 0.0, 0.0);
@@ -89,7 +93,20 @@ class PlayerControllerTest {
                 .andExpect(jsonPath("$.age").value(27))
                 .andExpect(jsonPath("$.heightCm").value(181))
                 .andExpect(jsonPath("$.minutes").value(2740))
-                .andExpect(jsonPath("$.progPassesP90").value(5.8));
+                .andExpect(jsonPath("$.progPassesP90").value(5.8))
+                .andExpect(jsonPath("$.fairValue").doesNotExist())
+                .andExpect(jsonPath("$.signal").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser
+    void returnsFairValueAndSignalWhenModelPredictedThem() throws Exception {
+        when(service.get(42L)).thenReturn(player(80_000_000.0, "UNDERVALUED"));
+
+        mvc.perform(get("/players/42"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fairValue").value(80_000_000.0))
+                .andExpect(jsonPath("$.signal").value("UNDERVALUED"));
     }
 
     @Test
