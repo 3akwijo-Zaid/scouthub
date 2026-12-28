@@ -75,7 +75,7 @@ jobs:
 
       - name: Scan with Trivy (summary)
         if: steps.guard.outputs.skip != 'true'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
           format: table
@@ -96,7 +96,7 @@ jobs:
 
       - name: Scan with Trivy (SARIF for the Security tab)
         if: steps.guard.outputs.skip != 'true'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
           format: sarif
@@ -107,6 +107,8 @@ jobs:
 
       - name: Upload to the Security tab
         if: steps.guard.outputs.skip != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        # The table in the job summary is the main report; a Security tab hiccup must not fail the build
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: trivy-${{ matrix.service }}.sarif
@@ -114,7 +116,7 @@ jobs:
 
       - name: Fail on critical vulnerabilities that have a fix
         if: steps.guard.outputs.skip != 'true'
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
           format: table
