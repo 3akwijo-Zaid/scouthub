@@ -258,16 +258,18 @@ const START: Record<Mission, { title: string; text: string; to?: string }[]> = {
     { title: 'Datasets', text: 'Parcourez les fichiers importés par les analystes.', to: '/datasets' },
     { title: 'Application mobile', text: 'Rédigez vos rapports au stade, avec photo et position.' },
     { title: 'Player Galaxy', text: 'Repérez les joueurs au profil proche de vos cibles.' },
+    { title: 'Scout Copilot', text: 'Interrogez les rapports indexés et ouvrez les sources.', to: '/copilot' },
   ],
   RECRUITER: [
     { title: 'Datasets', text: 'Parcourez les données disponibles sur les joueurs.', to: '/datasets' },
-    { title: 'Joueurs', text: 'Recherche, fiche avec radar, comparaison et juste valeur.' },
-    { title: 'Scout Copilot', text: 'Demandez une shortlist argumentée à partir des rapports.' },
+    { title: 'Joueurs', text: 'Comparez les profils à leurs pairs par rôle et exposition.', to: '/players' },
+    { title: 'Scout Copilot', text: 'Interrogez les rapports indexés et ouvrez les sources.', to: '/copilot' },
   ],
   ANALYST: [
     { title: 'Datasets', text: 'Parcourez les datasets ; l’import s’ouvre avec le rôle Analyste.', to: '/datasets' },
-    { title: 'Joueurs', text: 'Fiches et statistiques par 90 minutes.' },
+    { title: 'Joueurs', text: 'Comparez les profils à leurs pairs par rôle et exposition.', to: '/players' },
     { title: 'Player Galaxy', text: 'La carte des profils de jeu calculée par nos modèles.' },
+    { title: 'Scout Copilot', text: 'Vérifiez les observations et les extraits indexés.', to: '/copilot' },
   ],
 }
 

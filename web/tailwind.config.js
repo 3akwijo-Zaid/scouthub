@@ -28,6 +28,7 @@ export default {
       // Height tiers, so full-screen pages (login, sign-up) compact instead of overflowing.
       // Declared after the width screens, so `short:` wins over `lg:` when both match.
       screens: {
+        '3xl': '1760px',
         short: { raw: '(max-height: 860px)' },
         tiny: { raw: '(max-height: 700px)' },
       },
