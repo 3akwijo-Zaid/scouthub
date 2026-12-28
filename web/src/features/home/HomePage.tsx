@@ -59,6 +59,8 @@ interface Shortcut {
 function shortcutsFor(user: User): Shortcut[] {
   const list: Shortcut[] = [
     { to: '/players', title: 'Recherche joueurs', text: 'Définir un profil cible, comparer les pairs et constituer une shortlist.', ready: true },
+    { to: '/twins', title: 'Jumeau statistique', text: 'Retrouver les joueurs au profil par 90 minutes proche d’une cible ou d’un joueur scouté.', ready: true },
+    { to: '/dashboards', title: 'Clubs et ligues', text: 'Lire les indicateurs, effectifs et valeurs des cinq championnats et de leurs clubs.', ready: true },
     { to: '/datasets', title: 'Datasets', text: 'Fichiers importés, score de qualité et graphiques.', ready: true },
     { to: '/galaxy', title: 'Player Galaxy', text: 'La carte des profils de jeu.', ready: false },
     { to: '/copilot', title: 'Scout Copilot', text: 'Interrogez les rapports indexés et vérifiez les extraits cités.', ready: true },
