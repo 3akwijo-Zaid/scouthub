@@ -1,6 +1,8 @@
 package com.scouthub.common;
 
 import com.scouthub.auth.AuthException;
+import com.scouthub.dashboards.DashboardNotFoundException;
+import com.scouthub.dashboards.DashboardQueryException;
 import com.scouthub.datasets.DatasetAccessDeniedException;
 import com.scouthub.datasets.DatasetImportException;
 import com.scouthub.copilot.OllamaUnavailableException;
@@ -44,6 +46,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DatasetAccessDeniedException.class)
     public ProblemDetail forbidden(DatasetAccessDeniedException e) {
         return problem(HttpStatus.FORBIDDEN, "Accès refusé", e.getMessage());
+    }
+
+    @ExceptionHandler(DashboardNotFoundException.class)
+    public ProblemDetail dashboardNotFound(DashboardNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "Ressource introuvable", e.getMessage());
+    }
+
+    @ExceptionHandler(DashboardQueryException.class)
+    public ProblemDetail badDashboardQuery(DashboardQueryException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
     }
 
     @ExceptionHandler(PlayerNotFoundException.class)
