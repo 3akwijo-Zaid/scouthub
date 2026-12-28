@@ -1,5 +1,6 @@
 package com.scouthub.twins;
 
+import com.scouthub.common.metrics.ScoutHubMetrics;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.twins.dto.TwinDtos.MetricGap;
 import com.scouthub.twins.dto.TwinDtos.MetricValue;
@@ -55,6 +56,10 @@ public class TwinService {
 
     @Transactional(readOnly = true)
     public TwinResponse forPlayer(long playerId, Filters filters) {
+        return ScoutHubMetrics.twinSearch("player", () -> searchForPlayer(playerId, filters));
+    }
+
+    private TwinResponse searchForPlayer(long playerId, Filters filters) {
         TwinRepository.PlayerRow row = repository.findPlayer(playerId)
                 .orElseThrow(() -> new PlayerNotFoundException(playerId));
         TwinCandidate target = row.identity();
@@ -75,6 +80,10 @@ public class TwinService {
 
     @Transactional(readOnly = true)
     public TwinResponse forProfile(ScoutedProfile profile, Filters filters) {
+        return ScoutHubMetrics.twinSearch("scouted", () -> searchForProfile(profile, filters));
+    }
+
+    private TwinResponse searchForProfile(ScoutedProfile profile, Filters filters) {
         String name = isBlank(profile.name()) ? "Joueur scouté" : profile.name().trim();
         TwinPlayer target = new TwinPlayer(null, name, blankToNull(profile.position()), null,
                 blankToNull(profile.club()), null, null, null, null, null);

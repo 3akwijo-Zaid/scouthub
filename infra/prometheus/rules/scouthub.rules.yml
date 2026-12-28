@@ -1,0 +1,93 @@
+# ScoutHub alerting rules (owner: Aymen)
+# Loaded by Prometheus (rule_files in ../prometheus.yml); see them firing at http://localhost:9090/alerts.
+# Unit tests: scouthub.rules.test.yml, run in CI with `promtool test rules`.
+groups:
+  - name: scouthub-availability
+    rules:
+      - alert: ScoutHubBackendDown
+        expr: up{job="scouthub-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Backend Spring Boot injoignable"
+          description: "Prometheus n'arrive plus à lire /api/actuator/prometheus depuis 1 minute."
+
+      - alert: ScoutHubMlDown
+        expr: up{job="scouthub-ml"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service ML injoignable"
+          description: "Le service FastAPI ne répond plus depuis 2 minutes : la juste valeur n'est plus calculée."
+
+  - name: scouthub-http
+    rules:
+      - alert: ScoutHubBackendErrorRate
+        # 5xx share over 5 minutes, only when there is real traffic (more than 1 request every 10 s)
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{job="scouthub-backend", status=~"5.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{job="scouthub-backend"}[5m]))
+          ) > 0.05
+          and sum(rate(http_server_requests_seconds_count{job="scouthub-backend"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plus de 5 % d'erreurs 5xx sur l'API"
+          description: "{{ $value | humanizePercentage }} des requêtes de l'API échouent depuis 5 minutes."
+
+      - alert: ScoutHubBackendSlow
+        # p95 latency of API calls, actuator excluded (needs percentiles-histogram in application.yml)
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{job="scouthub-backend", uri!~"/actuator.*"}[5m]))
+          ) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API lente : p95 au-dessus d'1 seconde"
+          description: "95 % des requêtes répondent en moins de {{ $value | humanizeDuration }} depuis 10 minutes."
+
+      - alert: ScoutHubBackendHeapHigh
+        expr: |
+          sum(jvm_memory_used_bytes{job="scouthub-backend", area="heap"})
+          / sum(jvm_memory_max_bytes{job="scouthub-backend", area="heap"}) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mémoire JVM du backend au-dessus de 90 %"
+          description: "Le tas Java est utilisé à {{ $value | humanizePercentage }} depuis 10 minutes."
+
+  - name: scouthub-business
+    rules:
+      - alert: ScoutHubAlertsNotDelivered
+        # alerts saved in PostgreSQL but not sent to the Redis stream (transactional outbox stuck)
+        expr: scouthub_alerts_pending > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Alertes watchlist en attente d'envoi"
+          description: "{{ $value }} alerte(s) ne sont pas parties vers Redis depuis 15 minutes : vérifier Redis."
+
+      - alert: ScoutHubAlertScanFailing
+        expr: increase(scouthub_alerts_scan_failures_total[30m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Le scan de la watchlist échoue"
+          description: "Au moins un scan a échoué ces 30 dernières minutes (voir les logs du backend)."
+
+      - alert: ScoutHubDatasetImportsRejected
+        expr: increase(scouthub_datasets_imports_total{result="rejected"}[1h]) > 5
+        labels:
+          severity: info
+        annotations:
+          summary: "Beaucoup d'imports de CSV refusés"
+          description: "{{ $value | printf \"%.0f\" }} fichiers refusés en une heure : format ou taille à vérifier avec les analystes."

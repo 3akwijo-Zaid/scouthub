@@ -4,6 +4,11 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+# Alerting rules (availability, HTTP errors and latency, watchlist alerts, imports).
+# No Alertmanager in the stack: firing alerts are listed at http://localhost:9090/alerts.
+rule_files:
+  - /etc/prometheus/rules/*.rules.yml
+
 scrape_configs:
   # Spring Boot (Micrometer) — served under the /api context path
   - job_name: scouthub-backend
