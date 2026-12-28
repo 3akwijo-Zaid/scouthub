@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from src.value_router import router as value_router
+
 app = FastAPI(
     title="ScoutHub ML Service",
     version="0.1.0",
@@ -26,9 +28,10 @@ def health():
     return {"status": "ok"}
 
 
+app.include_router(value_router, prefix="/value")
+
 # Routers will be added here as models are trained:
-# from src.routers import value, similarity, galaxy, rag
-# app.include_router(value.router,      prefix="/value")
+# from src.routers import similarity, galaxy, rag
 # app.include_router(similarity.router, prefix="/similarity")
 # app.include_router(galaxy.router,     prefix="/galaxy")
 # app.include_router(rag.router,        prefix="/rag")

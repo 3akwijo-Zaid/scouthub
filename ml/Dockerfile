@@ -4,7 +4,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ ./src/
-RUN useradd --create-home scouthub && mkdir -p /app/models && chown -R scouthub /app
+COPY models/ ./models/
+RUN useradd --create-home scouthub && chown -R scouthub /app
 USER scouthub
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
