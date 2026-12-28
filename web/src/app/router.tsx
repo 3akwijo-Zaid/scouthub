@@ -30,6 +30,7 @@ export const router = createBrowserRouter([
           // Aymen's datasets pages, loaded on demand (they bring the charts library)
           { path: 'datasets', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetsPage }) },
           { path: 'datasets/:id', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetDetailPage }) },
+          { path: 'twins', lazy: async () => ({ Component: (await import('@/features/twins')).TwinsPage }) },
           { path: 'players', lazy: async () => ({ Component: (await import('@/features/players/PlayersPage')).PlayersPage }) },
           { path: 'galaxy', element: <ComingSoonPage title="Player Galaxy" sprint="Sprint 3" text="La carte interactive des profils de jeu, calculée par UMAP et HDBSCAN." /> },
           { path: 'copilot', lazy: async () => ({ Component: (await import('@/features/copilot/CopilotPage')).CopilotPage }) },

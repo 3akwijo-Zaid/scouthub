@@ -1,0 +1,109 @@
+/* Statistical twin page. Target = brand green, twin = second-series blue (same pair as the radar). */
+.sh-twins {
+  --twin-target: rgb(var(--sh-accent));
+  --twin-twin: rgb(var(--sh-info));
+}
+
+.sh-twins-card {
+  border: 1px solid rgb(var(--sh-line) / 0.15);
+  border-radius: 14px;
+  background: rgb(var(--sh-surface));
+  padding: 1.5rem;
+}
+
+.sh-twins-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 1rem;
+}
+.sh-twins-side { min-width: 0; border-top: 4px solid var(--twin-target); padding-top: 0.75rem; }
+.sh-twins-side-r { text-align: right; border-top-color: var(--twin-twin); }
+.sh-twins-name {
+  font-family: 'Barlow Condensed', Barlow, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 3.4vw, 2.25rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.sh-twins-score { text-align: center; padding: 0 0.5rem; align-self: center; }
+.sh-twins-score-n {
+  font-family: 'Barlow Condensed', Barlow, sans-serif;
+  font-weight: 700;
+  font-size: clamp(3.5rem, 9vw, 6rem);
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.sh-twins-score-u {
+  font-family: 'Barlow Condensed', Barlow, sans-serif;
+  font-weight: 600;
+  font-size: 1.75rem;
+  color: rgb(var(--sh-muted));
+}
+.sh-twins-score-l { display: block; font-size: 0.8125rem; color: rgb(var(--sh-muted)); }
+
+.sh-twins-rows { margin-top: 2rem; display: grid; gap: 0.875rem; }
+.sh-twins-row {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr 11rem 1fr 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+.sh-twins-metric { text-align: center; font-size: 0.875rem; color: rgb(var(--sh-muted)); }
+.sh-twins-gap { color: rgb(var(--sh-warn)); font-size: 0.75rem; }
+.sh-twins-val { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.9375rem; }
+.sh-twins-val-l { text-align: right; }
+
+.sh-twins-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  background: rgb(var(--sh-line) / 0.12);
+  overflow: hidden;
+}
+.sh-twins-bar-l { justify-content: flex-end; }
+.sh-twins-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sh-twins-bar-l > span { background: var(--twin-target); }
+.sh-twins-bar-r > span { background: var(--twin-twin); }
+
+.sh-twins-foot {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(var(--sh-line) / 0.1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* switch built on a real checkbox: keyboard and screen readers work as usual */
+.sh-twins-switch { position: relative; display: inline-block; width: 2.5rem; height: 1.5rem; flex-shrink: 0; }
+.sh-twins-switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+.sh-twins-switch span {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: rgb(var(--sh-raised)); border: 1px solid rgb(var(--sh-line) / 0.3);
+  transition: background 150ms;
+  pointer-events: none;
+}
+.sh-twins-switch span::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 1rem; height: 1rem; border-radius: 999px;
+  background: rgb(var(--sh-muted)); transition: transform 150ms, background 150ms;
+}
+.sh-twins-switch input:checked + span { background: rgb(var(--sh-action)); border-color: transparent; }
+.sh-twins-switch input:checked + span::after { transform: translateX(1rem); background: #fff; }
+.sh-twins-switch input:focus-visible + span { outline: 2px solid rgb(var(--sh-accent)); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .sh-twins-card { padding: 1rem; }
+  .sh-twins-head { grid-template-columns: 1fr 1fr; }
+  .sh-twins-score { grid-column: 1 / -1; grid-row: 1; padding-bottom: 0.5rem; }
+  .sh-twins-row { grid-template-columns: 2.75rem 1fr 1fr 2.75rem; row-gap: 0.25rem; }
+  .sh-twins-metric { grid-column: 1 / -1; grid-row: 1; }
+}
