@@ -29,9 +29,9 @@ export const router = createBrowserRouter([
           // Aymen's datasets pages, loaded on demand (they bring the charts library)
           { path: 'datasets', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetsPage }) },
           { path: 'datasets/:id', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetDetailPage }) },
-          { path: 'players', element: <ComingSoonPage title="Joueurs" sprint="Sprint 2" text="Recherche, fiche joueur avec radar et comparaison." /> },
+          { path: 'players', lazy: async () => ({ Component: (await import('@/features/players/PlayersPage')).PlayersPage }) },
           { path: 'galaxy', element: <ComingSoonPage title="Player Galaxy" sprint="Sprint 3" text="La carte interactive des profils de jeu, calculée par UMAP et HDBSCAN." /> },
-          { path: 'copilot', element: <ComingSoonPage title="Scout Copilot" sprint="Sprint 3" text="L’assistant qui cherche dans les rapports des scouts et cite ses sources." /> },
+          { path: 'copilot', lazy: async () => ({ Component: (await import('@/features/copilot/CopilotPage')).CopilotPage }) },
           {
             element: <RequireRole roles={['ADMIN']} />,
             children: [{ path: 'admin/users', element: <UsersPage /> }],
