@@ -49,7 +49,7 @@ export function DatasetsPage() {
             <p className="sh-label">Atelier de scouting · cohortes</p>
             <h1 className="font-display mt-2 text-5xl font-extrabold leading-none sm:text-6xl">Données & analyses</h1>
             <p className="mt-3 text-[var(--chalk-dim)]">
-              Choisissez une cohorte pour répondre à une question de recrutement. Comparez distributions, groupes et relations entre statistiques; gardez les filtres, les minutes et les effectifs visibles.
+              Choisissez une cohorte pour répondre à une question de recrutement. Classez les joueurs par aptitude, comparez les rôles et examinez les profils et la valeur de marché avec leur contexte.
             </p>
           </div>
           {canImport && (
