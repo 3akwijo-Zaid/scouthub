@@ -54,3 +54,27 @@
   .sh-dash-seg-val { font-size: 1.375rem; margin-left: auto; }
   .sh-dash-seg-share { width: 3rem; text-align: right; }
 }
+
+/* Club report print: only the club panel, black on white, rows not split across pages.
+   Everything that is neither the panel, inside it, nor one of its parents is removed. */
+.sh-print-only { display: none; }
+@media print {
+  :root { color-scheme: light !important; }
+  html, body, #root { background: #fff !important; }
+  body *:not(:has(.sh-club-report)):not(.sh-club-report):not(.sh-club-report *) { display: none !important; }
+  body *:has(.sh-club-report) {
+    margin: 0 !important; padding: 0 !important; border: 0 !important;
+    background: transparent !important; box-shadow: none !important;
+    max-width: none !important; min-height: 0 !important; position: static !important; overflow: visible !important;
+  }
+  .sh-club-report { border: 0 !important; padding: 0 !important; background: #fff !important; color: #111 !important; }
+  .sh-club-report * { color: #111 !important; background: transparent !important; border-color: #bbb !important; box-shadow: none !important; }
+  .sh-club-report .bg-info { background: #444 !important; }
+  .sh-club-report .text-warn { font-weight: 700; text-decoration: underline; }
+  .sh-club-report .overflow-x-auto { overflow: visible !important; }
+  .sh-club-report table { min-width: 0 !important; font-size: 10pt; }
+  .sh-club-report tr { break-inside: avoid; }
+  .sh-no-print { display: none !important; }
+  .sh-print-only { display: block; }
+  @page { margin: 14mm; }
+}
