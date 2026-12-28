@@ -36,6 +36,7 @@ public class AlertScheduler {
                         result.changed(), result.alertsCreated(), result.published());
             }
         } catch (RuntimeException e) {
+            AlertMetrics.scanFailed();
             log.error("Scan watchlist en échec", e);
         }
     }

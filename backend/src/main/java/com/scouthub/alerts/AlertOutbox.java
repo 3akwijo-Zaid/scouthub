@@ -46,9 +46,11 @@ public class AlertOutbox {
                 log.warn("Redis indisponible, {} alerte(s) en attente seront renvoyées : {}",
                         pending.size() - done.size(), e.getMessage());
                 repository.markPublished(done);
+                AlertMetrics.published(done.size());
                 return sent + done.size();
             }
             repository.markPublished(done);
+            AlertMetrics.published(done.size());
             sent += done.size();
             if (pending.size() < BATCH) {
                 return sent;

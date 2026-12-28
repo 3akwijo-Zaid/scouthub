@@ -219,6 +219,12 @@ public class AlertRepository {
                         ALERT.mapRow(rs, i)));
     }
 
+    /** Alerts stored but not yet sent to Redis (exposed as the scouthub_alerts_pending gauge). */
+    public long countUnpublished() {
+        Long n = jdbc.queryForObject("select count(*) from alerts where published_at is null", Map.of(), Long.class);
+        return n == null ? 0 : n;
+    }
+
     public void markPublished(List<Long> ids) {
         if (!ids.isEmpty()) {
             jdbc.update("update alerts set published_at = now() where id in (:ids)", Map.of("ids", ids));

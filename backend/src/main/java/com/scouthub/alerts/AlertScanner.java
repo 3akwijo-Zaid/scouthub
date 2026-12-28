@@ -16,6 +16,10 @@ public class AlertScanner {
     }
 
     public synchronized ScanResult scanAndPublish() {
+        return AlertMetrics.timeScan(this::doScan);
+    }
+
+    private ScanResult doScan() {
         int changed = 0;
         int created = 0;
         AlertService.Batch batch;

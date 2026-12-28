@@ -90,6 +90,7 @@ public class AlertService {
             Outcome outcome = AlertDetector.detect(row.seen(), row.now(), row.thresholdPct());
             for (Detected alert : outcome.alerts()) {
                 repository.insertAlert(row.userId(), row.playerId(), alert);
+                AlertMetrics.created(alert.kind());
                 created++;
             }
             // The fingerprint marks the row as checked for these numbers even when nothing
