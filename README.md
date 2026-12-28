@@ -85,6 +85,20 @@ de régénération sont dans [ml/docs/preparation-and-loading.md](ml/docs/prepar
 Sans les trois variables `PLAYERS_IMPORT_*_FILE`, l'importeur ne fait rien ; une configuration
 partielle est explicitement rejetée.
 
+## Fair Value (ML)
+
+`GET /players` et `GET /players/{id}` enrichissent chaque joueur avec `fairValue` et `signal`
+lorsque le service ML répond. Le backend appelle une fois par page ou par fiche
+`POST {ML_SERVICE_URL}/value/predict` ; le contrat interne (features, réponse, tolérances) est
+dans [docs/api/ml-service.yaml](docs/api/ml-service.yaml). Le signal est calculé côté backend à
+partir de `fairValue` et `marketValue` : `UNDERVALUED` strictement au-dessus de
+`marketValue * (1 + FAIR_VALUE_SIGNAL_TOLERANCE)`, `OVERVALUED` strictement en dessous de
+`marketValue * (1 - tolérance)`, `FAIR` sinon (tolérance par défaut `0.20`). Si le service ML
+est indisponible, renvoie une erreur ou si `ML_VALUE_ENABLED=false`, les champs `fairValue` et
+`signal` sont simplement omis et les endpoints joueurs restent en 200. Timeouts :
+`ML_CONNECT_TIMEOUT_MS` (défaut `500`) et `ML_READ_TIMEOUT_MS` (défaut `2000`). Ces valeurs ne
+sont pas stockées en base.
+
 ## Scout Copilot (RAG)
 
 Les rapports se créent avec `POST /api/reports` (le corps est découpé en chunks, embeddés par
