@@ -255,21 +255,21 @@ function ProfileStep({ values, errors, formError, submitting, onChange, onErrors
 
 const START: Record<Mission, { title: string; text: string; to?: string }[]> = {
   SCOUT: [
-    { title: 'Datasets', text: 'Parcourez les fichiers importés par les analystes.', to: '/datasets' },
+    { title: 'Cohortes & analyses', text: 'Parcourez les fichiers importés par les analystes.', to: '/datasets' },
     { title: 'Application mobile', text: 'Rédigez vos rapports au stade, avec photo et position.' },
     { title: 'Jumeau statistique', text: 'Comparez un joueur scouté aux profils par 90 minutes de la base.', to: '/twins' },
     { title: 'Player Galaxy', text: 'Repérez les joueurs au profil proche de vos cibles.' },
     { title: 'Scout Copilot', text: 'Interrogez les rapports indexés et ouvrez les sources.', to: '/copilot' },
   ],
   RECRUITER: [
-    { title: 'Datasets', text: 'Parcourez les données disponibles sur les joueurs.', to: '/datasets' },
+    { title: 'Cohortes & analyses', text: 'Parcourez les données disponibles sur les joueurs.', to: '/datasets' },
     { title: 'Joueurs', text: 'Comparez les profils à leurs pairs par rôle et exposition.', to: '/players' },
     { title: 'Jumeau statistique', text: 'Trouvez des remplaçants au profil proche et comparez les coûts.', to: '/twins' },
     { title: 'Clubs et ligues', text: 'Lisez les indicateurs et effectifs par championnat et par club.', to: '/dashboards' },
     { title: 'Scout Copilot', text: 'Interrogez les rapports indexés et ouvrez les sources.', to: '/copilot' },
   ],
   ANALYST: [
-    { title: 'Datasets', text: 'Parcourez les datasets ; l’import s’ouvre avec le rôle Analyste.', to: '/datasets' },
+    { title: 'Cohortes & analyses', text: 'Parcourez les datasets ; l’import s’ouvre avec le rôle Analyste.', to: '/datasets' },
     { title: 'Joueurs', text: 'Comparez les profils à leurs pairs par rôle et exposition.', to: '/players' },
     { title: 'Clubs et ligues', text: 'Lisez les indicateurs et effectifs par championnat et par club.', to: '/dashboards' },
     { title: 'Player Galaxy', text: 'La carte des profils de jeu calculée par nos modèles.' },

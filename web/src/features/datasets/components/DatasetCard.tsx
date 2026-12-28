@@ -1,58 +1,62 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { formatNumber } from '../chartData'
-import { useTilt } from '../hooks/useTilt'
 import { TIERS } from '../tiers'
 import type { DatasetSummary } from '../types'
 
-/** A dataset shown as a collectible card: tilts and catches the light under the cursor or the finger. */
+function presentation(dataset: DatasetSummary) {
+  const sourceName = `${dataset.title} ${dataset.fileName}`.toLocaleLowerCase('fr')
+  if (/players?[_\s-]*season|players_season/.test(sourceName)) {
+    return {
+      title: 'Joueurs · saison 2024–25',
+      kind: 'Cohorte joueur-saison',
+      description: dataset.description ?? 'Production agrégée par joueur et saison, avec l’exposition et les indicateurs recalculés après rapprochement des stints.',
+    }
+  }
+  if (/players\.csv|^players\b/.test(sourceName)) {
+    return {
+      title: 'Profils joueurs',
+      kind: 'Référentiel joueur',
+      description: dataset.description ?? 'Profils liés au référentiel ScoutHub pour la recherche et la comparaison des joueurs.',
+    }
+  }
+  return { title: dataset.title, kind: dataset.category ?? 'Dataset importé', description: dataset.description }
+}
+
+/** A dataset card prioritizes cohort context and row coverage over a file-quality grade. */
 export function DatasetCard({ dataset }: { dataset: DatasetSummary }) {
-  const { ref, handlers } = useTilt<HTMLAnchorElement>()
   const tier = TIERS[dataset.qualityGrade]
   const imported = new Date(dataset.importedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  const info = presentation(dataset)
 
   return (
     <Link
-      ref={ref}
       to={`/datasets/${dataset.id}`}
-      className="sh-card h-full"
+      className="sh-card group block h-full transition hover:border-[var(--flood)]"
       style={{ '--tier': tier.color } as CSSProperties}
-      aria-label={`${dataset.title}, qualité ${tier.name}, ${dataset.qualityScore.toFixed(1)} sur 100`}
-      {...handlers}
+      aria-label={`${info.title}, ${formatNumber(dataset.rowCount)} lignes`}
     >
-      <article className="sh-card-face flex h-full flex-col p-5">
-        <div className="mb-4 flex items-start justify-between">
-          <div className="sh-card-rating font-display leading-none">
-            <span className="block text-6xl font-extrabold">{Math.round(dataset.qualityScore)}</span>
-            <span className="text-sm font-semibold">{tier.name}</span>
-          </div>
-          <span className="font-display text-4xl font-bold" style={{ color: tier.color }}>{dataset.qualityGrade}</span>
+      <article className="flex h-full flex-col p-5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="rounded-full border border-[var(--flood)]/25 bg-[rgba(64,210,139,0.08)] px-3 py-1 text-xs font-semibold text-[var(--flood)]">{info.kind}</span>
+          <span className="text-xs text-[var(--chalk-dim)]">{imported}</span>
         </div>
-
-        <h2 className="font-display text-2xl font-bold leading-tight text-[var(--chalk)]">{dataset.title}</h2>
-        {dataset.description && (
-          <p className="mt-2 line-clamp-2 text-sm text-[var(--chalk-dim)]">{dataset.description}</p>
-        )}
-
-        <div className="min-h-5 flex-1" aria-hidden />
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[var(--line)] pt-4 text-sm">
-          <div>
-            <dt className="text-xs text-[var(--chalk-dim)]">Lignes</dt>
-            <dd className="font-display text-xl font-semibold">{formatNumber(dataset.rowCount)}</dd>
+        <h2 className="font-display mt-5 text-2xl font-bold leading-tight text-[var(--chalk)] group-hover:text-[var(--flood)]">{info.title}</h2>
+        {info.description && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[var(--chalk-dim)]">{info.description}</p>}
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-[var(--line)] bg-[rgba(13,42,34,0.45)] px-4 py-3">
+            <p className="text-xs text-[var(--chalk-dim)]">Lignes</p>
+            <p className="font-display mt-1 text-2xl font-bold">{formatNumber(dataset.rowCount)}</p>
           </div>
-          <div>
-            <dt className="text-xs text-[var(--chalk-dim)]">Colonnes</dt>
-            <dd className="font-display text-xl font-semibold">{dataset.columnCount}</dd>
+          <div className="rounded-xl border border-[var(--line)] bg-[rgba(13,42,34,0.45)] px-4 py-3">
+            <p className="text-xs text-[var(--chalk-dim)]">Mesures / champs</p>
+            <p className="font-display mt-1 text-2xl font-bold">{dataset.columnCount}</p>
           </div>
-          <div>
-            <dt className="text-xs text-[var(--chalk-dim)]">Catégorie</dt>
-            <dd>{dataset.category ?? 'Aucune'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--chalk-dim)]">Importé le</dt>
-            <dd>{imported}</dd>
-          </div>
-        </dl>
+        </div>
+        <p className="mt-auto border-t border-[var(--line)] pt-4 text-xs text-[var(--chalk-dim)]" title="Le score décrit la structure du fichier, pas le niveau ni le potentiel des joueurs.">
+          Contrôle de structure : <span style={{ color: tier.color }}>{tier.name} · {dataset.qualityScore.toFixed(1)}/100</span>
+          <span className="ml-1">— pas une évaluation sportive</span>
+        </p>
       </article>
     </Link>
   )

@@ -61,7 +61,7 @@ function shortcutsFor(user: User): Shortcut[] {
     { to: '/players', title: 'Recherche joueurs', text: 'Définir un profil cible, comparer les pairs et constituer une shortlist.', ready: true },
     { to: '/twins', title: 'Jumeau statistique', text: 'Retrouver les joueurs au profil par 90 minutes proche d’une cible ou d’un joueur scouté.', ready: true },
     { to: '/dashboards', title: 'Clubs et ligues', text: 'Lire les indicateurs, effectifs et valeurs des cinq championnats et de leurs clubs.', ready: true },
-    { to: '/datasets', title: 'Datasets', text: 'Fichiers importés, score de qualité et graphiques.', ready: true },
+    { to: '/datasets', title: 'Analyse de cohorte', text: 'Explorer distributions, différences entre rôles et relations entre mesures.', ready: true },
     { to: '/galaxy', title: 'Player Galaxy', text: 'La carte des profils de jeu.', ready: false },
     { to: '/copilot', title: 'Scout Copilot', text: 'Interrogez les rapports indexés et vérifiez les extraits cités.', ready: true },
   ]
@@ -105,7 +105,7 @@ function Dashboard({ user }: { user: User }) {
             <h2 id="cohort-title" className="mt-2 max-w-2xl text-3xl font-bold">Quels milieux U23 font progresser le ballon ?</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted">Exemple de question pour démarrer. Choisissez le rôle, l’exposition et les championnats à comparer; les résultats restent des signaux à vérifier en vidéo et dans les rapports.</p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs"><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Rôle · Milieu</span><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Âge · U23</span><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Exposition · ≥ 450 min</span><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Période · 2024–25</span></div>
-            <div className="mt-5 flex flex-wrap gap-3"><Link to="/players" className="inline-flex h-10 items-center rounded-lg bg-action px-4 font-semibold text-white hover:brightness-110">Ouvrir la recherche →</Link><Link to="/datasets" className="inline-flex h-10 items-center rounded-lg border border-line/20 px-4 font-medium hover:bg-raised">Voir les datasets</Link></div>
+            <div className="mt-5 flex flex-wrap gap-3"><Link to="/players" className="inline-flex h-10 items-center rounded-lg bg-action px-4 font-semibold text-white hover:brightness-110">Ouvrir la recherche →</Link><Link to="/datasets" className="inline-flex h-10 items-center rounded-lg border border-line/20 px-4 font-medium hover:bg-raised">Explorer la cohorte</Link></div>
           </div>
           <div className="rounded-xl border border-line/10 bg-raised/25 p-4"><p className="text-xs font-semibold">Cadre d’interprétation</p><ol className="mt-3 space-y-3 text-xs text-muted">
             <li className="flex gap-3"><span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-accent/10 text-accent">1</span><span><strong className="text-fg">Comparer des rôles proches.</strong> Un percentile change selon le groupe de pairs.</span></li>
