@@ -6,8 +6,9 @@ import java.time.LocalDate;
 
 /**
  * A player as returned by {@code GET /players} and {@code GET /players/{id}}.
- * Fields that are not known yet (fairValue, signal before the model is trained,
- * or a missing club / birth date) are omitted instead of being sent as null.
+ * Fields that are not known yet (fairValue / signal when the ML service is
+ * disabled or has no prediction, or a missing club / birth date) are omitted
+ * instead of being sent as null.
  * Per-90 stats and physical fields are included for the radar / comparison UI.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)

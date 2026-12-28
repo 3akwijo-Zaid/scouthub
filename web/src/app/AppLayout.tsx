@@ -14,11 +14,12 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: '/', label: 'Tableau de bord' },
-  { to: '/players', label: 'Joueurs', soon: true },
+  { to: '/players', label: 'Joueurs' },
   { to: '/twins', label: 'Jumeau statistique' },
   { to: '/galaxy', label: 'Player Galaxy', soon: true },
-  { to: '/copilot', label: 'Scout Copilot', soon: true },
+  { to: '/copilot', label: 'Scout Copilot' },
   { to: '/datasets', label: 'Datasets' },
+  { to: '/dashboards', label: 'Clubs et ligues' },
   { to: '/admin/users', label: 'Utilisateurs', roles: ['ADMIN'] },
 ]
 

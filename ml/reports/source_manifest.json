@@ -1,0 +1,121 @@
+{
+  "manifest_version": 1,
+  "reference_date": "2025-06-30",
+  "valuation_max_age_days": 365,
+  "valuation_window_start": "2024-06-30",
+  "fbref_season": "2024-25",
+  "provenance_status": "incomplete",
+  "provenance_note": "Source URLs, retrieval dates, versions, and terms were not recorded in the available workspace; null metadata must be completed from verified acquisition records.",
+  "sources": [
+    {
+      "provider": "Transfermarkt",
+      "source_url": null,
+      "retrieved_at": null,
+      "source_version": null,
+      "terms": null,
+      "files": [
+        {
+          "file": "players.csv",
+          "sha256": "b94216cf2ff8777b5eddd4fd91402c19e757b366fbdeb4f4437580c302ff2d66",
+          "data_rows": 50149,
+          "used_for_metrics": true
+        },
+        {
+          "file": "player_valuations.csv",
+          "sha256": "9caf4ff707905f71463a04253c5ac640b3ff9575e07912fd7c50365697efa47d",
+          "data_rows": 656301,
+          "used_for_metrics": true
+        },
+        {
+          "file": "appearances.csv",
+          "sha256": "c4ba5327f9005e4a9914c0f78c3b07132ef2cf1a4babda379bbf54ffd207ebec",
+          "data_rows": 1894350,
+          "used_for_metrics": false,
+          "used_for_stint_linkage": true
+        },
+        {
+          "file": "clubs.csv",
+          "sha256": "26dc6113d8206246145add2c7a318a657b3995fccdb0c9004d65ca6ae5e5968b",
+          "data_rows": 796,
+          "used_for_metrics": true
+        },
+        {
+          "file": "competitions.csv",
+          "sha256": "fadaf2992e01f8450d8d419006b0f533bbd6742163f4a0c5ee6a157fae7b791e",
+          "data_rows": 65,
+          "used_for_metrics": true
+        },
+        {
+          "file": "games.csv",
+          "sha256": "c24da068cc7444e1e345c274d8d2320226cafc02186a17de2cf766eccb8ae79b",
+          "data_rows": 88958,
+          "used_for_metrics": true
+        }
+      ]
+    },
+    {
+      "provider": "FBref",
+      "source_url": null,
+      "retrieved_at": null,
+      "source_version": null,
+      "terms": null,
+      "files": [
+        {
+          "file": "players_data-2024_2025.csv",
+          "sha256": "18fe8dbf3864be735d08a56c8a40f71ff0698e85a6610e0242ba82cfbb58746e",
+          "data_rows": 2854,
+          "used_for_metrics": true
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "file": "data/processed/players.csv",
+      "sha256": "6ec165f5540f977920de61090a3c474806a9c89bc53d685e539a2f263cedd5e1",
+      "data_rows": 1797
+    },
+    {
+      "file": "data/processed/clubs.csv",
+      "sha256": "8724e2b0f71dc7ae0e851468e8e63186c6b545c8240867d10e8a6e881c58ac6e",
+      "data_rows": 96
+    },
+    {
+      "file": "data/processed/player_fbref_matches.csv",
+      "sha256": "8e6f9985dd91c15e38e78089e096c6def059d9de5062325bfb1f8a89cc925030",
+      "data_rows": 1797
+    },
+    {
+      "file": "data/processed/market_value_observations.csv",
+      "sha256": "1682a46bdc4e4d4e2899ec13c5c52a2f746f3af9782085feed6a85cce77ae272",
+      "data_rows": 2411
+    },
+    {
+      "file": "data/processed/player_season_stints.csv",
+      "sha256": "407754374cd175c565e9a9dc2f9202f9b7bd5867689809f1f73ee5b44df8ee0c",
+      "data_rows": 2327
+    },
+    {
+      "file": "data/processed/players_season_2024_25.csv",
+      "sha256": "0baab1ef23bc79b34a1b45864b2509ba9457f3927102fc0202e8cfa61e1dc42b",
+      "data_rows": 2188
+    },
+    {
+      "file": "data/processed/player_season_review.csv",
+      "sha256": "8a3f3050993c408cd789c290880ed879fe7a9a970af7a27435a1ae2b2e23e2a5",
+      "data_rows": 111
+    }
+  ],
+  "player_season_aggregation": {
+    "season": "2024-25",
+    "minimum_minutes_after_aggregation": 450,
+    "stint_linkage": "Transfermarkt appearances in season games, mapped through club_mapping.csv",
+    "nominal_review_mode": "simulated deterministic rules; not human-verified",
+    "resolved_stints": 2327,
+    "player_seasons": 2188,
+    "multi_stint_players": 139,
+    "eligible_player_seasons": 1807,
+    "unresolved_review_rows": 111,
+    "unresolved_player_club_pairs": 49
+  }
+}

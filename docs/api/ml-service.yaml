@@ -1,0 +1,136 @@
+openapi: 3.1.0
+info:
+  title: ScoutHub ML Service — internal contract
+  version: 0.1.0
+  description: |
+    Internal contract between the Spring Boot backend and the FastAPI ML service.
+    It is not exposed to web/mobile clients: they call the backend's `/players`
+    endpoints, which merge Fair Value predictions into the `Player` schema when the
+    ML service is available.
+
+    The backend calls `POST /value/predict` once per `/players` page (at most 100
+    players per request, larger batches are split) or per `/players/{id}` detail.
+    Calls are best-effort: on timeout, HTTP error, invalid payload or when
+    `ML_VALUE_ENABLED=false`, `fairValue` and `signal` are omitted and `/players`
+    still returns 200.
+
+    The backend derives `signal` locally from `fair_value` and the player's
+    `marketValue` (not sent to the ML service):
+      - `UNDERVALUED` when `fair_value > marketValue * (1 + tolerance)`
+      - `OVERVALUED` when `fair_value < marketValue * (1 - tolerance)`
+      - `FAIR` otherwise
+    Default `tolerance` is `0.20` (`FAIR_VALUE_SIGNAL_TOLERANCE`).
+
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI ML service (docker compose profile default)
+
+paths:
+  /value/predict:
+    post:
+      summary: Predict fair values for a batch of players
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ValuePredictRequest' }
+            example:
+              players:
+                - player_id: 42
+                  age: 27
+                  position: Defender
+                  sub_position: Right-Back
+                  foot: right
+                  height_cm: 181
+                  league: L1
+                  club_id: 1
+                  contract_expiration: '2026-06-30'
+                  minutes: 2740
+                  goals_p90: 0.16
+                  assists_p90: 0.20
+                  xg_p90: 0.12
+                  prog_passes_p90: 5.8
+                  prog_carries_p90: 4.1
+                  tackles_p90: 0.0
+                  interceptions_p90: 0.0
+                  dribbles_p90: 0.0
+      responses:
+        '200':
+          description: |
+            Predictions for the players the model could score. The backend ignores
+            predictions for ids it did not request, entries with a missing, negative
+            or non-finite `fair_value`, and unknown response fields (for example
+            `model_version`). Players without enough features may be omitted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValuePredictResponse' }
+              example:
+                predictions:
+                  - player_id: 42
+                    fair_value: 62000000.0
+                    model_version: value-v1
+        '422':
+          description: Invalid request payload (FastAPI/Pydantic validation error)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '503':
+          description: Model or service unavailable (the backend omits fairValue/signal)
+
+components:
+  schemas:
+    ValuePredictRequest:
+      type: object
+      required: [players]
+      properties:
+        players:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/PlayerValueFeatures' }
+
+    PlayerValueFeatures:
+      type: object
+      description: |
+        Feature payload matching the `players` table / preparation notebook columns.
+        `player_id` is always present; optional features may be null or omitted.
+        `market_value_eur` is deliberately not sent to avoid target leakage (the model
+        predicts fair value independently of the current Transfermarkt value).
+      required: [player_id]
+      properties:
+        player_id: { type: integer, format: int64, description: "Transfermarkt player_id" }
+        age: { type: [integer, 'null'], minimum: 0, maximum: 60, description: "Age in years at request time, computed from birth_date" }
+        position: { type: [string, 'null'], example: Defender }
+        sub_position: { type: [string, 'null'], example: Right-Back }
+        foot: { type: [string, 'null'], example: right }
+        height_cm: { type: [integer, 'null'], minimum: 1, maximum: 300 }
+        league: { type: [string, 'null'], description: "League code, e.g. L1, ES1, GB1, IT1, FR1", example: L1 }
+        club_id: { type: [integer, 'null'], format: int64, description: "Transfermarkt club_id" }
+        contract_expiration: { type: [string, 'null'], format: date }
+        minutes: { type: [integer, 'null'], minimum: 0, description: "FBref minutes played" }
+        goals_p90: { type: [number, 'null'], minimum: 0 }
+        assists_p90: { type: [number, 'null'], minimum: 0 }
+        xg_p90: { type: [number, 'null'], minimum: 0 }
+        prog_passes_p90: { type: [number, 'null'], minimum: 0 }
+        prog_carries_p90: { type: [number, 'null'], minimum: 0 }
+        tackles_p90: { type: [number, 'null'], minimum: 0 }
+        interceptions_p90: { type: [number, 'null'], minimum: 0 }
+        dribbles_p90: { type: [number, 'null'], minimum: 0 }
+
+    ValuePredictResponse:
+      type: object
+      required: [predictions]
+      properties:
+        predictions:
+          type: array
+          items: { $ref: '#/components/schemas/PlayerValuePrediction' }
+
+    PlayerValuePrediction:
+      type: object
+      required: [player_id, fair_value]
+      properties:
+        player_id: { type: integer, format: int64 }
+        fair_value: { type: number, minimum: 0, description: "Predicted fair value in €" }
+        model_version: { type: string, description: "Optional model version, ignored by the backend" }
