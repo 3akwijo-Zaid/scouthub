@@ -43,6 +43,19 @@ export async function getSampleRows(id: number, limit = 1000): Promise<RowsPage[
   return rows.slice(0, limit)
 }
 
+/** Load a bounded, deterministic row set for client-side exploration and label whether it is complete. */
+export async function getAnalysisRows(id: number, totalRows: number, maxRows = 5000): Promise<{ rows: RowsPage['content']; complete: boolean }> {
+  const target = Math.min(totalRows, maxRows)
+  const size = 200
+  const rows: RowsPage['content'] = []
+  for (let page = 0; rows.length < target; page++) {
+    const result = await getRows(id, { page, size })
+    rows.push(...result.content)
+    if (result.content.length < size) break
+  }
+  return { rows: rows.slice(0, target), complete: totalRows <= maxRows && rows.length >= totalRows }
+}
+
 export async function importDataset(payload: ImportPayload): Promise<DatasetSummary> {
   const form = new FormData()
   form.append('file', payload.file)

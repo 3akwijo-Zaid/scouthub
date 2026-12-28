@@ -9,7 +9,7 @@ import { canImportDatasets } from './permissions'
 import type { DatasetSummary } from './types'
 import './datasets.css'
 
-/** Imported datasets as a collection of cards, with search, category filter and import. */
+/** Football scouting cohorts and secondary datasets, with search and custom analysis. */
 export function DatasetsPage() {
   const navigate = useNavigate()
   const canImport = canImportDatasets(useSession((s) => s.user))
@@ -39,30 +39,43 @@ export function DatasetsPage() {
 
   const categories = [...new Set(datasets.map((d) => d.category).filter((c): c is string => !!c))].sort()
   const isEmpty = !loading && datasets.length === 0 && !error && !search && !category
+  const totalRows = datasets.reduce((sum, dataset) => sum + dataset.rowCount, 0)
 
   return (
     <div className="sh-datasets">
       <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 sm:px-8">
         <header className="sh-pitch-head mb-8 flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-xl">
-            <h1 className="font-display text-5xl font-extrabold leading-none sm:text-6xl">Datasets</h1>
+            <p className="sh-label">Atelier de scouting · cohortes</p>
+            <h1 className="font-display mt-2 text-5xl font-extrabold leading-none sm:text-6xl">Données & analyses</h1>
             <p className="mt-3 text-[var(--chalk-dim)]">
-              Chaque fichier importé reçoit une note de qualité, des statistiques par colonne et des graphiques choisis pour lui.
+              Choisissez une cohorte pour répondre à une question de recrutement. Comparez distributions, groupes et relations entre statistiques; gardez les filtres, les minutes et les effectifs visibles.
             </p>
           </div>
           {canImport && (
             <button onPointerDown={ripple} onClick={() => setImporting(true)} className="sh-btn sh-ripple">
-              Importer un CSV
+              Importer une cohorte
             </button>
           )}
         </header>
 
+        {!loading && datasets.length > 0 && (
+          <section className="mb-8 grid gap-3 sm:grid-cols-3" aria-label="Vue d’ensemble des jeux de données">
+            <OverviewStat label="Cohortes et fichiers" value={datasets.length.toLocaleString('fr-FR')} detail="dans la sélection affichée" />
+            <OverviewStat label="Lignes analysables" value={totalRows.toLocaleString('fr-FR')} detail="avant filtres et seuils d’exposition" />
+            <div className="rounded-2xl border border-[var(--line)] bg-[rgba(13,42,34,0.6)] px-4 py-3">
+              <p className="text-xs text-[var(--chalk-dim)]">Interprétation</p>
+              <p className="mt-1 text-sm font-medium">La qualité du fichier mesure sa structure, pas le niveau ni le potentiel d’un joueur.</p>
+            </div>
+          </section>
+        )}
+
         {!isEmpty && (
-          <div className="mb-8 flex flex-col gap-3 sm:flex-row">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un dataset"
-              aria-label="Rechercher un dataset" className="sh-field flex-1" />
+          <div className="mb-8 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une cohorte ou un dataset"
+              aria-label="Rechercher une cohorte ou un dataset" className="sh-field" />
             <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Catégorie"
-              className="sh-field sm:w-56">
+              className="sh-field">
               <option value="">Toutes les catégories</option>
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
@@ -74,13 +87,13 @@ export function DatasetsPage() {
         {isEmpty && canImport ? (
           <button onPointerDown={ripple} onClick={() => setImporting(true)}
             className="sh-drop sh-ripple w-full py-16 text-[var(--chalk-dim)] transition hover:text-[var(--chalk)]">
-            <span className="font-display block text-3xl font-bold text-[var(--chalk)]">Aucun dataset pour l'instant</span>
-            <span className="mt-2 block">Importez un premier fichier CSV pour le voir analysé ici.</span>
+            <span className="font-display block text-3xl font-bold text-[var(--chalk)]">Aucune cohorte chargée</span>
+            <span className="mt-2 block">Ajoutez un fichier CSV pour l’explorer, le filtrer et construire une comparaison.</span>
           </button>
         ) : isEmpty ? (
           <div className="sh-drop w-full py-16 text-center text-[var(--chalk-dim)]">
-            <span className="font-display block text-3xl font-bold text-[var(--chalk)]">Aucun dataset pour l'instant</span>
-            <span className="mt-2 block">Les fichiers importés par les analystes apparaîtront ici.</span>
+            <span className="font-display block text-3xl font-bold text-[var(--chalk)]">Aucune cohorte chargée</span>
+            <span className="mt-2 block">Les jeux de joueurs importés par un analyste apparaîtront ici.</span>
           </div>
         ) : (
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -92,7 +105,7 @@ export function DatasetsPage() {
           </ul>
         )}
 
-        {!loading && datasets.length === 0 && !isEmpty && (
+        {!loading && datasets.length === 0 && !isEmpty && !error && (
           <p className="mt-10 text-center text-[var(--chalk-dim)]">Aucun dataset ne correspond à cette recherche.</p>
         )}
       </div>
@@ -106,6 +119,16 @@ export function DatasetsPage() {
           }}
         />
       )}
+    </div>
+  )
+}
+
+function OverviewStat({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="rounded-2xl border border-[var(--line)] bg-[rgba(13,42,34,0.6)] px-4 py-3">
+      <p className="text-xs text-[var(--chalk-dim)]">{label}</p>
+      <p className="font-display mt-1 text-3xl font-bold">{value}</p>
+      <p className="mt-1 text-xs text-[var(--chalk-dim)]">{detail}</p>
     </div>
   )
 }

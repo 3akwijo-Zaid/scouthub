@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '@/features/auth/session'
-import { deleteDataset, errorMessage, getDataset, getSampleRows } from './api'
+import { deleteDataset, errorMessage, getAnalysisRows, getDataset } from './api'
 import { formatNumber, formatPercent } from './chartData'
-import { RecommendedChart } from './components/RecommendedChart'
+import { ChartWorkbench } from './components/ChartWorkbench'
 import { RowsTable } from './components/RowsTable'
 import { useCountUp } from './hooks/useCountUp'
 import { useSwipe } from './hooks/useSwipe'
@@ -13,7 +13,7 @@ import type { ColumnInfo, ColumnType, DatasetDetail, QualityReport, Row } from '
 import './datasets.css'
 
 const TABS = [
-  { key: 'overview', label: 'Qualité et graphiques' },
+  { key: 'overview', label: 'Qualité et exploration' },
   { key: 'columns', label: 'Colonnes' },
   { key: 'data', label: 'Données' },
 ] as const
@@ -28,17 +28,16 @@ const TYPE_LABELS: Record<ColumnType, string> = {
   TEXT: 'Texte',
 }
 
-// The recommended charts are a placeholder: Saad's exploration work (linked filters, chart builder,
-// drill-down, player comparison) replaces them. Until then they are drawn on a sample, said on screen.
-const SAMPLE_SIZE = 1000
-
-/** One dataset: scoreboard with the quality score, recommended charts, column statistics and rows. */
+/** One dataset: quality scoreboard, exploration workbench, column statistics and raw rows. */
 export function DatasetDetailPage() {
   const { id } = useParams()
   const datasetId = Number(id)
   const navigate = useNavigate()
   const [detail, setDetail] = useState<DatasetDetail | null>(null)
-  const [sample, setSample] = useState<Row[]>([])
+  const [analysisRows, setAnalysisRows] = useState<Row[]>([])
+  const [analysisComplete, setAnalysisComplete] = useState(false)
+  const [analysisLoading, setAnalysisLoading] = useState(true)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
   const user = useSession((s) => s.user)
@@ -46,14 +45,34 @@ export function DatasetDetailPage() {
   useEffect(() => {
     if (!Number.isFinite(datasetId)) return
     let cancelled = false
-    Promise.all([getDataset(datasetId), getSampleRows(datasetId, SAMPLE_SIZE)])
-      .then(([d, rows]) => {
-        if (!cancelled) {
-          setDetail(d)
-          setSample(rows)
-        }
+    setDetail(null)
+    setError(null)
+    setAnalysisRows([])
+    setAnalysisComplete(false)
+    setAnalysisLoading(true)
+    setAnalysisError(null)
+    getDataset(datasetId)
+      .then((d) => {
+        if (cancelled) return
+        setDetail(d)
+        return getAnalysisRows(datasetId, d.dataset.rowCount)
+          .then((analysis) => {
+            if (cancelled) return
+            setAnalysisRows(analysis.rows)
+            setAnalysisComplete(analysis.complete)
+            setAnalysisLoading(false)
+          })
+          .catch((e) => {
+            if (cancelled) return
+            setAnalysisError(errorMessage(e))
+            setAnalysisLoading(false)
+          })
       })
-      .catch((e) => !cancelled && setError(errorMessage(e)))
+      .catch((e) => {
+        if (cancelled) return
+        setError(errorMessage(e))
+        setAnalysisLoading(false)
+      })
     return () => {
       cancelled = true
     }
@@ -80,7 +99,7 @@ export function DatasetDetailPage() {
       <div className="sh-datasets">
         <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
           <p role="alert" className="rounded-xl border border-[var(--red)] bg-[rgba(229,72,77,0.12)] px-4 py-3">{error}</p>
-          <Link to="/datasets" className="mt-6 inline-block text-[var(--flood)] hover:underline">Retour aux datasets</Link>
+          <Link to="/datasets" className="mt-6 inline-block text-[var(--flood)] hover:underline">Retour aux cohortes</Link>
         </div>
       </div>
     )
@@ -105,7 +124,7 @@ export function DatasetDetailPage() {
   return (
     <div className="sh-datasets">
       <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8">
-        <Link to="/datasets" className="text-sm text-[var(--chalk-dim)] transition hover:text-[var(--flood)]">← Tous les datasets</Link>
+        <Link to="/datasets" className="text-sm text-[var(--chalk-dim)] transition hover:text-[var(--flood)]">← Toutes les cohortes</Link>
 
         <header className="sh-pitch-head mt-4 grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
           <div>
@@ -135,36 +154,20 @@ export function DatasetDetailPage() {
         <div className="sh-swipe-area pt-6" {...swipe}>
           {tab === 'overview' && (
             <div className="space-y-8">
+              <p className="text-xs leading-relaxed text-[var(--chalk-dim)]">Le score résume la structure du fichier (complétude, types, cohérence et doublons). Il ne valide ni l’identité des joueurs, ni la pertinence footballistique, ni la provenance des sources.</p>
               <Issues issues={quality.issues} />
-              <section>
-                <h2 className="font-display text-3xl font-bold">Graphiques recommandés</h2>
-                <p className="mb-4 mt-1 text-sm text-[var(--chalk-dim)]">
-                  Choisis d'après le type de chaque colonne.
-                  {dataset.rowCount > sample.length && ` Calculés sur les ${formatNumber(sample.length)} premières lignes.`}
-                </p>
-                {detail.recommendations.length === 0 ? (
-                  <p className="text-[var(--chalk-dim)]">Aucun graphique pertinent pour ce dataset.</p>
-                ) : (
-                  <div className="grid gap-5 md:grid-cols-2">
-                    {detail.recommendations.map((r) => (
-                      <RecommendedChart key={`${r.chart}-${r.columns.join('-')}`} recommendation={r} rows={sample} columns={detail.columns} />
-                    ))}
-                  </div>
-                )}
-              </section>
-              {detail.correlations.length > 0 && (
-                <section>
-                  <h2 className="font-display mb-4 text-3xl font-bold">Colonnes qui évoluent ensemble</h2>
-                  <ul className="grid gap-3 sm:grid-cols-2">
-                    {detail.correlations.slice(0, 6).map((c) => (
-                      <li key={`${c.columnA}-${c.columnB}`} className="sh-panel flex items-center gap-4 px-4 py-3">
-                        <CorrelationMeter r={c.coefficient} />
-                        <span className="flex-1 text-sm">{c.columnA} et {c.columnB}</span>
-                        <span className="font-display text-xl font-semibold tabular-nums">{c.coefficient.toFixed(2)}</span>
-                      </li>
-                    ))}
-                  </ul>
+              {analysisLoading ? (
+                <section className="space-y-4 rounded-xl border border-line/15 bg-surface p-6" aria-busy="true" aria-label="Chargement de l’atelier d’analyse">
+                  <div className="sh-skeleton h-8 w-1/3" />
+                  <div className="sh-skeleton h-20" />
+                  <div className="sh-skeleton h-72" />
                 </section>
+              ) : analysisError ? (
+                <p role="alert" className="rounded-xl border border-[var(--red)] bg-[rgba(229,72,77,0.12)] px-4 py-3 text-sm">
+                  Impossible de charger les lignes pour l’atelier d’analyse : {analysisError}
+                </p>
+              ) : (
+                <ChartWorkbench rows={analysisRows} columns={detail.columns} totalRows={dataset.rowCount} complete={analysisComplete} />
               )}
             </div>
           )}
@@ -255,18 +258,6 @@ function Issues({ issues }: { issues: string[] }) {
         ))}
       </ul>
     </section>
-  )
-}
-
-/** Small horizontal gauge from −1 to 1 for a correlation coefficient. */
-function CorrelationMeter({ r }: { r: number }) {
-  const width = Math.abs(r) * 50
-  return (
-    <span className="relative h-2 w-16 shrink-0 rounded-full bg-[rgba(238,242,234,0.1)]" aria-hidden>
-      <span className="absolute top-0 h-2 rounded-full"
-        style={{ left: r >= 0 ? '50%' : `${50 - width}%`, width: `${width}%`, background: r >= 0 ? 'var(--flood)' : 'var(--sky)' }} />
-      <span className="absolute left-1/2 top-[-2px] h-3 w-px bg-[var(--chalk-dim)]" />
-    </span>
   )
 }
 
