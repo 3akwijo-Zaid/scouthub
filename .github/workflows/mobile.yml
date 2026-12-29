@@ -36,17 +36,6 @@ jobs:
       - name: Draw every screen
         if: ${{ !cancelled() }}
         run: flutter test --tags screens --update-goldens
-      - name: PREVIEW
-        if: ${{ !cancelled() }}
-        run: |
-          pip install -q pillow
-          python3 - <<'PY'
-          import glob,io,base64
-          from PIL import Image
-          for f in sorted(glob.glob('test/screens/*.png')):
-              b=io.BytesIO(); i=Image.open(f).convert('RGB'); i.resize((i.width*3//5,i.height*3//5),Image.LANCZOS).save(b,'WEBP',quality=62); s=base64.b64encode(b.getvalue()).decode()
-              for k in range(0,len(s),4000): print('PV',f.split('/')[-1],s[k:k+4000])
-          PY
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
