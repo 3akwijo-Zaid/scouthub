@@ -1,26 +1,42 @@
 import { cx } from '@/ui'
+import { clubReportCsv, downloadCsv, reportFileName } from '../clubReport'
 import { money, monthYear, num, positionLabel, positionsLabel } from '../format'
 import type { ClubDashboard } from '../types'
 import { BarList } from './BarList'
 import { KpiGrid } from './KpiGrid'
 
-/** One club: headline numbers, age bands, positions and the whole squad. */
+/**
+ * One club: headline numbers, age bands, positions and the whole squad.
+ * The report can be downloaded as CSV or printed (the print stylesheet keeps only this panel,
+ * so "Enregistrer en PDF" in the print dialog gives a clean PDF).
+ */
 export function ClubPanel({ data, onClose }: { data: ClubDashboard; onClose: () => void }) {
   const { club } = data
   const expiring = (iso?: string) => !!iso && iso <= data.expiringBefore && iso >= new Date().toISOString().slice(0, 10)
 
   return (
-    <section aria-labelledby="club-title" className="rounded-xl border border-line/15 bg-bg p-4 sm:p-6">
+    <section aria-labelledby="club-title" className="sh-club-report rounded-xl border border-line/15 bg-bg p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="club-title" className="font-display text-3xl font-bold">{club.name}</h2>
           <p className="text-sm text-muted">{[club.leagueName, club.country].filter(Boolean).join(', ')}</p>
         </div>
-        <button type="button" onClick={onClose}
-          className="rounded-lg border border-line/25 px-3 py-1.5 text-sm font-semibold text-muted hover:text-fg">
-          Fermer le club
-        </button>
+        <div className="sh-no-print flex flex-wrap gap-2">
+          <button type="button" onClick={() => downloadCsv(clubReportCsv(data), reportFileName(club.name))}
+            className="rounded-lg border border-line/25 px-3 py-1.5 text-sm font-semibold text-fg hover:border-line/50">
+            Exporter en CSV
+          </button>
+          <button type="button" onClick={() => window.print()}
+            className="rounded-lg border border-line/25 px-3 py-1.5 text-sm font-semibold text-fg hover:border-line/50">
+            Imprimer ou PDF
+          </button>
+          <button type="button" onClick={onClose}
+            className="rounded-lg border border-line/25 px-3 py-1.5 text-sm font-semibold text-muted hover:text-fg">
+            Fermer le club
+          </button>
+        </div>
       </div>
+      <p className="sh-print-only mt-1 text-xs">Rapport généré le {new Date().toLocaleDateString('fr-FR')} sur ScoutHub.</p>
 
       <div className="mt-5">
         <KpiGrid items={[
@@ -73,7 +89,7 @@ export function ClubPanel({ data, onClose }: { data: ClubDashboard; onClose: () 
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-muted">En orange : contrat qui se termine avant {monthYear(data.expiringBefore)}.</p>
+      <p className="mt-2 text-xs text-muted">En orange (souligné à l’impression) : contrat qui se termine avant {monthYear(data.expiringBefore)}.</p>
     </section>
   )
 }
