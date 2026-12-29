@@ -2,7 +2,8 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, develop]
+    # feat/**: a branch is checked before its pull request is opened
+    branches: [main, develop, 'feat/**']
     paths: ['backend/**', '.github/workflows/backend.yml']
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml']
