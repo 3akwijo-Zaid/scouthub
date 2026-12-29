@@ -148,6 +148,7 @@ public class PlayerImportService {
                     player.interceptionsP90(), player.dribblesP90()});
         }
         jdbc.batchUpdate(UPSERT_PLAYER, args);
+        jdbc.update("update players set birth_year = extract(year from birth_date) where birth_date is not null");
     }
 
     private void upsertFbrefMatches(List<AuditRow> matches) {

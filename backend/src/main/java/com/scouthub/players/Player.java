@@ -32,6 +32,10 @@ public class Player {
     @Column(name = "birth_date")
     private LocalDate birthDate;
 
+    /** Known for everyone; the only thing FBref gives for players Transfermarkt's export does not have. */
+    @Column(name = "birth_year")
+    private Short birthYear;
+
     @Column(name = "position", length = 30)
     private String position;
 
@@ -113,6 +117,7 @@ public class Player {
     public Long getId() { return id; }
     public String getFbrefId() { return fbrefId; }
     public String getName() { return name; }
+    public Short getBirthYear() { return birthYear; }
     public LocalDate getBirthDate() { return birthDate; }
     public String getPosition() { return position; }
     public String getSubPosition() { return subPosition; }

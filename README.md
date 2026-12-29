@@ -53,6 +53,30 @@ npx @stoplight/prism-cli mock docs/api/openapi.yaml
 # → mock server sur http://localhost:4010
 ```
 
+## Passer à la saison 2026-27
+
+La base livrée par la préparation décrit la saison 2024-25. Une commande la met à jour :
+
+```bash
+docker compose up -d --build
+docker compose exec ml python scripts/update_season.py fbref             # clubs, joueurs et chiffres de 2026-27
+docker compose exec ml python scripts/update_season.py fbref --refresh   # la même chose, avec le fichier du jour
+```
+
+Elle déplace les joueurs dans leur club actuel, ajoute ceux qui manquent (dont les moins de 18 ans de la page
+**One to watch**) et note les chiffres de la saison. Un joueur absent des cinq championnats cette saison n'est plus proposé
+comme remplaçant. Les valeurs marchandes restent celles du 30/06/2025 : cette source n'en donne pas.
+
+FBref n'a plus les xG ni les passes et conduites progressives. Pour que le Statistical Twin compare aussi la saison en cours,
+créer une clé gratuite sur [pitchapi.dev](https://pitchapi.dev/get-api-key), la mettre dans `PITCHAPI_KEY` (`.env`), puis :
+
+```bash
+docker compose up -d ml
+docker compose exec ml python scripts/update_season.py pitchapi   # environ 3 000 requêtes sur les 15 000 du jour
+```
+
+À refaire dans cet ordre après un nouvel import des trois fichiers de la préparation, qui remet les clubs de 2024-25.
+
 ## Préparation et import des joueurs (Role A + Role C)
 
 Le notebook `ml/notebooks/01_preparation.ipynb` produit les trois exports canoniques dans

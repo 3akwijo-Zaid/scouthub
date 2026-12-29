@@ -5,6 +5,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
 COPY src/ ./src/
 COPY models/ ./models/
+COPY scripts/ ./scripts/
+COPY data/season/ ./data/season/
 RUN useradd --create-home scouthub && chown -R scouthub /app
 USER scouthub
 EXPOSE 8000

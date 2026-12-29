@@ -12,6 +12,7 @@ import com.scouthub.alerts.AlertQueryException;
 import com.scouthub.copilot.ReportQueryException;
 import com.scouthub.datasets.DatasetNotFoundException;
 import com.scouthub.galaxy.GalaxyUnavailableException;
+import com.scouthub.observations.ObservationException;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.players.PlayerQueryException;
 import com.scouthub.twins.TwinQueryException;
@@ -101,6 +102,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AlertQueryException.class)
     public ProblemDetail badAlertQuery(AlertQueryException e) {
         return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
+    }
+
+    @ExceptionHandler(ObservationException.class)
+    public ProblemDetail observation(ObservationException e) {
+        return problem(e.status(), e.status() == HttpStatus.NOT_FOUND ? "Ressource introuvable" : "Requête invalide", e.getMessage());
     }
 
     @ExceptionHandler(ReportNotFoundException.class)

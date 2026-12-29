@@ -1,0 +1,81 @@
+package com.scouthub.talents;
+
+import com.scouthub.talents.dto.TalentDtos.SeasonFigures;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+
+/** Table {@code player_seasons}, filled by {@code ml/scripts/update_season.py}. Read-only. */
+@Repository
+public class TalentRepository {
+
+    private final JdbcTemplate jdbc;
+
+    public TalentRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Optional<String> currentSeason() {
+        return Optional.ofNullable(jdbc.queryForObject("select max(season) from player_seasons", String.class));
+    }
+
+    public List<SeasonLine> season(String season) {
+        return jdbc.query("""
+                select p.id, p.name, p.nationality, p.position, p.sub_position, p.market_value_eur,
+                       date_part('year', age(current_date, coalesce(p.birth_date, make_date(p.birth_year, 7, 1))))::int as age,
+                       s.club_id, c.name as club, s.league, s.matches, s.starts, s.minutes,
+                       s.goals, s.assists, s.shots, s.tackles_won, s.interceptions
+                from player_seasons s
+                join players p on p.id = s.player_id
+                left join clubs c on c.id = s.club_id
+                where s.season = ? and s.minutes > 0
+                order by p.id
+                """, (rs, i) -> new SeasonLine(
+                rs.getLong("id"), rs.getString("name"), nullableInt(rs, "age"), rs.getString("nationality"),
+                rs.getString("position"), rs.getString("sub_position"),
+                nullableLong(rs, "club_id"), rs.getString("club"), rs.getString("league"), nullableLong(rs, "market_value_eur"),
+                rs.getInt("matches"), rs.getInt("starts"), rs.getInt("minutes"),
+                rs.getInt("goals"), rs.getInt("assists"), rs.getInt("shots"), rs.getInt("tackles_won"),
+                rs.getInt("interceptions")), season);
+    }
+
+    /** Season described by the player's per-90 profile; empty when the player does not exist. */
+    public Optional<String> statsSeason(long playerId) {
+        return jdbc.query("select stats_season from players where id = ?", (rs, i) -> rs.getString(1), playerId)
+                .stream().findFirst();
+    }
+
+    public List<SeasonFigures> playerSeasons(long playerId) {
+        return jdbc.query("""
+                select s.*, c.name as club
+                from player_seasons s
+                left join clubs c on c.id = s.club_id
+                where s.player_id = ?
+                order by s.season desc
+                """, (rs, i) -> new SeasonFigures(
+                rs.getString("season"), rs.getString("club"), nullableLong(rs, "club_id"), rs.getString("league"),
+                nullableInt(rs, "matches"), nullableInt(rs, "starts"), rs.getInt("minutes"),
+                nullableInt(rs, "goals"), nullableInt(rs, "assists"), nullableInt(rs, "shots"),
+                nullableInt(rs, "tackles_won"), nullableInt(rs, "interceptions"),
+                nullableDouble(rs, "xg"), rs.getString("source")), playerId);
+    }
+
+    private static Integer nullableInt(ResultSet rs, String column) throws SQLException {
+        int value = rs.getInt(column);
+        return rs.wasNull() ? null : value;
+    }
+
+    private static Long nullableLong(ResultSet rs, String column) throws SQLException {
+        long value = rs.getLong(column);
+        return rs.wasNull() ? null : value;
+    }
+
+    private static Double nullableDouble(ResultSet rs, String column) throws SQLException {
+        double value = rs.getDouble(column);
+        return rs.wasNull() ? null : value;
+    }
+}

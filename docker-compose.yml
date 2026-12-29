@@ -96,10 +96,14 @@ services:
     environment:
       POSTGRES_URL: postgresql://${POSTGRES_USER:-scouthub}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-scouthub}
       OLLAMA_URL:   http://ollama:11434
+      # only read by scripts/update_season.py pitchapi
+      PITCHAPI_KEY: ${PITCHAPI_KEY:-}
     ports:
       - "${ML_PORT:-8000}:8000"
     volumes:
       - ./ml/models:/app/models
+      # season file and downloaded matches survive a rebuild
+      - ./ml/data/season:/app/data/season
     depends_on:
       postgres: { condition: service_healthy }
     networks: [scouthub]

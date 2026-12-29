@@ -80,7 +80,7 @@ public class AlertRepository {
     public List<WatchItem> watchlist(UUID userId) {
         String sql = """
                 select w.player_id, p.name, p.position, c.name as club,
-                       date_part('year', age(current_date, p.birth_date))::int as age,
+                       date_part('year', age(current_date, coalesce(p.birth_date, make_date(p.birth_year, 7, 1))))::int as age,
                        p.market_value_eur, w.followed_value, w.followed_form,
                        p.goals_p90 + p.assists_p90 as form, w.value_threshold_pct, w.created_at
                 from watchlist w

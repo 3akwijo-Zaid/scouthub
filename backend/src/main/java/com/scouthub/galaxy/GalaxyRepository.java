@@ -19,7 +19,7 @@ public class GalaxyRepository {
     private static final String SELECT = """
             select p.id, p.name, p.position, p.sub_position,
                    c.name as club_name, coalesce(p.league, c.league) as league_code,
-                   p.birth_date, p.market_value_eur, p.minutes,
+                   coalesce(p.birth_date, make_date(p.birth_year, 7, 1)) as birth_date, p.market_value_eur, p.minutes,
                    p.goals_p90, p.assists_p90, p.xg_p90, p.prog_passes_p90,
                    p.prog_carries_p90, p.tackles_p90, p.interceptions_p90, p.dribbles_p90
             from players p

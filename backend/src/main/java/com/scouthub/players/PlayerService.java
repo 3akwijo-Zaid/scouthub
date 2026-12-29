@@ -81,7 +81,8 @@ public class PlayerService {
                 club == null ? null : club.getName(),
                 p.getLeague() != null ? p.getLeague() : (club == null ? null : club.getLeague()),
                 p.getNationality(),
-                age(p.getBirthDate()),
+                age(p.getBirthDate() != null || p.getBirthYear() == null
+                        ? p.getBirthDate() : LocalDate.of(p.getBirthYear(), 7, 1)),
                 p.getMarketValueEur(),
                 assessment == null ? null : assessment.fairValue(),
                 assessment == null ? null : assessment.signal(),
@@ -120,7 +121,7 @@ public class PlayerService {
         if (field.equalsIgnoreCase("age")) {
             // young first = most recent birth dates first
             Sort.Direction birthOrder = order == Sort.Direction.ASC ? Sort.Direction.DESC : Sort.Direction.ASC;
-            return Sort.by(birthOrder, "birthDate").and(Sort.by(Sort.Direction.ASC, "id"));
+            return Sort.by(birthOrder, "birthYear").and(Sort.by(birthOrder, "birthDate")).and(Sort.by(Sort.Direction.ASC, "id"));
         }
         String property = switch (field.toLowerCase(Locale.ROOT)) {
             case "name" -> "name";
