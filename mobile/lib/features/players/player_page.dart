@@ -55,7 +55,7 @@ class PlayerPage extends StatelessWidget {
       body: Loader<_File>(
         load: () => _load(services.api),
         refresh: services.outbox,
-        builder: (context, data, reload) => RefreshIndicator(onRefresh: reload, color: Ink.accent, backgroundColor: Ink.raised, child: _Content(data)),
+        builder: (context, data, reload) => RefreshIndicator(onRefresh: reload, color: Night.accent, backgroundColor: Night.raised, child: _Content(data)),
       ),
     );
   }
@@ -93,7 +93,7 @@ class _Content extends StatelessWidget {
         Positioned(
           left: 0, right: 0, bottom: 0,
           child: DecoratedBox(
-            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Ink.bg], stops: [0, 0.55])),
+            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0, 0.55])),
             child: SafeArea(
               top: false,
               child: Padding(
@@ -124,15 +124,15 @@ class _Content extends StatelessWidget {
     children: [
       Poster(face: (id: p.id, name: p.name), twin: twin == null ? null : (id: twin.player.id, name: twin.player.name), gap: 7),
       const IgnorePointer(
-        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Ink.bg], stops: [0.45, 1]))),
+        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0.45, 1]))),
       ),
       Positioned(
         top: 0, left: 8,
         child: SafeArea(
           child: Builder(
             builder: (context) => IconButton(
-              tooltip: 'Retour', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded, color: Ink.fg),
-              style: IconButton.styleFrom(backgroundColor: Ink.bg, fixedSize: const Size(48, 48)),
+              tooltip: 'Retour', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded, color: Night.fg),
+              style: IconButton.styleFrom(backgroundColor: Night.bg, fixedSize: const Size(48, 48)),
             ),
           ),
         ),
@@ -172,7 +172,7 @@ class _Content extends StatelessWidget {
   Widget _fact(String label, String value) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
-    children: [Text(label, style: type(13, color: Ink.muted)), Text(value, style: type(16, weight: 760))],
+    children: [Text(label, style: type(13, color: Night.muted)), Text(value, style: type(16, weight: 760))],
   );
 
   Widget _season() {
@@ -182,7 +182,7 @@ class _Content extends StatelessWidget {
       children: [
         SectionTitle('Saison $label'),
         if (s == null)
-          Text('Il n’a pas joué dans les cinq grands championnats cette saison.', style: type(15, color: Ink.muted, height: 1.45))
+          Text('Il n’a pas joué dans les cinq grands championnats cette saison.', style: type(15, color: Night.muted, height: 1.45))
         else
           Panel(
             child: Wrap(
@@ -204,7 +204,7 @@ class _Content extends StatelessWidget {
       : Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
-          children: [Text(f.thousands(value), style: display(30, width: 92)), const SizedBox(height: 3), Text(label, style: type(13, color: Ink.muted))],
+          children: [Text(f.thousands(value), style: display(30, width: 92)), const SizedBox(height: 3), Text(label, style: type(13, color: Night.muted))],
         );
 
   Widget _twin(BuildContext context, Player p, Twin twin) {
@@ -228,11 +228,11 @@ class _Content extends StatelessWidget {
                       children: [
                         Text(twin.player.name, style: display(23)),
                         const SizedBox(height: 4),
-                        Text([?twin.player.club, f.money(twin.player.marketValue)].join(', '), style: type(14, color: Ink.muted)),
+                        Text([?twin.player.club, f.money(twin.player.marketValue)].join(', '), style: type(14, color: Night.muted)),
                       ],
                     ),
                   ),
-                  Text('${f.decimal(twin.score, 0)} %', style: display(28, color: Ink.accent, width: 90)),
+                  Text('${f.decimal(twin.score, 0)} %', style: display(28, color: Night.accent, width: 90)),
                 ],
               ),
               const SizedBox(height: 14),
@@ -247,7 +247,7 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text('Leurs trois chiffres les plus proches, par 90 minutes.', style: type(13, color: Ink.muted)),
+              Text('Leurs trois chiffres les plus proches, par 90 minutes.', style: type(13, color: Night.muted)),
             ],
           ),
         ),
@@ -272,7 +272,7 @@ class _Content extends StatelessWidget {
     children: [
       const SectionTitle('Vu au stade'),
       if (data.observations.isEmpty)
-        Text('Personne ne l’a encore observé. Soyez le premier.', style: type(15, color: Ink.muted, height: 1.45))
+        Text('Personne ne l’a encore observé. Soyez le premier.', style: type(15, color: Night.muted, height: 1.45))
       else
         for (final o in data.observations) Padding(padding: const EdgeInsets.only(bottom: 12), child: ObservationCard(observation: o, showPlayer: false)),
     ],

@@ -18,7 +18,7 @@ class ProfilePage extends StatelessWidget {
     if (user == null) return const SizedBox.shrink();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Ink.bg,
+        backgroundColor: Night.bg,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.pop()),
       ),
@@ -28,7 +28,7 @@ class ProfilePage extends StatelessWidget {
           children: [
             StretchTitle(user.name, size: 40),
             const SizedBox(height: 8),
-            Text('${f.userRole(user.role)}, ${user.email}', style: type(15.5, color: Ink.muted, height: 1.4)),
+            Text('${f.userRole(user.role)}, ${user.email}', style: type(15.5, color: Night.muted, height: 1.4)),
             const SizedBox(height: 18),
             ListenableBuilder(
               listenable: services.watchlist,
@@ -38,7 +38,7 @@ class ProfilePage extends StatelessWidget {
                   children: [
                     BackShirt(name: user.name.split(RegExp(r'\s+')).last, number: count),
                     const SizedBox(height: 10),
-                    Text(count == 0 ? 'Votre numéro monte à chaque joueur suivi.' : 'Votre numéro : ${f.plural(count, 'joueur suivi', 'joueurs suivis')}.', style: type(14, color: Ink.muted)),
+                    Text(count == 0 ? 'Votre numéro monte à chaque joueur suivi.' : 'Votre numéro : ${f.plural(count, 'joueur suivi', 'joueurs suivis')}.', style: type(14, color: Night.muted)),
                   ],
                 );
               },
@@ -47,7 +47,7 @@ class ProfilePage extends StatelessWidget {
             const Panel(child: ServerTile()),
             const SizedBox(height: 12),
             OutlinedButton(
-              style: OutlinedButton.styleFrom(backgroundColor: Ink.bg),
+              style: OutlinedButton.styleFrom(backgroundColor: Night.bg),
               onPressed: () => _logout(context),
               child: const Text('Se déconnecter'),
             ),
@@ -135,7 +135,7 @@ class _BackPainter extends CustomPainter {
       ..drawPath(sleeve(1), white)
       ..save()
       ..clipPath(body)
-      ..drawPaint(Paint()..color = Ink.accent);
+      ..drawPaint(Paint()..color = Night.accent);
     for (var x = 110.0; x < 330; x += 52) {
       canvas.drawRect(Rect.fromLTWH(x, 0, 26, 440), Paint()..color = Colors.black.withValues(alpha: 0.09));
     }
@@ -160,7 +160,7 @@ class _BackPainter extends CustomPainter {
   }
 
   void _write(Canvas canvas, String text, double size, double width, double top) {
-    final painter = TextPainter(text: TextSpan(text: text, style: type(size, weight: 900, width: width, color: Ink.bg, height: 1)), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+    final painter = TextPainter(text: TextSpan(text: text, style: type(size, weight: 900, width: width, color: Night.bg, height: 1)), textDirection: TextDirection.ltr, maxLines: 1)..layout();
     painter.paint(canvas, Offset(220 - painter.width / 2, top));
     painter.dispose();
   }

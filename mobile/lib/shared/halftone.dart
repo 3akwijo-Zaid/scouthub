@@ -72,7 +72,7 @@ class Pictures {
 /// A player printed in dots like a match poster. The dots gather when he appears and swell under the finger.
 /// With [twin], the finger opens a drop onto his Statistical Twin, printed in green.
 class Poster extends StatefulWidget {
-  const Poster({super.key, required this.face, this.twin, this.paper = Ink.paper, this.gap = 6.5, this.alive = true});
+  const Poster({super.key, required this.face, this.twin, this.paper = Night.paper, this.gap = 6.5, this.alive = true});
 
   final Face face;
   final Face? twin;
@@ -250,7 +250,7 @@ class _PosterPainter extends CustomPainter {
       if (still) {
         final cut = Path()..addPolygon([Offset(size.width * 0.6, 0), Offset(size.width, 0), Offset(size.width, size.height), Offset(size.width * 0.42, size.height)], true);
         canvas.clipPath(cut);
-        _print(canvas, size, s._back, twin, Ink.accent);
+        _print(canvas, size, s._back, twin, Night.accent);
       } else if (s._trail.isNotEmpty) {
         final radius = size.shortestSide * (0.17 + 0.07 * s._press) * Curves.easeOut.transform(s._shown);
         final drop = Path(), edge = Path();
@@ -262,9 +262,9 @@ class _PosterPainter extends CustomPainter {
           edge.addOval(Rect.fromCircle(center: at, radius: r + 4));
         }
         canvas
-          ..drawPath(edge, Paint()..color = Ink.accent)
+          ..drawPath(edge, Paint()..color = Night.accent)
           ..clipPath(drop);
-        _print(canvas, size, s._back, twin, Ink.accent);
+        _print(canvas, size, s._back, twin, Night.accent);
       }
     }
     canvas.restore();
@@ -301,7 +301,7 @@ class _PosterPainter extends CustomPainter {
       if (level > 0) buckets[min(level, levels - 1)].addAll([x, y]);
     }
     final dot = Paint()
-      ..color = Ink.bg
+      ..color = Night.bg
       ..strokeCap = StrokeCap.round;
     for (var l = 1; l < levels; l++) {
       if (buckets[l].isEmpty) continue;
@@ -312,7 +312,7 @@ class _PosterPainter extends CustomPainter {
 
   void _letters(Canvas canvas, Size size, String name, Color paper) {
     final text = TextPainter(
-      text: TextSpan(text: initials(name), style: type(size.shortestSide * 0.62, weight: 900, width: 80, color: Ink.bg.withValues(alpha: 0.42), height: 1)),
+      text: TextSpan(text: initials(name), style: type(size.shortestSide * 0.62, weight: 900, width: 80, color: Night.bg.withValues(alpha: 0.42), height: 1)),
       textDirection: direction,
     )..layout();
     text.paint(canvas, Offset((size.width - text.width) / 2, (size.height - text.height) * 0.42));
@@ -333,7 +333,7 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipOval(
     child: Container(
-      width: size, height: size, color: Ink.raised, alignment: Alignment.center,
+      width: size, height: size, color: Night.raised, alignment: Alignment.center,
       child: face.id == null ? _name() : FutureBuilder(
         future: Services.of(context).pictures.photo(face.id!),
         builder: (context, photo) => photo.data == null
@@ -343,5 +343,5 @@ class Avatar extends StatelessWidget {
     ),
   );
 
-  Widget _name() => ExcludeSemantics(child: Text(initials(face.name), style: type(size * 0.34, weight: 800, color: Ink.muted)));
+  Widget _name() => ExcludeSemantics(child: Text(initials(face.name), style: type(size * 0.34, weight: 800, color: Night.muted)));
 }

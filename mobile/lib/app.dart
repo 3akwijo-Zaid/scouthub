@@ -104,7 +104,7 @@ class Shell extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(color: Ink.bg, border: Border(top: BorderSide(color: Ink.line.withValues(alpha: 0.16)))),
+        decoration: BoxDecoration(color: Night.bg, border: Border(top: BorderSide(color: Night.line.withValues(alpha: 0.16)))),
         child: SafeArea(
           top: false,
           child: SizedBox(
@@ -118,18 +118,18 @@ class Shell extends StatelessWidget {
                     child: IconButton(
                       tooltip: 'Observer un joueur',
                       onPressed: () => context.push('/observer'),
-                      style: IconButton.styleFrom(backgroundColor: Ink.accent, foregroundColor: Ink.bg, fixedSize: const Size(56, 56)),
+                      style: IconButton.styleFrom(backgroundColor: Night.accent, foregroundColor: Night.bg, fixedSize: const Size(56, 56)),
                       icon: const Icon(Icons.add_rounded, size: 32),
                     ),
                   ),
                 ),
                 ListenableBuilder(
                   listenable: services.watchlist,
-                  builder: (_, _) => _tab(2, 'Suivis', Badge(isLabelVisible: services.watchlist.unread > 0, label: Text('${services.watchlist.unread}'), backgroundColor: Ink.accent, textColor: Ink.bg, child: const Icon(Icons.notifications_rounded))),
+                  builder: (_, _) => _tab(2, 'Suivis', Badge(isLabelVisible: services.watchlist.unread > 0, label: Text('${services.watchlist.unread}'), backgroundColor: Night.accent, textColor: Night.bg, child: const Icon(Icons.notifications_rounded))),
                 ),
                 ListenableBuilder(
                   listenable: services.outbox,
-                  builder: (_, _) => _tab(3, 'Carnet', Badge(isLabelVisible: services.outbox.waiting.isNotEmpty, label: Text('${services.outbox.waiting.length}'), backgroundColor: Ink.warn, textColor: Ink.bg, child: const Icon(Icons.menu_book_rounded))),
+                  builder: (_, _) => _tab(3, 'Carnet', Badge(isLabelVisible: services.outbox.waiting.isNotEmpty, label: Text('${services.outbox.waiting.length}'), backgroundColor: Night.warn, textColor: Night.bg, child: const Icon(Icons.menu_book_rounded))),
                 ),
               ],
             ),
@@ -142,12 +142,12 @@ class Shell extends StatelessWidget {
   Widget _account(BuildContext context, String name) => IconButton(
     tooltip: 'Mon profil',
     onPressed: () => context.push('/profil'),
-    style: IconButton.styleFrom(backgroundColor: Ink.raised, fixedSize: const Size(46, 46)),
+    style: IconButton.styleFrom(backgroundColor: Night.raised, fixedSize: const Size(46, 46)),
     icon: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: type(17, weight: 800)),
   );
 
   Widget _tab(int index, String label, Widget icon) {
-    final on = shell.currentIndex == index, color = on ? Ink.accent : Ink.muted;
+    final on = shell.currentIndex == index, color = on ? Night.accent : Night.muted;
     return Expanded(
       child: Semantics(
         button: true,

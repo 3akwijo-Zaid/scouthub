@@ -130,9 +130,9 @@ class _LoginPageState extends State<LoginPage> {
                     Row(children: [const ShirtIcon(on: true, size: 36), const SizedBox(width: 12), Text('ScoutHub', style: display(25))]),
                     const SizedBox(height: 40),
                     const StretchTitle('Vous l’avez', size: 50),
-                    const StretchTitle('vu en premier.', size: 50, color: Ink.accent, width: 82),
+                    const StretchTitle('vu en premier.', size: 50, color: Night.accent, width: 82),
                     const SizedBox(height: 14),
-                    Text('Notez-le au stade, même sans réseau. Le reste de l’équipe le voit aussitôt.', style: type(16.5, color: Ink.muted, height: 1.45)),
+                    Text('Notez-le au stade, même sans réseau. Le reste de l’équipe le voit aussitôt.', style: type(16.5, color: Night.muted, height: 1.45)),
                     const SizedBox(height: 30),
                     if (_error ?? notice case final String message)
                       Padding(
@@ -142,7 +142,7 @@ class _LoginPageState extends State<LoginPage> {
                           child: Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(color: const Color(0xFF331C2A), borderRadius: BorderRadius.circular(14)),
-                            child: Text(message, style: type(15, color: Ink.down, height: 1.4)),
+                            child: Text(message, style: type(15, color: Night.down, height: 1.4)),
                           ),
                         ),
                       ),
@@ -167,7 +167,7 @@ class _LoginPageState extends State<LoginPage> {
                         suffixIcon: IconButton(
                           tooltip: _hidden ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
                           onPressed: () => setState(() => _hidden = !_hidden),
-                          icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Ink.muted),
+                          icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Night.muted),
                         ),
                       ),
                       validator: (v) => (v ?? '').isEmpty ? 'Saisissez votre mot de passe.' : _new && v!.length < 8 ? '8 caractères minimum.' : null,
@@ -248,6 +248,6 @@ class _ServerTileState extends State<ServerTile> {
   @override
   Widget build(BuildContext context) => TextButton(
     onPressed: _change,
-    child: Text('Serveur : ${Uri.parse(Services.of(context).api.server).authority}', style: type(14, color: Ink.muted)),
+    child: Text('Serveur : ${Uri.parse(Services.of(context).api.server).authority}', style: type(14, color: Night.muted)),
   );
 }

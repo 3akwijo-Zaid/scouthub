@@ -90,7 +90,7 @@ class _PlayerSearchState extends State<PlayerSearch> {
           controller: _text,
           autofocus: widget.autofocus,
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(hintText: 'Nom d’un joueur', prefixIcon: Icon(Icons.search_rounded, color: Ink.muted)),
+          decoration: const InputDecoration(hintText: 'Nom d’un joueur', prefixIcon: Icon(Icons.search_rounded, color: Night.muted)),
           onChanged: (_) {
             _pause?.cancel();
             _pause = Timer(const Duration(milliseconds: 280), _search);
@@ -111,9 +111,9 @@ class _PlayerSearchState extends State<PlayerSearch> {
                   label: Text(label),
                   selected: _line == value,
                   showCheckmark: false,
-                  labelStyle: type(14, weight: 700, color: _line == value ? Ink.bg : Ink.fg),
-                  selectedColor: Ink.accent,
-                  backgroundColor: Ink.raised,
+                  labelStyle: type(14, weight: 700, color: _line == value ? Night.bg : Night.fg),
+                  selectedColor: Night.accent,
+                  backgroundColor: Night.raised,
                   side: BorderSide.none,
                   shape: const StadiumBorder(),
                   onSelected: (_) {
@@ -131,7 +131,7 @@ class _PlayerSearchState extends State<PlayerSearch> {
 
   Widget _results() {
     if (_error != null) return Empty(title: 'La recherche n’a pas abouti', text: _error!, action: OutlinedButton(onPressed: _search, child: const Text('Réessayer')));
-    if (_found.isEmpty && _loading) return const Center(child: CircularProgressIndicator(color: Ink.accent, semanticsLabel: 'Chargement'));
+    if (_found.isEmpty && _loading) return const Center(child: CircularProgressIndicator(color: Night.accent, semanticsLabel: 'Chargement'));
     if (_found.isEmpty) {
       final name = _text.text.trim(), unknown = widget.onUnknown;
       return Empty(
@@ -172,7 +172,7 @@ class PlayerRow extends StatelessWidget {
               Text(player.name, style: type(17, weight: 760)),
               Text(
                 [if (player.role != null) f.role(player.role), ?player.club, if (player.age != null) '${player.age} ans'].join(', '),
-                style: type(13.5, color: Ink.muted, height: 1.35),
+                style: type(13.5, color: Night.muted, height: 1.35),
               ),
             ],
           ),

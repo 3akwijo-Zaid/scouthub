@@ -124,8 +124,8 @@ class _RadarInputState extends State<RadarInput> with SingleTickerProviderStateM
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(marks[i].label, style: type(13, weight: 650, color: value == 0 ? Ink.muted : Ink.fg)),
-              Text(value == 0 ? '–' : '$value', style: type(17, weight: 860, color: value == 0 ? Ink.muted : Ink.accent)),
+              Text(marks[i].label, style: type(13, weight: 650, color: value == 0 ? Night.muted : Night.fg)),
+              Text(value == 0 ? '–' : '$value', style: type(17, weight: 860, color: value == 0 ? Night.muted : Night.accent)),
             ],
           ),
         ),
@@ -168,8 +168,8 @@ class _RadarPainter extends CustomPainter {
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = Ink.line.withValues(alpha: 0.3);
-    if (handles) canvas.drawPath(_shape((_) => 5), Paint()..color = Ink.bg.withValues(alpha: 0.6));
+      ..color = Night.line.withValues(alpha: 0.3);
+    if (handles) canvas.drawPath(_shape((_) => 5), Paint()..color = Night.bg.withValues(alpha: 0.6));
     for (var step = handles ? 1 : 5; step <= 5; step++) {
       canvas.drawPath(_shape((_) => step.toDouble()), ring);
     }
@@ -179,18 +179,18 @@ class _RadarPainter extends CustomPainter {
     // an unmarked corner stays near the centre so that the shape remains one
     final shape = _shape((i) => max(values[i], 0.35));
     canvas
-      ..drawPath(shape, Paint()..color = Ink.accent.withValues(alpha: 0.32))
+      ..drawPath(shape, Paint()..color = Night.accent.withValues(alpha: 0.32))
       ..drawPath(shape, Paint()
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = handles ? 3 : 1.6
-        ..color = Ink.accent);
+        ..color = Night.accent);
     if (!handles) return;
     for (var i = 0; i < values.length; i++) {
       final at = _at(i, max(values[i], 0.35));
       canvas
-        ..drawCircle(at, 11, Paint()..color = Ink.bg)
-        ..drawCircle(at, 8, Paint()..color = values[i] == 0 ? Ink.muted : Ink.accent);
+        ..drawCircle(at, 11, Paint()..color = Night.bg)
+        ..drawCircle(at, 8, Paint()..color = values[i] == 0 ? Night.muted : Night.accent);
     }
   }
 

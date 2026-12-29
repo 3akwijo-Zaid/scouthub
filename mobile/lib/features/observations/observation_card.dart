@@ -11,7 +11,7 @@ import '../../shared/widgets.dart';
 import 'radar.dart';
 import 'zones.dart';
 
-const verdictColors = {Verdict.sign: Ink.accent, Verdict.follow: Ink.warn, Verdict.pass: Ink.down};
+const verdictColors = {Verdict.sign: Night.accent, Verdict.follow: Night.warn, Verdict.pass: Night.down};
 
 /// One observation, sent or still in the phone.
 class ObservationCard extends StatelessWidget {
@@ -39,7 +39,7 @@ class ObservationCard extends StatelessWidget {
                   children: [
                     Text(showPlayer ? o.playerName : (where.isEmpty ? 'Observation' : where), style: type(18, weight: 800, height: 1.15)),
                     const SizedBox(height: 4),
-                    Text([if (showPlayer && where.isNotEmpty) where, f.day(o.seenAt), if (!showPlayer) ?o.author].join(', '), style: type(13.5, color: Ink.muted, height: 1.35)),
+                    Text([if (showPlayer && where.isNotEmpty) where, f.day(o.seenAt), if (!showPlayer) ?o.author].join(', '), style: type(13.5, color: Night.muted, height: 1.35)),
                     const SizedBox(height: 10),
                     Label(o.verdict.label, color: verdictColors[o.verdict]!),
                   ],
@@ -48,7 +48,7 @@ class ObservationCard extends StatelessWidget {
               if (o.ratings.isNotEmpty) ...[
                 RadarView(ratings: o.ratings),
                 const SizedBox(width: 10),
-                Text(f.decimal(average!), style: display(28, color: Ink.accent, width: 90)),
+                Text(f.decimal(average!), style: display(28, color: Night.accent, width: 90)),
               ],
             ],
           ),
@@ -64,7 +64,7 @@ class ObservationCard extends StatelessWidget {
   Widget _photo(BuildContext context) {
     Widget frame(ImageProvider image) => ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: AspectRatio(aspectRatio: 1.5, child: Image(image: image, fit: BoxFit.cover, semanticLabel: 'Photo prise au stade', errorBuilder: (_, _, _) => const ColoredBox(color: Ink.raised))),
+      child: AspectRatio(aspectRatio: 1.5, child: Image(image: image, fit: BoxFit.cover, semanticLabel: 'Photo prise au stade', errorBuilder: (_, _, _) => const ColoredBox(color: Night.raised))),
     );
     if (observation.photoPath != null) return frame(FileImage(File(observation.photoPath!)));
     return FutureBuilder(

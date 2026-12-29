@@ -75,7 +75,7 @@ class _TalentsPageState extends State<TalentsPage> {
               IconButton(
                 tooltip: _asList ? 'Voir en cartes' : 'Voir en liste',
                 onPressed: () => setState(() => _asList = !_asList),
-                icon: Icon(_asList ? Icons.style_rounded : Icons.view_list_rounded, color: Ink.fg),
+                icon: Icon(_asList ? Icons.style_rounded : Icons.view_list_rounded, color: Night.fg),
               ),
               const SizedBox(width: 50), // the account button of the shell
             ],
@@ -98,7 +98,7 @@ class _TalentsPageState extends State<TalentsPage> {
   Widget _body() {
     final all = _all;
     if (_error != null) return Empty(title: 'Rien n’est arrivé', text: _error!, action: OutlinedButton(onPressed: _load, child: const Text('Réessayer')));
-    if (all == null) return const Center(child: CircularProgressIndicator(color: Ink.accent, semanticsLabel: 'Chargement'));
+    if (all == null) return const Center(child: CircularProgressIndicator(color: Night.accent, semanticsLabel: 'Chargement'));
     if (_asList) {
       return ListView.separated(
         padding: EdgeInsets.zero,
@@ -135,17 +135,17 @@ class _TalentsPageState extends State<TalentsPage> {
         const SizedBox(height: 14),
         Row(
           children: [
-            _round(Icons.close_rounded, 'Passer ${left.first.player.name}', Ink.raised, Ink.fg, () => _deck.fling(keep: false)),
+            _round(Icons.close_rounded, 'Passer ${left.first.player.name}', Night.raised, Night.fg, () => _deck.fling(keep: false)),
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(backgroundColor: Ink.bg, minimumSize: const Size(0, 60)),
+                style: OutlinedButton.styleFrom(backgroundColor: Night.bg, minimumSize: const Size(0, 60)),
                 onPressed: () => context.push('/joueurs/${left.first.player.id}'),
                 child: const Text('Ouvrir sa fiche'),
               ),
             ),
             const SizedBox(width: 12),
-            _round(null, 'Suivre ${left.first.player.name}', Ink.accent, Ink.bg, () => _deck.fling(keep: true)),
+            _round(null, 'Suivre ${left.first.player.name}', Night.accent, Night.bg, () => _deck.fling(keep: true)),
           ],
         ),
       ],
@@ -208,7 +208,7 @@ class _AgeDialState extends State<AgeDial> {
         onHorizontalDragEnd: (_) => _commit(),
         child: Container(
           height: 50,
-          decoration: BoxDecoration(color: Ink.raised, borderRadius: BorderRadius.circular(25)),
+          decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(25)),
           child: Stack(
             children: [
               AnimatedAlign(
@@ -218,14 +218,14 @@ class _AgeDialState extends State<AgeDial> {
                 child: FractionallySizedBox(
                   widthFactor: 1 / ages.length,
                   heightFactor: 1,
-                  child: DecoratedBox(decoration: BoxDecoration(color: Ink.accent, borderRadius: BorderRadius.circular(25))),
+                  child: DecoratedBox(decoration: BoxDecoration(color: Night.accent, borderRadius: BorderRadius.circular(25))),
                 ),
               ),
               Row(
                 children: [
                   for (final age in ages)
                     Expanded(
-                      child: Center(child: Text('$age', style: type(19, weight: 860, color: age == _shown ? Ink.bg : age < _shown ? Ink.accent : Ink.muted))),
+                      child: Center(child: Text('$age', style: type(19, weight: 860, color: age == _shown ? Night.bg : age < _shown ? Night.accent : Night.muted))),
                     ),
                 ],
               ),
@@ -265,16 +265,16 @@ class TalentCard extends StatelessWidget {
           const IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Color(0xB30B1120), Ink.bg], stops: [0.34, 0.66, 1]),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Color(0xB30B1120), Night.bg], stops: [0.34, 0.66, 1]),
               ),
             ),
           ),
-          Positioned(top: 4, right: 18, child: IgnorePointer(child: ExcludeSemantics(child: Text('${talent.age}', style: display(112, color: Ink.fg, width: 90))))),
+          Positioned(top: 4, right: 18, child: IgnorePointer(child: ExcludeSemantics(child: Text('${talent.age}', style: display(112, color: Night.fg, width: 90))))),
           Positioned(
             top: 18, left: 18,
             child: IgnorePointer(
               child: DecoratedBox(
-                decoration: BoxDecoration(color: Ink.bg, borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(color: Night.bg, borderRadius: BorderRadius.circular(20)),
                 child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7), child: Text('n° $rank', style: type(14, weight: 760))),
               ),
             ),
@@ -290,10 +290,10 @@ class TalentCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text([f.role(p.role), '${talent.age} ans', ?p.club].join(', '), style: type(16, weight: 600)),
                   const SizedBox(height: 10),
-                  Text(reason(talent), style: type(15, color: Ink.fg, height: 1.4)),
+                  Text(reason(talent), style: type(15, color: Night.fg, height: 1.4)),
                   if (model != null)
                     Text.rich(
-                      TextSpan(text: 'Cette saison, il ressemble à ', children: [TextSpan(text: model.name, style: type(15, weight: 800, color: Ink.accent)), const TextSpan(text: '.')]),
+                      TextSpan(text: 'Cette saison, il ressemble à ', children: [TextSpan(text: model.name, style: type(15, weight: 800, color: Night.accent)), const TextSpan(text: '.')]),
                       style: type(15, height: 1.4),
                     ),
                   const SizedBox(height: 12),
@@ -317,7 +317,7 @@ class TalentCard extends StatelessWidget {
   Widget _figure(String value, String label) => Expanded(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [Text(value, style: display(24, width: 95)), Text(label, style: type(12.5, color: Ink.muted))],
+      children: [Text(value, style: display(24, width: 95)), Text(label, style: type(12.5, color: Night.muted))],
     ),
   );
 }
@@ -336,7 +336,7 @@ class TalentRow extends StatelessWidget {
       onTap: () => context.push('/joueurs/${p.id}'),
       child: Row(
         children: [
-          SizedBox(width: 30, child: Text('$rank', style: type(15, weight: 800, color: Ink.muted))),
+          SizedBox(width: 30, child: Text('$rank', style: type(15, weight: 800, color: Night.muted))),
           Avatar(face: (id: p.id, name: p.name), size: 52),
           const SizedBox(width: 12),
           Expanded(
@@ -344,11 +344,11 @@ class TalentRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(p.name, style: type(17, weight: 780)),
-                Text(['${talent.age} ans', ?p.club].join(', '), style: type(13.5, color: Ink.muted)),
+                Text(['${talent.age} ans', ?p.club].join(', '), style: type(13.5, color: Night.muted)),
               ],
             ),
           ),
-          Text('${talent.score.round()}', style: display(26, color: Ink.accent, width: 90)),
+          Text('${talent.score.round()}', style: display(26, color: Night.accent, width: 90)),
         ],
       ),
     );

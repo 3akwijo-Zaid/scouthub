@@ -125,7 +125,7 @@ class _ObservePageState extends State<ObservePage> {
         content: const Text('Ce que vous avez noté sera perdu.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Continuer à noter')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text('Abandonner', style: type(15, weight: 700, color: Ink.down))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text('Abandonner', style: type(15, weight: 700, color: Night.down))),
         ],
       ),
     );
@@ -140,7 +140,7 @@ class _ObservePageState extends State<ObservePage> {
     },
     child: Scaffold(
       appBar: AppBar(
-        backgroundColor: Ink.bg,
+        backgroundColor: Night.bg,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).maybePop()),
         title: Text(_name == null ? 'Qui observez-vous ?' : 'Observation', style: display(21)),
@@ -168,7 +168,7 @@ class _ObservePageState extends State<ObservePage> {
                   const SizedBox(height: 5),
                   Text(
                     _player == null ? 'Pas encore dans la base' : [f.role(_player!.role), ?_player!.club].where((s) => s.isNotEmpty).join(', '),
-                    style: type(14.5, color: Ink.muted),
+                    style: type(14.5, color: Night.muted),
                   ),
                 ],
               ),
@@ -191,7 +191,7 @@ class _ObservePageState extends State<ObservePage> {
                     inMutuallyExclusiveGroup: true,
                     checked: _verdict == v,
                     child: Material(
-                      color: _verdict == v ? verdictColors[v] : Ink.raised,
+                      color: _verdict == v ? verdictColors[v] : Night.raised,
                       borderRadius: BorderRadius.circular(16),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -201,7 +201,7 @@ class _ObservePageState extends State<ObservePage> {
                         },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 4),
-                          child: Text(v.label, textAlign: TextAlign.center, style: type(14.5, weight: 780, color: _verdict == v ? Ink.bg : Ink.fg)),
+                          child: Text(v.label, textAlign: TextAlign.center, style: type(14.5, weight: 780, color: _verdict == v ? Night.bg : Night.fg)),
                         ),
                       ),
                     ),
@@ -227,7 +227,7 @@ class _ObservePageState extends State<ObservePage> {
               ClipRRect(borderRadius: BorderRadius.circular(18), child: AspectRatio(aspectRatio: 1.5, child: Image.memory(_photo!, fit: BoxFit.cover, semanticLabel: 'Votre photo'))),
               Positioned(
                 top: 8, right: 8,
-                child: IconButton(tooltip: 'Retirer la photo', style: IconButton.styleFrom(backgroundColor: Ink.bg), onPressed: () => setState(() => _photo = null), icon: const Icon(Icons.delete_outline_rounded)),
+                child: IconButton(tooltip: 'Retirer la photo', style: IconButton.styleFrom(backgroundColor: Night.bg), onPressed: () => setState(() => _photo = null), icon: const Icon(Icons.delete_outline_rounded)),
               ),
             ],
           )

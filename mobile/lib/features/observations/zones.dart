@@ -74,7 +74,7 @@ class _ZonePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = Ink.pitch);
+    canvas.drawRect(Offset.zero & size, Paint()..color = Night.pitch);
     final stripe = Paint()..color = Colors.white.withValues(alpha: 0.045);
     for (var i = 0; i < 12; i += 2) {
       canvas.drawRect(Rect.fromLTWH(size.width * i / 12, 0, size.width / 12, size.height), stripe);
@@ -95,12 +95,12 @@ class _ZonePainter extends CustomPainter {
     for (var i = 0; i < zones.length; i++) {
       final at = Offset(zones[i].x / 100 * w, zones[i].y / 100 * h), last = i == zones.length - 1 && wave.isAnimating;
       final r = w * 0.1 * (last ? Curves.easeOutBack.transform(wave.value) : 1);
-      canvas.drawCircle(at, r, Paint()..shader = RadialGradient(colors: [Ink.accent.withValues(alpha: 0.7), Ink.accent.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: at, radius: r + 0.1)));
+      canvas.drawCircle(at, r, Paint()..shader = RadialGradient(colors: [Night.accent.withValues(alpha: 0.7), Night.accent.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: at, radius: r + 0.1)));
       if (last) {
         canvas.drawCircle(at, w * 0.2 * wave.value, Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5
-          ..color = Ink.accent.withValues(alpha: 1 - wave.value));
+          ..color = Night.accent.withValues(alpha: 1 - wave.value));
       }
     }
   }

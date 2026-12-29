@@ -79,7 +79,7 @@ class _GroundPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = Ink.bg);
+    canvas.drawRect(Offset.zero & size, Paint()..color = Night.bg);
     final at = light.value ?? Offset(size.width * 0.82, size.height * 0.08);
     final shift = Offset(tilt.value.dx * 22, tilt.value.dy * 22);
     canvas
@@ -87,13 +87,13 @@ class _GroundPainter extends CustomPainter {
       ..clipRect(Offset.zero & size)
       ..drawRect(
         Offset.zero & size,
-        Paint()..shader = RadialGradient(colors: [Ink.accent.withValues(alpha: 0.17), Ink.accent.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: at, radius: 260)),
+        Paint()..shader = RadialGradient(colors: [Night.accent.withValues(alpha: 0.17), Night.accent.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: at, radius: 260)),
       )
       ..translate(size.width / 2 + shift.dx, size.height / 2 + shift.dy)
       ..rotate(_angle);
 
     final reach = size.longestSide;
-    final stripe = Paint()..color = Ink.line.withValues(alpha: 0.045);
+    final stripe = Paint()..color = Night.line.withValues(alpha: 0.045);
     for (var x = -reach; x < reach; x += 168) {
       canvas.drawRect(Rect.fromLTWH(x, -reach, 84, reach * 2), stripe);
     }
@@ -109,12 +109,12 @@ class _GroundPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6 / scale;
     canvas
-      ..drawPath(_markings, stroke..color = Ink.line.withValues(alpha: 0.16))
+      ..drawPath(_markings, stroke..color = Night.line.withValues(alpha: 0.16))
       ..drawPath(
         _markings,
         stroke
           ..color = Colors.black
-          ..shader = RadialGradient(colors: [Ink.accent.withValues(alpha: 0.75), Ink.accent.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: local, radius: 210 / scale)),
+          ..shader = RadialGradient(colors: [Night.accent.withValues(alpha: 0.75), Night.accent.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: local, radius: 210 / scale)),
       )
       ..restore();
   }

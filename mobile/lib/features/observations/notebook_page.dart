@@ -29,8 +29,8 @@ class NotebookPage extends StatelessWidget {
                 return [for (final o in page['content'] as List) Observation.fromJson(o as Json)];
               },
               builder: (context, sent, reload) => RefreshIndicator(
-                color: Ink.accent,
-                backgroundColor: Ink.raised,
+                color: Night.accent,
+                backgroundColor: Night.raised,
                 onRefresh: () async {
                   await box.flush();
                   await reload();
@@ -95,13 +95,13 @@ class _Waiting extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
       child: Panel(
-        color: Ink.raised,
+        color: Night.raised,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                const Icon(Icons.cloud_upload_outlined, color: Ink.warn),
+                const Icon(Icons.cloud_upload_outlined, color: Night.warn),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -112,13 +112,13 @@ class _Waiting extends StatelessWidget {
                 TextButton(onPressed: box.flush, child: const Text('Envoyer')),
               ],
             ),
-            for (final o in waiting.take(3)) Padding(padding: const EdgeInsets.only(left: 36, top: 2), child: Text(o.playerName, style: type(14, color: Ink.muted))),
+            for (final o in waiting.take(3)) Padding(padding: const EdgeInsets.only(left: 36, top: 2), child: Text(o.playerName, style: type(14, color: Night.muted))),
             for (final o in refused)
               Padding(
                 padding: const EdgeInsets.only(left: 36, top: 8),
                 child: Row(
                   children: [
-                    Expanded(child: Text('${o.playerName} : ${o.error}', style: type(14, color: Ink.down, height: 1.35))),
+                    Expanded(child: Text('${o.playerName} : ${o.error}', style: type(14, color: Night.down, height: 1.35))),
                     TextButton(onPressed: () => box.discard(o), child: const Text('Supprimer')),
                   ],
                 ),

@@ -115,8 +115,8 @@ class _DeckState extends State<Deck> with SingleTickerProviderStateMixin {
                   fit: StackFit.expand,
                   children: [
                     widget.builder(context, 0, true),
-                    _stamp('Suivi', pull, Ink.accent, Alignment.topLeft, -0.2),
-                    _stamp('Passé', -pull, Ink.down, Alignment.topRight, 0.2),
+                    _stamp('Suivi', pull, Night.accent, Alignment.topLeft, -0.2),
+                    _stamp('Passé', -pull, Night.down, Alignment.topRight, 0.2),
                   ],
                 ),
               ),
@@ -137,7 +137,7 @@ class _DeckState extends State<Deck> with SingleTickerProviderStateMixin {
           child: Transform.rotate(
             angle: turn,
             child: DecoratedBox(
-              decoration: BoxDecoration(color: Ink.bg, borderRadius: BorderRadius.circular(14), border: Border.all(color: color, width: 5)),
+              decoration: BoxDecoration(color: Night.bg, borderRadius: BorderRadius.circular(14), border: Border.all(color: color, width: 5)),
               child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9), child: Text(text, style: display(34, color: color))),
             ),
           ),

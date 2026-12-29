@@ -36,7 +36,7 @@ class WatchlistPage extends StatelessWidget {
               },
               builder: (context, _, reload) => ListenableBuilder(
                 listenable: list,
-                builder: (context, _) => RefreshIndicator(onRefresh: reload, color: Ink.accent, backgroundColor: Ink.raised, child: _content(context, list.items ?? const [], list.alerts)),
+                builder: (context, _) => RefreshIndicator(onRefresh: reload, color: Night.accent, backgroundColor: Night.raised, child: _content(context, list.items ?? const [], list.alerts)),
               ),
             ),
           ),
@@ -90,7 +90,7 @@ class WatchlistPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(p.name, style: type(17, weight: 760)),
-                          Text([f.role(p.position), ?p.club, if (p.age != null) '${p.age} ans'].where((s) => s.isNotEmpty).join(', '), style: type(13.5, color: Ink.muted, height: 1.35)),
+                          Text([f.role(p.position), ?p.club, if (p.age != null) '${p.age} ans'].where((s) => s.isNotEmpty).join(', '), style: type(13.5, color: Night.muted, height: 1.35)),
                         ],
                       ),
                     ),
@@ -109,11 +109,11 @@ class WatchlistPage extends StatelessWidget {
   }
 
   Widget _alert(BuildContext context, AlertItem alert) {
-    final up = alert.kind.endsWith('UP'), color = up ? Ink.accent : Ink.down;
+    final up = alert.kind.endsWith('UP'), color = up ? Night.accent : Night.down;
     return SizedBox(
       width: 210,
       child: Panel(
-        color: alert.read ? Ink.mist : Ink.raised,
+        color: alert.read ? Night.mist : Night.raised,
         padding: const EdgeInsets.all(15),
         onTap: () {
           attempt(context, () => Services.of(context).watchlist.read(alert));
@@ -125,12 +125,12 @@ class WatchlistPage extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text(alert.changePct == null ? '' : f.signed(alert.changePct!), style: display(30, color: color, width: 90))),
-                if (!alert.read) Semantics(label: 'Nouvelle alerte', child: Container(width: 10, height: 10, decoration: const BoxDecoration(color: Ink.accent, shape: BoxShape.circle))),
+                if (!alert.read) Semantics(label: 'Nouvelle alerte', child: Container(width: 10, height: 10, decoration: const BoxDecoration(color: Night.accent, shape: BoxShape.circle))),
               ],
             ),
             const Spacer(),
             Text(alert.playerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(16, weight: 780)),
-            Text('${_news[alert.kind] ?? 'Changement'}, ${f.day(alert.createdAt)}', maxLines: 2, overflow: TextOverflow.ellipsis, style: type(13, color: Ink.muted, height: 1.35)),
+            Text('${_news[alert.kind] ?? 'Changement'}, ${f.day(alert.createdAt)}', maxLines: 2, overflow: TextOverflow.ellipsis, style: type(13, color: Night.muted, height: 1.35)),
           ],
         ),
       ),

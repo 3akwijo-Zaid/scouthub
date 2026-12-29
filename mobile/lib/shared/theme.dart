@@ -1,9 +1,7 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 /// ScoutHub colours, the same as the web app (web/src/styles/index.css): a pitch at night.
-abstract final class Ink {
+abstract final class Night {
   static const bg = Color(0xFF0B1120);
   static const surface = Color(0xFF0F1628);
   static const mist = Color(0xFF131A2E);
@@ -21,7 +19,7 @@ abstract final class Ink {
 }
 
 /// The one typeface, Archivo, from condensed (62) to wide (125).
-TextStyle type(double size, {double weight = 500, double width = 100, Color color = Ink.fg, double? height, double spacing = 0}) => TextStyle(
+TextStyle type(double size, {double weight = 500, double width = 100, Color color = Night.fg, double? height, double spacing = 0}) => TextStyle(
   fontFamily: 'Archivo',
   fontFamilyFallback: const ['ArchivoExt'],
   fontSize: size,
@@ -32,7 +30,7 @@ TextStyle type(double size, {double weight = 500, double width = 100, Color colo
 );
 
 /// Headlines: heavy, wide, tight.
-TextStyle display(double size, {double width = 112, Color color = Ink.fg}) =>
+TextStyle display(double size, {double width = 112, Color color = Night.fg}) =>
     type(size, weight: 860, width: width, color: color, height: 0.94, spacing: -size * 0.035);
 
 ThemeData buildTheme() {
@@ -42,28 +40,28 @@ ThemeData buildTheme() {
   return base.copyWith(
     scaffoldBackgroundColor: Colors.transparent, // the pitch is behind: see ground.dart
     colorScheme: const ColorScheme.dark(
-      primary: Ink.accent, onPrimary: Ink.bg, secondary: Ink.accent, onSecondary: Ink.bg,
-      surface: Ink.surface, onSurface: Ink.fg, onSurfaceVariant: Ink.muted, error: Ink.down, onError: Ink.bg, outline: Ink.line,
+      primary: Night.accent, onPrimary: Night.bg, secondary: Night.accent, onSecondary: Night.bg,
+      surface: Night.surface, onSurface: Night.fg, onSurfaceVariant: Night.muted, error: Night.down, onError: Night.bg, outline: Night.line,
     ),
-    textTheme: base.textTheme.copyWith(bodyLarge: type(16, height: 1.45), bodyMedium: type(15, height: 1.45), bodySmall: type(13, height: 1.4, color: Ink.muted)),
+    textTheme: base.textTheme.copyWith(bodyLarge: type(16, height: 1.45), bodyMedium: type(15, height: 1.45), bodySmall: type(13, height: 1.4, color: Night.muted)),
     splashFactory: InkSparkle.splashFactory,
-    dividerColor: Ink.line.withValues(alpha: 0.18),
+    dividerColor: Night.line.withValues(alpha: 0.18),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: Ink.raised, contentTextStyle: type(15), behavior: SnackBarBehavior.floating, actionTextColor: Ink.accent,
+      backgroundColor: Night.raised, contentTextStyle: type(15), behavior: SnackBarBehavior.floating, actionTextColor: Night.accent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Ink.mist, showDragHandle: true),
-    dialogTheme: DialogThemeData(backgroundColor: Ink.mist, titleTextStyle: display(22), contentTextStyle: type(15, height: 1.45)),
+    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Night.mist, showDragHandle: true),
+    dialogTheme: DialogThemeData(backgroundColor: Night.mist, titleTextStyle: display(22), contentTextStyle: type(15, height: 1.45)),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true, fillColor: Ink.surface, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      hintStyle: type(16, color: Ink.muted.withValues(alpha: 0.8)), labelStyle: type(16, color: Ink.muted), floatingLabelStyle: type(14, color: Ink.accent),
-      errorStyle: type(13, color: Ink.down), errorMaxLines: 3,
-      enabledBorder: border(Ink.line.withValues(alpha: 0.45)), focusedBorder: border(Ink.accent, 2),
-      errorBorder: border(Ink.down), focusedErrorBorder: border(Ink.down, 2), disabledBorder: border(Ink.line.withValues(alpha: 0.2)),
+      filled: true, fillColor: Night.surface, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      hintStyle: type(16, color: Night.muted.withValues(alpha: 0.8)), labelStyle: type(16, color: Night.muted), floatingLabelStyle: type(14, color: Night.accent),
+      errorStyle: type(13, color: Night.down), errorMaxLines: 3,
+      enabledBorder: border(Night.line.withValues(alpha: 0.45)), focusedBorder: border(Night.accent, 2),
+      errorBorder: border(Night.down), focusedErrorBorder: border(Night.down, 2), disabledBorder: border(Night.line.withValues(alpha: 0.2)),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: _button(Ink.accent, Ink.bg)),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: _button(Colors.transparent, Ink.fg).copyWith(side: WidgetStatePropertyAll(BorderSide(color: Ink.line.withValues(alpha: 0.5))))),
-    textButtonTheme: TextButtonThemeData(style: ButtonStyle(textStyle: WidgetStatePropertyAll(type(15, weight: 700)), foregroundColor: const WidgetStatePropertyAll(Ink.accent))),
+    filledButtonTheme: FilledButtonThemeData(style: _button(Night.accent, Night.bg)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: _button(Colors.transparent, Night.fg).copyWith(side: WidgetStatePropertyAll(BorderSide(color: Night.line.withValues(alpha: 0.5))))),
+    textButtonTheme: TextButtonThemeData(style: ButtonStyle(textStyle: WidgetStatePropertyAll(type(15, weight: 700)), foregroundColor: const WidgetStatePropertyAll(Night.accent))),
   );
 }
 

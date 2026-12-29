@@ -9,7 +9,7 @@ import 'tilt.dart';
 
 /// A headline that opens from condensed to wide when it appears, like a shirt pulled on.
 class StretchTitle extends StatelessWidget {
-  const StretchTitle(this.text, {super.key, this.size = 40, this.color = Ink.fg, this.maxLines, this.width = 112});
+  const StretchTitle(this.text, {super.key, this.size = 40, this.color = Night.fg, this.maxLines, this.width = 112});
 
   final String text;
   final double size, width;
@@ -71,7 +71,7 @@ class Bar extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: type(14, color: strong ? Ink.fg : Ink.muted, weight: strong ? 700 : 500))),
+              Expanded(child: Text(label, style: type(14, color: strong ? Night.fg : Night.muted, weight: strong ? 700 : 500))),
               Text(trailing ?? '${value.round()}', style: type(14, weight: 760)),
             ],
           ),
@@ -82,7 +82,7 @@ class Bar extends StatelessWidget {
               tween: Tween(begin: 0, end: (value / 100).clamp(0, 1)),
               duration: calm(context) ? Duration.zero : const Duration(milliseconds: 900),
               curve: Curves.easeOutCubic,
-              builder: (context, t, _) => LinearProgressIndicator(value: t, minHeight: 7, color: strong ? Ink.accent : const Color(0xFF5583E6), backgroundColor: Ink.raised),
+              builder: (context, t, _) => LinearProgressIndicator(value: t, minHeight: 7, color: strong ? Night.accent : const Color(0xFF5583E6), backgroundColor: Night.raised),
             ),
           ),
         ],
@@ -93,7 +93,7 @@ class Bar extends StatelessWidget {
 
 /// An opaque block, so that the lines of the pitch never cross a text.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(18), this.color = Ink.mist});
+  const Panel({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(18), this.color = Night.mist});
 
   final Widget child;
   final VoidCallback? onTap;
@@ -122,7 +122,7 @@ class SectionTitle extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(header: true, child: Text(text, style: display(22))),
-        if (note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note!, style: type(13, color: Ink.muted, height: 1.4))),
+        if (note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note!, style: type(13, color: Night.muted, height: 1.4))),
       ],
     ),
   );
@@ -184,7 +184,7 @@ class _LoaderState<T> extends State<Loader<T>> {
     if (_error != null) {
       return Empty(title: 'Rien n’est arrivé', text: '$_error', action: OutlinedButton(onPressed: _reload, child: const Text('Réessayer')));
     }
-    return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: Ink.accent, semanticsLabel: 'Chargement')));
+    return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: Night.accent, semanticsLabel: 'Chargement')));
   }
 }
 
@@ -206,7 +206,7 @@ class Empty extends StatelessWidget {
           children: [
             Text(title, style: display(26)),
             const SizedBox(height: 10),
-            Text(text, style: type(16, color: Ink.muted, height: 1.45)),
+            Text(text, style: type(16, color: Night.muted, height: 1.45)),
             if (action != null) Padding(padding: const EdgeInsets.only(top: 20), child: action),
           ],
         ),
@@ -234,7 +234,7 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
 
 /// The shirt of the brand: dashed outline for "not followed", green for "followed".
 class ShirtIcon extends StatelessWidget {
-  const ShirtIcon({super.key, this.on = false, this.size = 28, this.color = Ink.fg});
+  const ShirtIcon({super.key, this.on = false, this.size = 28, this.color = Night.fg});
 
   final bool on;
   final double size;
@@ -260,7 +260,7 @@ class _ShirtIconPainter extends CustomPainter {
       canvas
         ..drawPath(left, Paint()..color = color)
         ..drawPath(right, Paint()..color = color)
-        ..drawPath(body, Paint()..color = Ink.accent);
+        ..drawPath(body, Paint()..color = Night.accent);
       return;
     }
     final stroke = Paint()
@@ -300,7 +300,7 @@ class FollowButton extends StatelessWidget {
                   if (await attempt(context, () => list.toggle(playerId)) && context.mounted) toast(context, on ? '$name n’est plus suivi.' : '$name est suivi. Vous serez alerté s’il change de valeur ou de forme.');
                 },
           tooltip: on ? 'Ne plus suivre $name' : 'Suivre $name',
-          style: IconButton.styleFrom(backgroundColor: Ink.raised, fixedSize: const Size(52, 52)),
+          style: IconButton.styleFrom(backgroundColor: Night.raised, fixedSize: const Size(52, 52)),
           icon: AnimatedScale(scale: on ? 1.12 : 1, duration: const Duration(milliseconds: 260), curve: Curves.easeOutBack, child: ShirtIcon(on: on)),
         );
       },
@@ -310,7 +310,7 @@ class FollowButton extends StatelessWidget {
 
 /// Coloured label of a scout's opinion or of a change.
 class Label extends StatelessWidget {
-  const Label(this.text, {super.key, this.color = Ink.accent});
+  const Label(this.text, {super.key, this.color = Night.accent});
 
   final String text;
   final Color color;
@@ -332,5 +332,5 @@ class Delta extends StatelessWidget {
   @override
   Widget build(BuildContext context) => pct == null
       ? const SizedBox.shrink()
-      : Text(signed(pct!), style: type(16, weight: 800, color: pct!.round() == 0 ? Ink.muted : pct! > 0 ? Ink.accent : Ink.down));
+      : Text(signed(pct!), style: type(16, weight: 800, color: pct!.round() == 0 ? Night.muted : pct! > 0 ? Night.accent : Night.down));
 }
