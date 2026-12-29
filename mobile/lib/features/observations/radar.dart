@@ -69,11 +69,12 @@ class _RadarInputState extends State<RadarInput> with SingleTickerProviderStateM
     builder: (context, box) {
       final width = min(box.maxWidth, 380.0), size = Size(width, width * 0.92);
       final centre = Offset(width / 2, size.height * 0.53), radius = width * 0.33;
+      final reach = radius * 1.12, corner = centre - Offset(reach, reach);
       void pull(Offset p, {bool start = false}) {
         final d = p - centre;
         if (start) {
           final turn = (atan2(d.dy, d.dx) + pi / 2) / (2 * pi / marks.length);
-          _held = d.distance > radius * 1.5 ? null : turn.round() % marks.length;
+          _held = turn.round() % marks.length;
         }
         if (_held != null) _set(_held!, (d.distance / radius * 5).round().clamp(1, 5));
       }
@@ -84,16 +85,17 @@ class _RadarInputState extends State<RadarInput> with SingleTickerProviderStateM
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned.fill(
+              Positioned.fill(child: CustomPaint(painter: _RadarPainter(_shown, centre, radius))),
+              // only the shape itself wins over the page's scroll; around it the page moves
+              Positioned.fromRect(
+                rect: Rect.fromCircle(center: centre, radius: reach),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTapDown: (e) => pull(e.localPosition, start: true),
-                  // wins over the page's scroll: pulling a corner down must not move the page
-                  onVerticalDragStart: (e) => pull(e.localPosition, start: true),
-                  onVerticalDragUpdate: (e) => pull(e.localPosition),
-                  onHorizontalDragStart: (e) => pull(e.localPosition, start: true),
-                  onHorizontalDragUpdate: (e) => pull(e.localPosition),
-                  child: CustomPaint(painter: _RadarPainter(_shown, centre, radius)),
+                  onTapDown: (e) => pull(e.localPosition + corner, start: true),
+                  onVerticalDragStart: (e) => pull(e.localPosition + corner, start: true),
+                  onVerticalDragUpdate: (e) => pull(e.localPosition + corner),
+                  onHorizontalDragStart: (e) => pull(e.localPosition + corner, start: true),
+                  onHorizontalDragUpdate: (e) => pull(e.localPosition + corner),
                 ),
               ),
               for (var i = 0; i < marks.length; i++) _name(i, centre, radius),

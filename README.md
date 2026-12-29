@@ -30,6 +30,11 @@ docker compose --profile ai exec ollama ollama pull qwen2.5:3b        # réponse
 docker compose --profile monitoring up -d   # + Prometheus + Grafana
 ```
 
+## Application mobile
+
+L'application Flutter des scouts est dans `mobile/` : installation de l'APK, adresse du serveur et connexion Google sur Android
+sont expliquées dans [mobile/README.md](mobile/README.md).
+
 ## Connexion avec Google (facultatif)
 
 Sans réglage, la page de connexion n'affiche pas de bouton Google. Pour l'activer :

@@ -138,7 +138,7 @@ class _ObservePageState extends State<ObservePage> {
     },
     child: Scaffold(
       appBar: AppBar(
-        backgroundColor: Night.bg,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).maybePop()),
         title: Text(_name == null ? 'Qui observez-vous ?' : 'Observation', style: display(21)),
@@ -175,7 +175,7 @@ class _ObservePageState extends State<ObservePage> {
         ),
         const SectionTitle('Vos notes', note: 'Tirez les coins de la forme, ou touchez un nom pour ajouter un point.'),
         RadarInput(ratings: _ratings, onChanged: (r) => setState(() => _ratings = r)),
-        const SectionTitle('Où intervient-il ?', note: 'Touchez ou frottez le terrain. Il attaque vers la droite.'),
+        const SectionTitle('Où intervient-il ?', note: 'Touchez le terrain à chaque endroit où il joue. Il attaque vers la droite.'),
         ZonePitch(zones: _zones, onChanged: (z) => setState(() => _zones = z)),
         if (_zones.isNotEmpty) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => setState(() => _zones = const []), child: const Text('Effacer les zones'))),
         const SectionTitle('Votre avis'),

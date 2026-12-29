@@ -67,15 +67,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     final save = find.text('Enregistrer l’observation');
-    await tester.scrollUntilVisible(save, 300, scrollable: find.byType(Scrollable).last);
+    await tester.scrollTo(save);
     await tester.tap(save);
     await tester.pump();
     expect(find.text('Choisissez votre avis avant d’enregistrer.'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('À recruter'), -200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollTo(find.text('À recruter'), step: -200);
     await tester.tap(find.text('À recruter'));
     await tester.pump();
-    await tester.scrollUntilVisible(save, 300, scrollable: find.byType(Scrollable).last);
+    await tester.scrollTo(save);
     await tester.pump(const Duration(seconds: 6)); // the message leaves
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(save);

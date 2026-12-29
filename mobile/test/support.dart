@@ -116,6 +116,12 @@ extension Phone on WidgetTester {
     addTearDown(view.reset);
   }
 
+  /// The page itself, not the text fields inside it.
+  Future<void> scrollTo(Finder target, {double step = 260}) async {
+    await scrollUntilVisible(target, step, scrollable: find.byType(Scrollable).first);
+    await pump(const Duration(milliseconds: 300));
+  }
+
   /// Lets the fake network and the image decoder work, then plays the animations. Posters never rest, so no pumpAndSettle.
   Future<void> settle([int rounds = 4]) async {
     for (var i = 0; i < rounds; i++) {

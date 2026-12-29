@@ -55,14 +55,14 @@ class Twin {
   factory Twin.fromJson(Json j) => Twin(
     player: Player.fromJson(j['player'] as Json),
     score: _d(j['score'])!,
-    gaps: [for (final g in j['breakdown'] as List) (label: (g as Json)['label'] as String, mine: _d(g['targetValue'])!, his: _d(g['twinValue'])!, lost: _d(g['lost'])!)],
+    gaps: [for (final g in j['breakdown'] as List) (key: (g as Json)['key'] as String, label: g['label'] as String, mine: _d(g['targetValue'])!, his: _d(g['twinValue'])!, lost: _d(g['lost'])!)],
   );
 
   final Player player;
   final double score;
 
-  /// What each statistic costs, the smallest first tells why he is his twin.
-  final List<({String label, double mine, double his, double lost})> gaps;
+  /// The two players on each statistic, per 90 minutes, and what the gap costs.
+  final List<({String key, String label, double mine, double his, double lost})> gaps;
 }
 
 class TwinResult {

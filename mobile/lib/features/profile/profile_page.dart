@@ -18,7 +18,7 @@ class ProfilePage extends StatelessWidget {
     if (user == null) return const SizedBox.shrink();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Night.bg,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.pop()),
       ),

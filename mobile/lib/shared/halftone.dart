@@ -118,7 +118,7 @@ class _PosterState extends State<Poster> with SingleTickerProviderStateMixin {
     }
     if (old.twin?.id != widget.twin?.id) _back = null;
     if (old.face.id != widget.face.id || old.twin?.id != widget.twin?.id) _load();
-    if (widget.alive && !old.alive) _wake();
+    if (widget.alive != old.alive) _wake();
   }
 
   Future<void> _load() async {
@@ -139,8 +139,8 @@ class _PosterState extends State<Poster> with SingleTickerProviderStateMixin {
   }
 
   void _wake() {
-    if (calm(context)) {
-      _shown = 1;
+    if (calm(context) || !widget.alive) {
+      _shown = 1; // printed at once
       _frame.value++;
     } else if (!_ticker.isActive) {
       _last = Duration.zero;

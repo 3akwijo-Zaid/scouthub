@@ -56,7 +56,7 @@ class _ZonePitchState extends State<ZonePitch> with SingleTickerProviderStateMix
                 : GestureDetector(
                     onTapDown: (e) => _add(e.localPosition, box.biggest),
                     onHorizontalDragUpdate: (e) => _add(e.localPosition, box.biggest, dragging: true),
-                    onVerticalDragUpdate: (e) => _add(e.localPosition, box.biggest, dragging: true),
+                    // no vertical drag: it scrolls the page
                     child: picture,
                   ),
           );

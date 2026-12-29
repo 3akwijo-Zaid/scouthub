@@ -82,7 +82,7 @@ class _Content extends StatelessWidget {
                 children: [
                   _identity(p),
                   if (data.currentSeason != null) Rise(order: 1, child: _season()),
-                  if (twin != null) Rise(order: 2, child: _twin(context, p, twin)),
+                  if (twin != null) Rise(order: 2, child: _twin(context, twin, data.twins!.strengths)),
                   if (data.twins != null) Rise(order: 3, child: _profile(data.twins!)),
                   _seen(),
                 ],
@@ -207,8 +207,10 @@ class _Content extends StatelessWidget {
           children: [Text(f.thousands(value), style: display(30, width: 92)), const SizedBox(height: 3), Text(label, style: type(13, color: Night.muted))],
         );
 
-  Widget _twin(BuildContext context, Player p, Twin twin) {
-    final close = [...twin.gaps]..sort((a, b) => a.lost.compareTo(b.lost));
+  Widget _twin(BuildContext context, Twin twin, List<String> strengths) {
+    // what makes him special, and that his twin has too; for an ordinary profile, where they are the closest
+    final special = twin.gaps.where((g) => strengths.contains(g.key)).toList();
+    final close = special.isNotEmpty ? special : ([...twin.gaps]..sort((a, b) => a.lost.compareTo(b.lost)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -247,7 +249,7 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text('Leurs trois chiffres les plus proches, par 90 minutes.', style: type(13, color: Night.muted)),
+              Text('${special.isEmpty ? 'Là où ils sont les plus proches' : 'Ses points forts, lui puis son Twin'}, par 90 minutes.', style: type(13, color: Night.muted)),
             ],
           ),
         ),

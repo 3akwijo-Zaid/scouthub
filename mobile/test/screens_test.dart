@@ -1,9 +1,12 @@
 @Tags(['screens'])
 library;
 
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/app.dart';
+import 'package:scouthub_mobile/features/observations/zones.dart';
 
 import 'support.dart';
 
@@ -49,7 +52,13 @@ void main() {
   testWidgets('observe, lower', (t) => shoot(t, '7_observer_suite', '/joueurs/${id('talent')}', before: () async {
     await t.tap(find.text('Observer ce joueur'));
     await t.settle();
-    await t.drag(find.byType(ListView).last, const Offset(0, -420));
+    for (final at in const [Offset(0.62, 0.4), Offset(0.7, 0.3), Offset(0.76, 0.52), Offset(0.66, 0.6)]) {
+      final pitch = t.getRect(find.byType(ZonePitch));
+      await t.tapAt(pitch.topLeft + Offset(pitch.width * at.dx, min(pitch.height, 844 - pitch.top - 40) * at.dy));
+      await t.pump(const Duration(milliseconds: 700));
+    }
+    await t.scrollTo(find.text('À recruter'));
+    await t.dragFrom(const Offset(6, 500), const Offset(0, -260));
     await t.settle(1);
     await t.tap(find.text('À recruter'));
     await t.pump(const Duration(milliseconds: 400));

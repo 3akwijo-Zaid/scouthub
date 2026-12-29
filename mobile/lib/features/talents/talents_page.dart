@@ -241,7 +241,7 @@ class _AgeDialState extends State<AgeDial> {
 String reason(Talent t) {
   const lines = {'Attack': 'attaquants', 'Midfield': 'milieux', 'Defender': 'défenseurs'};
   final best = t.figures.where((m) => t.strengths.isNotEmpty && m.key == t.strengths.first).firstOrNull;
-  if (best != null) return 'Devant ${best.percentile!.round()} % des ${lines[t.player.position] ?? 'joueurs'} d’Europe pour les ${best.label.toLowerCase()}.';
+  if (best != null) return 'Devant ${best.percentile!.round()} % des ${lines[t.player.position] ?? 'joueurs'} des cinq championnats pour les ${best.label.toLowerCase()}.';
   return 'Il a joué ${t.playingShare.round()} % des minutes de son club.';
 }
 
