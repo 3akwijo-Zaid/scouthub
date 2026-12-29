@@ -1,5 +1,6 @@
 import type { Player } from '@/features/players/api'
-import type { TwinMatch } from '@/features/twins/types'
+import { differences, why } from '@/features/twins/reasons'
+import type { TwinMatch, TwinPlayer } from '@/features/twins/types'
 import { day, inline, money, num, roleLabel } from '@/lib/format'
 
 /** What the club cares about, 0 to 100 each. Only their proportions matter. */
@@ -53,28 +54,24 @@ export function rank(matches: TwinMatch[], byId: Map<number, Player>, w: Weights
     .sort((a, b) => b.total - a.total || b.match.score - a.match.score)
 }
 
-/** The largest differences between the two profiles, in words, for the "to check" part of the note. */
-export function gaps(match: TwinMatch, count = 2): string[] {
-  return [...match.breakdown]
-    .map((b) => ({ ...b, gap: b.twinPercentile - b.targetPercentile }))
-    .filter((b) => Math.abs(b.gap) >= 10)
-    .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))
-    .slice(0, count)
-    .map((b) => `${inline(b.label)} : ${num(b.twinValue, 2)} par 90 min contre ${num(b.targetValue, 2)}`)
+/** The differences that cost the most, in words, for the "to check" part of the note. */
+export function gaps(match: TwinMatch, strengths: string[], count = 2): string[] {
+  return differences(match, strengths, count).map((b) => `${b.label} : ${num(b.twinValue, 2)} par 90 min contre ${num(b.targetValue, 2)}`)
 }
 
 /** The decision note as plain text, to paste in an e-mail. Facts only: no wording the data does not support. */
-export function noteText(leaving: { name: string; club?: string; marketValue?: number }, list: Candidate[], budget: number): string {
+export function noteText(leaving: TwinPlayer, strengths: string[], list: Candidate[], budget: number): string {
   const [first, ...others] = list
   const p = first.match.player
   const saved = leaving.marketValue != null && p.marketValue != null ? leaving.marketValue - p.marketValue : null
-  const check = gaps(first.match)
+  const check = gaps(first.match, strengths)
   return [
     `NOTE DE DÉCISION : remplacer ${leaving.name}${leaving.club ? ` (${leaving.club})` : ''}`,
     '',
     `Budget : ${budget ? `${money(budget)} maximum` : 'sans limite'}. Valeur du joueur qui part : ${money(leaving.marketValue)}.`,
     '',
     `Premier choix : ${p.name}, ${[inline(roleLabel(p.subPosition ?? p.position)), p.club, p.age != null && `${p.age} ans`].filter(Boolean).join(', ')}.`,
+    `- Pourquoi lui : ${why(leaving, first.match, strengths)}`,
     `- Profil commun : ${num(first.match.score, 1)} %`,
     `- Valeur : ${money(p.marketValue)}${saved && saved > 0 ? `, soit ${money(saved)} de moins` : ''}`,
     first.player?.fairValue != null && `- Juste valeur estimée : ${money(first.player.fairValue)}`,

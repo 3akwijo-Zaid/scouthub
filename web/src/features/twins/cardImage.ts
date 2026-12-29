@@ -12,11 +12,11 @@ const C = {
   line: 'rgba(255,255,255,0.14)',
   fg: '#ffffff',
   muted: '#9cacd0',
-  target: '#22c55e',
-  twin: '#5583e6',
+  target: '#5583e6',
+  twin: '#22c55e',
 }
 
-export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promise<Blob> {
+export async function twinCardBlob(target: TwinPlayer, match: TwinMatch, peers: string): Promise<Blob> {
   await Promise.all([
     document.fonts.load('700 120px "Archivo Variable"'),
     document.fonts.load('600 36px "Archivo Variable"'),
@@ -83,13 +83,13 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
   const verdict = valueVerdict(match.valueRatio)
   g.textAlign = 'center'
   if (verdict) {
-    g.fillStyle = verdict.cheaper ? C.target : C.fg
+    g.fillStyle = verdict.cheaper ? C.twin : C.fg
     g.font = '600 36px "Archivo Variable"'
     g.fillText(`Même profil, ${verdict.text}`, W / 2, H - 120)
   }
   g.fillStyle = C.muted
   g.font = '500 24px "Archivo Variable"'
-  g.fillText('ScoutHub. Barres : rang parmi les joueurs de champ, par 90 minutes', W / 2, H - 64)
+  g.fillText(`ScoutHub. Barres : rang parmi les ${peers}, par 90 minutes`, W / 2, H - 64)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Export impossible'))), 'image/png'))

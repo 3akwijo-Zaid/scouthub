@@ -1,20 +1,22 @@
 import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
-import { Button, ButtonLink, CountUp, Crest, cx, depth, PhotoCredits, Portrait, Scene, useSeen } from '@/ui'
+import { Button, ButtonLink, CountUp, Crest, cx, depth, Poster, Scene, useSeen } from '@/ui'
 import { decimal, money, ordinalPercentile, subtitle, valueVerdict } from '../format'
-import type { TwinMatch, TwinPlayer } from '../types'
+import type { TwinMatch, TwinPlayer, TwinResponse } from '../types'
+import { Why } from './Why'
 
 /**
  * The target and his Statistical Twin face to face. Each statistic is a mirrored bar: the target's rank
  * grows to the left, the twin's to the right, so two similar profiles draw a symmetric shape.
  */
-export function MirrorCard({ target, match, onDownload, downloading }: {
-  target: TwinPlayer
+export function MirrorCard({ result, match, onDownload, downloading }: {
+  result: TwinResponse
   match: TwinMatch
   onDownload: () => void
   downloading: boolean
 }) {
+  const { target, strengths, peers } = result
   const verdict = valueVerdict(match.valueRatio)
   const twin = match.player
   const bars = useRef<HTMLOListElement>(null)
@@ -32,15 +34,17 @@ export function MirrorCard({ target, match, onDownload, downloading }: {
       </Scene>
 
       <div className="p-5 sm:p-9">
-        <ol ref={bars} key={twin.id ?? twin.name} className={cx('grid gap-4', seen && 'is-in')}>
+        <Why result={result} match={match} />
+        <ol ref={bars} key={twin.id ?? twin.name} className={cx('mt-9 grid gap-4', seen && 'is-in')}>
           {match.breakdown.map((m, i) => {
-            const far = Math.abs(m.targetPercentile - m.twinPercentile) >= 25
+            const strong = strengths.includes(m.key)
+            const far = m.lost >= 4 && !(strong && m.twinValue >= m.targetValue)
             return (
               <li key={m.key} className="group grid grid-cols-[2.75rem_1fr_1fr_2.75rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[3.25rem_1fr_13rem_1fr_3.25rem]">
                 <span className="text-right text-lg font-bold">{decimal(m.targetValue)}</span>
                 <Bar percent={m.targetPercentile} name={target.name} side="left" order={i} />
                 <span className="order-first col-span-4 text-center font-semibold sm:order-none sm:col-span-1">
-                  {m.label}{far && <span className="block text-note font-medium leading-tight text-warn">profils différents</span>}
+                  {m.label}{(strong || far) && <span className={cx('block text-note font-medium leading-tight', far ? 'text-warn' : 'text-accent')}>{far ? 'écart net' : `force de ${target.name}`}</span>}
                 </span>
                 <Bar percent={m.twinPercentile} name={twin.name} side="right" order={i} />
                 <span className="text-lg font-bold">{decimal(m.twinValue)}</span>
@@ -52,8 +56,7 @@ export function MirrorCard({ target, match, onDownload, downloading }: {
         <div className="mt-9 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-[48ch] text-note text-muted">
             {verdict && <p className={cx('mb-1 font-display text-2xl font-black tracking-[-0.03em]', verdict.cheaper ? 'text-up' : 'text-warn')}>{twin.name} est {verdict.text}.</p>}
-            <p>Barres : rang parmi tous les joueurs de champ. Chiffres : valeurs par 90 minutes.</p>
-            <PhotoCredits className="mt-2" ids={[target.id, twin.id].filter((x): x is number => x != null)} />
+            <p>Barres : rang parmi les {peers}. Chiffres : valeurs par 90 minutes.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {target.id != null && <ButtonLink to={`/mission?player=${target.id}`}>Remplacer {target.name}</ButtonLink>}
@@ -69,7 +72,7 @@ export function MirrorCard({ target, match, onDownload, downloading }: {
 function Bar({ percent, name, side, order }: { percent: number; name: string; side: 'left' | 'right'; order: number }) {
   return (
     <span className={cx('flex h-5 overflow-hidden rounded-full bg-raised', side === 'left' && 'justify-end')} title={`${name} : ${ordinalPercentile(percent)} rang sur 100`}>
-      <span className={cx('sh-grow h-full rounded-full', side === 'left' ? 'bg-accent' : 'bg-blue')}
+      <span className={cx('sh-grow h-full rounded-full', side === 'left' ? 'bg-blue' : 'bg-accent')}
         style={{ width: `${Math.max(3, percent)}%`, '--from': side === 'left' ? 'right' : 'left', '--d': `${order * 60}ms` } as CSSProperties} />
     </span>
   )
@@ -78,13 +81,13 @@ function Bar({ percent, name, side, order }: { percent: number; name: string; si
 function Side({ player, right = false }: { player: TwinPlayer; right?: boolean }) {
   return (
     <div className={cx('group relative isolate flex h-[21rem] flex-col justify-end overflow-hidden p-4 sm:h-[31rem] sm:p-7', right && 'items-end text-right')}>
-      <span className="sh-depth absolute -inset-6 -z-10" style={depth(right ? 20 : -20)}><Portrait id={player.id} name={player.name} className="transition-transform duration-700 ease-out group-hover:scale-105" /></span>
+      <span className="sh-depth absolute -inset-6 -z-10" style={depth(right ? 20 : -20)}><Poster id={player.id} name={player.name} tone={right ? 'green' : 'blue'} /></span>
       <span className="absolute inset-0 -z-10 bg-gradient-to-t from-mist via-mist/25 to-transparent" aria-hidden="true" />
       <h2 className="max-w-full break-words text-[clamp(1.4rem,3.6vw,3.25rem)] font-black leading-[0.9] tracking-[-0.045em]">
         {player.id != null ? <Link to={`/players/${player.id}`} className="hover:text-accent">{player.name}</Link> : player.name}
       </h2>
       <p className="mt-2 text-note text-fg/85 sm:text-body"><Crest playerId={player.id} className="h-5 w-5" /> {subtitle(player) || 'Profil saisi à la main'}</p>
-      {player.marketValue != null && <p className={cx('text-lg font-bold sm:text-2xl', right ? 'text-[#8fb0ff]' : 'text-accent')}>{money(player.marketValue)}</p>}
+      {player.marketValue != null && <p className={cx('text-lg font-bold sm:text-2xl', right ? 'text-accent' : 'text-[#8fb0ff]')}>{money(player.marketValue)}</p>}
     </div>
   )
 }

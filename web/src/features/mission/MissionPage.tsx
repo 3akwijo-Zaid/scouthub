@@ -5,7 +5,7 @@ import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { usePlayers } from '@/features/players/store'
 import { errorMessage, twinsForPlayer } from '@/features/twins/api'
 import type { TwinResponse } from '@/features/twins/types'
-import { money, monthYear, plural } from '@/lib/format'
+import { money, monthYear, num, plural } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import { Button, EmptyState, ErrorState, LoadingRows, showToast, Tilt, WipeLines } from '@/ui'
 import { PlayerCard } from '@/features/players/components/PlayerCard'
@@ -97,19 +97,19 @@ export function MissionPage() {
 
   return (
     <div className="grid gap-12">
-      <Brief target={current.target} chosen={chosen} budget={budget} maxAge={maxAge} candidates={current.candidates}
+      <Brief target={current.target} chosen={chosen} budget={budget} maxAge={maxAge} candidates={current.candidates} setAside={current.setAside} strengths={current.strengths}
         onBudget={(v) => set({ budget: v ? String(v) : null })} onAge={(v) => set({ age: v ? String(v) : null })} onRestart={() => setParams({})} />
 
       {list.length === 0 || !chosen ? (
-        <EmptyState title="Personne à ce prix" action={<Button variant="secondary" onClick={() => set({ budget: null, age: null })}>Lever les limites</Button>}>
-          Aucun joueur de sa ligne ne passe ce budget et cet âge. Augmentez l’un des deux.
+        <EmptyState title={current.setAside > 0 ? 'Personne à son niveau, à ce prix' : 'Personne à ce prix'} action={<Button variant="secondary" onClick={() => set({ budget: null, age: null })}>Lever les limites</Button>}>
+          {current.setAside > 0 ? `${num(current.setAside)} joueurs entrent dans ce budget et cet âge, mais aucun n’atteint la moitié des chiffres de ${current.target.name} là où il est fort.` : 'Aucun joueur de son poste ne passe ce budget et cet âge.'} Augmentez l’un des deux.
         </EmptyState>
       ) : (
         <>
           <Board list={list} chosen={chosen} weights={weights} busy={loading} target={current.target}
             onWeights={(w) => set({ poids: isDefault(w) ? null : `${w.style}-${w.price}-${w.age}` })}
             onPick={(c) => setPicked(c.match.player.id ?? null)} />
-          <Note leaving={current.target} list={[chosen, ...list.filter((c) => c !== chosen)]} budget={budget} />
+          <Note leaving={current.target} strengths={current.strengths} list={[chosen, ...list.filter((c) => c !== chosen)]} budget={budget} />
         </>
       )}
     </div>

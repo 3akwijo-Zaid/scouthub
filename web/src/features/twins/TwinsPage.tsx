@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
+import { num } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import { Button, EmptyState, ErrorState, LoadingRows, PageHeader, Section, Segmented, cx, showToast } from '@/ui'
 import { errorMessage, twinsForPlayer, twinsForProfile } from './api'
@@ -83,7 +84,7 @@ export function TwinsPage() {
     const match = result.twins[selected]
     setDownloading(true)
     try {
-      const blob = await twinCardBlob(result.target, match)
+      const blob = await twinCardBlob(result.target, match, result.peers)
       downloadBlob(blob, `statistical-twin-${slug(result.target.name)}-${slug(match.player.name)}.png`)
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'L’image n’a pas pu être créée.')
@@ -97,7 +98,7 @@ export function TwinsPage() {
   return (
     <>
       <PageHeader title="Statistical Twin"
-        lead="Partez d’un joueur : nous cherchons celui qui fait la même chose sur le terrain, par 90 minutes. Aussi pour un joueur que vous avez observé et qui n’est pas dans la base." />
+        lead="Partez d’un joueur : nous cherchons celui qui fait le même métier, avec les mêmes forces. Aussi pour un joueur que vous avez observé et qui n’est pas dans la base." />
 
       <div className="rounded-panel bg-mist p-5 sm:p-6">
         <Segmented label="Point de départ" value={mode} onChange={switchMode} options={[
@@ -125,17 +126,17 @@ export function TwinsPage() {
 
         {result && match && (
           <div className={cx('grid gap-10 transition-opacity', loading && 'opacity-60')}>
-            <MirrorCard target={result.target} match={match} onDownload={download} downloading={downloading} />
+            <MirrorCard result={result} match={match} onDownload={download} downloading={downloading} />
             <Section id="similaires" title={`Les ${result.twins.length} profils les plus proches`}
-              note={`Sur ${result.candidates.toLocaleString('fr-FR')} joueurs comparés avec ${result.comparedOn.length} statistiques.`}>
+              note={`Sur ${num(result.candidates)} joueurs de son poste ou d’un poste voisin, avec au moins dix matchs complets.`}>
               <TwinList twins={result.twins} selected={selected} onSelect={select} />
             </Section>
           </div>
         )}
 
         {result && !match && !error && (
-          <EmptyState title="Personne ne passe ces filtres" action={<Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>Effacer les filtres</Button>}>
-            Augmentez le budget ou l’âge, ou cherchez à tous les postes.
+          <EmptyState title={result.setAside > 0 ? `Personne ne fait ce que fait ${result.target.name}` : 'Personne ne passe ces filtres'} action={<Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>Effacer les filtres</Button>}>
+            {result.setAside > 0 && `${num(result.setAside)} joueurs passent ces filtres, mais aucun n’atteint la moitié de ses chiffres là où il est fort. `}Augmentez le budget ou l’âge, ou cherchez à tous les postes.
           </EmptyState>
         )}
       </div>

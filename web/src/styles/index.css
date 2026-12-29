@@ -178,3 +178,16 @@
 
 /* Dust behind the map, on two planes that slide with the mouse */
 .sh-dust { background-image: radial-gradient(1.2px 1.2px at 20% 30%, rgb(255 255 255 / 0.5), transparent), radial-gradient(1px 1px at 70% 12%, rgb(255 255 255 / 0.35), transparent), radial-gradient(1.4px 1.4px at 42% 78%, rgb(255 255 255 / 0.4), transparent), radial-gradient(1px 1px at 88% 60%, rgb(255 255 255 / 0.3), transparent), radial-gradient(1px 1px at 8% 88%, rgb(255 255 255 / 0.35), transparent); background-size: 230px 230px; }
+
+/* One-ink print of a photo. The photo and a screen of soft dots are multiplied, then pushed to pure black and
+   white: dark areas get big dots, light ones small dots. The paper and the ink are coloured afterwards. */
+.sh-print { isolation: isolate; container-type: size; background: rgb(var(--sh-bg)); --paper: 78 109 178; }
+.sh-print[data-tone='green'] { --paper: var(--sh-accent); }
+.sh-print > span { position: absolute; inset: 0; }
+.sh-print > .relative { position: relative; inset: auto; }
+.sh-print-ink { background: #fff; filter: contrast(14); overflow: hidden; }
+.sh-print-ink img { position: absolute; bottom: 0; left: 50%; height: 92%; max-width: none; aspect-ratio: 1; transform: translateX(-50%); filter: grayscale(1) contrast(1.25) brightness(1.42); user-select: none; }
+.sh-print-dots { position: absolute; inset: -60%; rotate: 28deg; mix-blend-mode: multiply; background: radial-gradient(circle at center, #5a5a5a, #fff) 0 0 / max(4.5px, 1.15cqh) max(4.5px, 1.15cqh); }
+.sh-print-paper { background: rgb(var(--paper)); mix-blend-mode: multiply; }
+.sh-print-dark { background: rgb(var(--sh-bg)); mix-blend-mode: lighten; }
+.sh-grain { background: radial-gradient(circle at center, transparent 45%, rgb(var(--sh-bg) / 0.32) 62%) 0 0 / 4px 4px; }

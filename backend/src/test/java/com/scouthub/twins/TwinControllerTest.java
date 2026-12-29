@@ -44,9 +44,9 @@ class TwinControllerTest {
                 "ES1", 22, 10_000_000L, 2100);
         return new TwinResponse(target,
                 List.of(new MetricValue("goalsP90", "Buts", 0.2, 61.5)),
-                List.of("goalsP90", "xgP90", "tacklesP90"), 1800, 640,
-                List.of(new TwinMatch(twin, 93.4, 0.2,
-                        List.of(new MetricGap("goalsP90", "Buts", 0.2, 0.21, 61.5, 63.0)))));
+                List.of("goalsP90", "xgP90", "tacklesP90"), List.of("goalsP90"), "milieux centraux", 1800, 640, 500,
+                List.of(new TwinMatch(twin, 93.4, 5, 0.2,
+                        List.of(new MetricGap("goalsP90", "Buts", 0.2, 0.21, 61.5, 63.0, 1.6)))));
     }
 
     @Test
@@ -64,6 +64,11 @@ class TwinControllerTest {
                 .andExpect(jsonPath("$.twins[0].player.id").value(7))
                 .andExpect(jsonPath("$.twins[0].score").value(93.4))
                 .andExpect(jsonPath("$.twins[0].valueRatio").value(0.2))
+                .andExpect(jsonPath("$.strengths[0]").value("goalsP90"))
+                .andExpect(jsonPath("$.peers").value("milieux centraux"))
+                .andExpect(jsonPath("$.setAside").value(500))
+                .andExpect(jsonPath("$.twins[0].roleCost").value(5))
+                .andExpect(jsonPath("$.twins[0].breakdown[0].lost").value(1.6))
                 .andExpect(jsonPath("$.twins[0].breakdown[0].twinPercentile").value(63.0));
     }
 

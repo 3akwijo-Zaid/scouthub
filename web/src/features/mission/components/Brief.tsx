@@ -1,16 +1,19 @@
 import type { TwinPlayer } from '@/features/twins/types'
-import { money, num, playerLine, positionsLabel } from '@/lib/format'
-import { Button, CountUp, Crest, FaceReveal, PhotoCredits } from '@/ui'
+import { money, num, playerLine } from '@/lib/format'
+import { Button, CountUp, Crest, FaceReveal } from '@/ui'
+import { why } from '@/features/twins/reasons'
 import { Slider } from './Slider'
 import type { Candidate } from '../rank'
 
 /** The mission at a glance: who leaves, who comes first right now, and the two limits. */
-export function Brief({ target, chosen, budget, maxAge, candidates, onBudget, onAge, onRestart }: {
+export function Brief({ target, chosen, budget, maxAge, candidates, setAside, strengths, onBudget, onAge, onRestart }: {
   target: TwinPlayer
   chosen?: Candidate
   budget: number
   maxAge: number
   candidates: number
+  setAside: number
+  strengths: string[]
   onBudget: (v: number) => void
   onAge: (v: number) => void
   onRestart: () => void
@@ -22,7 +25,7 @@ export function Brief({ target, chosen, budget, maxAge, candidates, onBudget, on
   return (
     <section aria-label={`Mission : remplacer ${target.name}`} className="grid overflow-hidden rounded-[1.75rem] bg-mist lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       {/* the key restarts the reveal when the first choice changes */}
-      <FaceReveal key={twin?.id ?? 'none'} front={target} back={twin} radius={0.26} className="min-h-[24rem] sm:min-h-[30rem]">
+      <FaceReveal key={twin?.id ?? 'none'} front={target} back={twin} radius={0.26} photo className="min-h-[24rem] sm:min-h-[30rem]">
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/10 to-transparent" />
         <div className="pointer-events-none absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-7">
           <p className="text-lg font-semibold">Il part. Valeur : {money(target.marketValue)}</p>
@@ -41,6 +44,7 @@ export function Brief({ target, chosen, budget, maxAge, candidates, onBudget, on
               <div><dt className="sh-label">Profil commun</dt><dd className="font-display text-4xl font-black [font-stretch:75%]"><CountUp value={chosen.match.score} format={(n) => `${num(n, 1)} %`} /></dd></div>
               <div><dt className="sh-label">Valeur</dt><dd className="font-display text-4xl font-black [font-stretch:75%]">{money(twin.marketValue)}</dd></div>
             </dl>
+            <p className="mt-5 max-w-[42ch] leading-snug"><strong>Pourquoi lui :</strong> {why(target, chosen.match, strengths)}</p>
             {saved !== null && saved > 0 && (
               <p className="mt-5 inline-block -rotate-1 bg-accent px-3 py-1 text-lg font-bold text-bg"><CountUp value={saved} format={money} /> de moins</p>
             )}
@@ -51,10 +55,9 @@ export function Brief({ target, chosen, budget, maxAge, candidates, onBudget, on
             show={budget ? `${money(budget)} maximum` : 'Sans limite'} onChange={(v) => onBudget(v > top ? 0 : v * 1e6)} />
           <Slider label="Âge" min={19} max={36} value={maxAge || 36} show={maxAge ? `${maxAge} ans et moins` : 'Tous les âges'} onChange={(v) => onAge(v >= 36 ? 0 : v)} />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-note text-muted">{num(candidates)} {positionsLabel(target.position ?? '').toLowerCase()} comparés, hors de son club.</p>
+            <p className="text-note text-muted">{num(candidates)} joueurs comparés{setAside > 0 && `, ${num(setAside)} écartés car loin de ses forces`}.</p>
             <Button variant="ghost" size="sm" className="-mr-3" onClick={onRestart}>Changer de joueur</Button>
           </div>
-          <PhotoCredits ids={[target.id, twin?.id].filter((x): x is number => x != null)} />
         </div>
       </div>
     </section>

@@ -8,17 +8,41 @@ export interface Face {
   name: string
 }
 
-/** A photo that fills its box, 960 px wide. The initials stay when there is no photo. */
-export function Portrait({ id, name, className, alt = '' }: Face & { className?: string; alt?: string }) {
+/**
+ * Player photos are 192 px heads cut out on a transparent background, all framed alike. In colour they
+ * stay sharp in a card; `grain` lays a fine print screen over them for larger boxes.
+ */
+export function Portrait({ id, name, className, alt = '', grain = false }: Face & { className?: string; alt?: string; grain?: boolean }) {
   const [failed, setFailed] = useState<number | null>(null)
+  const shown = id != null && failed !== id
   return (
-    <span className={cx('absolute inset-0 grid place-items-center overflow-hidden bg-raised', className)}>
-      <span aria-hidden="true" className="font-display text-[clamp(5rem,18vw,16rem)] font-black text-line/25 [font-stretch:62%]">{initials(name)}</span>
-      {id != null && failed !== id && (
-        // large=true too: an API older than `full` then answers its biggest size
-        <img key={id} src={`/api/media/players/${id}?large=true&full=true`} alt={alt} draggable={false} decoding="async" referrerPolicy="no-referrer"
-          onError={() => setFailed(id)} className="absolute inset-0 h-full w-full select-none object-cover object-[50%_12%]" />
-      )}
+    <span className={cx('absolute inset-0 grid place-items-center overflow-hidden bg-[radial-gradient(90%_70%_at_50%_35%,#34487a,#18233f)]', className)}>
+      {!shown && <Initials name={name} />}
+      {shown && <img key={id} src={`/api/media/players/${id}?large=true`} alt={alt} draggable={false} decoding="async" referrerPolicy="no-referrer"
+        onError={() => setFailed(id)} className={cx('absolute left-1/2 aspect-square max-w-none -translate-x-1/2 select-none', grain ? 'bottom-0 h-[92%]' : 'top-[1%] w-[88%]')} />}
+      {shown && grain && <span className="sh-grain absolute inset-0" />}
+    </span>
+  )
+}
+
+function Initials({ name }: { name: string }) {
+  return <span aria-hidden="true" className="font-display text-[clamp(5rem,18vw,16rem)] font-black text-line/25 [font-stretch:62%]">{initials(name)}</span>
+}
+
+/** The same photo printed in one ink, like a match poster: sharp at any size, whatever the photo. */
+export function Poster({ id, name, tone, alt = '', className }: Face & { tone: 'blue' | 'green'; alt?: string; className?: string }) {
+  const [failed, setFailed] = useState<number | null>(null)
+  if (id == null || failed === id) {
+    return <span className={cx('sh-print absolute inset-0 grid place-items-center overflow-hidden', className)} data-tone={tone}><span className="sh-print-paper" /><span className="relative opacity-60 mix-blend-multiply"><Initials name={name} /></span></span>
+  }
+  return (
+    <span className={cx('sh-print absolute inset-0 overflow-hidden', className)} data-tone={tone}>
+      <span className="sh-print-ink">
+        <img key={id} src={`/api/media/players/${id}?large=true`} alt={alt} draggable={false} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(id)} />
+        <span className="sh-print-dots" />
+      </span>
+      <span className="sh-print-paper" />
+      <span className="sh-print-dark" />
     </span>
   )
 }
@@ -31,13 +55,15 @@ const IDLE_MS = 1800
  * One player, and his Statistical Twin underneath: the pointer opens a drop that follows it with a tail.
  * The drop is a clip path made of circles, so it works on pictures from another site.
  */
-export function FaceReveal({ front, back, className, radius = 0.2, children }: {
+export function FaceReveal({ front, back, className, radius = 0.2, photo = false, children }: {
   front: Face
   /** Nobody to show under the cursor: the first face stays alone. */
   back?: Face
   className?: string
   /** Size of the drop, as a share of the smaller side. */
   radius?: number
+  /** The first face in colour instead of a poster. */
+  photo?: boolean
   children?: React.ReactNode
 }) {
   const id = useId().replace(/:/g, '')
@@ -103,7 +129,7 @@ export function FaceReveal({ front, back, className, radius = 0.2, children }: {
   return (
     <div ref={box} className={cx('relative isolate overflow-hidden', className)}>
       <Scene className="absolute inset-0">
-      <span className="sh-depth absolute -inset-8" style={depth(-26)}><Portrait {...front} alt={`Photo de ${front.name}`} /></span>
+      <span className="sh-depth absolute -inset-8" style={depth(-26)}>{photo ? <Portrait {...front} alt={`Photo de ${front.name}`} grain /> : <Poster {...front} tone="blue" alt={`Photo de ${front.name}`} />}</span>
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <clipPath id={`${id}i`} ref={inner}>{circles}</clipPath>
         <clipPath id={`${id}o`} ref={outer}>{circles}</clipPath>
@@ -111,20 +137,11 @@ export function FaceReveal({ front, back, className, radius = 0.2, children }: {
       {back && <>
       <span className="absolute inset-0 bg-accent" aria-hidden="true" style={{ clipPath: calm ? 'polygon(57% 0, 100% 0, 100% 100%, 39% 100%)' : `url(#${id}o)` }} />
       <span className="absolute inset-0" style={{ clipPath: calm ? still : `url(#${id}i)` }}>
-        <span className="sh-depth absolute -inset-8" style={depth(-26)}><Portrait {...back} alt={`Photo de ${back.name}`} /></span>
+        <span className="sh-depth absolute -inset-8" style={depth(-26)}><Poster {...back} tone="green" alt={`Photo de ${back.name}`} /></span>
       </span>
       </>}
       </Scene>
       {children}
     </div>
-  )
-}
-
-/** Commons pages of the photos on screen: author and licence are there. */
-export function PhotoCredits({ ids, className }: { ids: number[]; className?: string }) {
-  return (
-    <p className={cx('text-xs text-fg/75', className)}>
-      Photos : Wikimedia Commons{ids.map((id, i) => <span key={id}>{i === 0 ? ' (' : ', '}<a href={`/api/media/players/${id}/credit`} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">{i + 1}</a></span>)})
-    </p>
   )
 }

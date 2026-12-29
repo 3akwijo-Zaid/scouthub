@@ -27,12 +27,16 @@ export interface MetricGap {
   twinValue: number
   targetPercentile: number
   twinPercentile: number
+  /** points of the score this gap costs */
+  lost: number
 }
 
 export interface TwinMatch {
   player: TwinPlayer
-  /** 0–100: 100 = same percentile on every compared metric */
+  /** 0–100: 100 minus the points lost on each metric and `roleCost` */
   score: number
+  /** points lost because he plays in a neighbouring role */
+  roleCost: number
   /** twin market value / target market value */
   valueRatio?: number
   breakdown: MetricGap[]
@@ -42,8 +46,15 @@ export interface TwinResponse {
   target: TwinPlayer
   targetProfile: MetricValue[]
   comparedOn: MetricKey[]
+  /** where the target stands out in his role, most telling first */
+  strengths: MetricKey[]
+  /** the role the percentiles refer to, e.g. "avants-centres" */
+  peers: string
   poolSize: number
+  /** everyone who passes the filters, `setAside` included */
   candidates: number
+  /** left out: less than half of one of the target's strengths */
+  setAside: number
   twins: TwinMatch[]
 }
 

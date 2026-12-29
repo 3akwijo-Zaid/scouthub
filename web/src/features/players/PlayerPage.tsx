@@ -10,7 +10,7 @@ import { day, inline, leagueLabel, money, num, plural, roleLabel } from '@/lib/f
 import { remember } from '@/lib/recent'
 import {
   Button, ButtonLink, Crest, cx, Delta, depth, EmptyState, FaceReveal, Facts, Icon,
-  LoadingRows, PageHeader, PhotoCredits, Pitch, PlayerPhoto, Portrait, Scene, Section, Shirt, spot,
+  LoadingRows, PageHeader, Pitch, PlayerPhoto, Portrait, Scene, Section, Shirt, spot,
   StatRow, Tag,
 } from '@/ui'
 import { getPlayer, type Player } from './api'
@@ -149,13 +149,11 @@ export function PlayerPage() {
 function Cover({ player, twin, children }: { player: Player; twin: TwinMatch | null; children: ReactNode }) {
   const shade = <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/10 to-transparent" />
   const box = 'min-h-[25rem] sm:min-h-[34rem]'
-  const ids = [player.id, twin?.player.id].filter((x): x is number => x != null)
   return (
     <div className="relative">
-      {twin ? <FaceReveal front={player} back={twin.player} className={cx(box, 'h-full')}>{shade}</FaceReveal>
-        : <Scene className={cx(box, 'relative h-full overflow-hidden')}><span className="sh-depth absolute -inset-8" style={depth(-26)}><Portrait id={player.id} name={player.name} alt={`Photo de ${player.name}`} /></span>{shade}</Scene>}
+      {twin ? <FaceReveal photo front={player} back={twin.player} className={cx(box, 'h-full')}>{shade}</FaceReveal>
+        : <Scene className={cx(box, 'relative h-full overflow-hidden')}><span className="sh-depth absolute -inset-8" style={depth(-26)}><Portrait id={player.id} name={player.name} alt={`Photo de ${player.name}`} grain /></span>{shade}</Scene>}
       {children}
-      <PhotoCredits ids={ids} className="absolute right-4 top-4 rounded-full bg-bg/70 px-3 py-1" />
     </div>
   )
 }

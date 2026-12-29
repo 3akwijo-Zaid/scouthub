@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MISSIONS } from '@/features/auth/missions'
 import { money, num } from '@/lib/format'
-import { ButtonLink, CountUp, Curtain, depth, FaceReveal, Marquee, PhotoCredits, PlayerPhoto, Reveal, Scene, TacticalLines, WipeLines, cx } from '@/ui'
+import { ButtonLink, CountUp, Curtain, depth, FaceReveal, Marquee, PlayerPhoto, Reveal, Scene, TacticalLines, WipeLines, cx } from '@/ui'
 import { PAIRS } from './pairs'
 import { SearchStory } from './SearchStory'
 
@@ -62,7 +62,6 @@ function Hero() {
                 </button>
               ))}
             </div>
-            <PhotoCredits ids={[star.id, twin.id]} className="mt-3" />
           </div>
         </div>
       </div>

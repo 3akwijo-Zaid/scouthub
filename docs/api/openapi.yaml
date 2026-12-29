@@ -203,13 +203,15 @@ components:
         label:            { type: string, example: Tacles }
         targetValue:      { type: number }
         twinValue:        { type: number }
-        targetPercentile: { type: number, description: "0-100 over every outfield player with complete stats" }
+        targetPercentile: { type: number, description: "0-100 among the players of the target's role" }
         twinPercentile:   { type: number }
+        lost:             { type: number, description: "Points of the score this gap costs", example: 1.6 }
     TwinMatch:
       type: object
       properties:
         player:     { $ref: '#/components/schemas/TwinPlayer' }
-        score:      { type: number, description: "100 - mean |percentile gap| over the compared metrics", example: 93.4 }
+        score:      { type: number, description: "100 - points lost on each metric - roleCost. One standard deviation of the role costs 25 points, averaged with the weights of the role", example: 93.4 }
+        roleCost:   { type: integer, description: "Points lost because he plays in a neighbouring role", example: 0 }
         valueRatio: { type: number, description: "Twin market value / target market value, when both are known", example: 0.2 }
         breakdown:  { type: array, items: { $ref: '#/components/schemas/TwinMetricGap' } }
     TwinResponse:
@@ -226,15 +228,18 @@ components:
               value:      { type: number }
               percentile: { type: number }
         comparedOn: { type: array, items: { type: string }, example: [goalsP90, xgP90, tacklesP90] }
+        strengths:  { type: array, items: { type: string }, example: [goalsP90, dribblesP90], description: "Metrics where the target stands out in his role, at most 3. A twin reaches at least half of each" }
+        peers:      { type: string, example: avants-centres, description: Role the percentiles refer to }
         poolSize:   { type: integer, description: Outfield players with complete per-90 stats }
-        candidates: { type: integer, description: Players left after the filters }
+        candidates: { type: integer, description: "Players of a suitable position, with 900 minutes or more, who pass the filters" }
+        setAside:   { type: integer, description: "Candidates left out because they are far from the target's strengths" }
         twins:      { type: array, items: { $ref: '#/components/schemas/TwinMatch' } }
     ScoutedProfile:
       type: object
       description: Per-90 values of a scouted player who is not in the base. At least 3 values; missing ones are not compared.
       properties:
         name:             { type: string, maxLength: 150 }
-        position:         { type: string, maxLength: 30, example: Attack }
+        position:         { type: string, maxLength: 30, example: Left Winger, description: A precise position gives a better answer than a line (Attack) }
         club:             { type: string, maxLength: 150 }
         goalsP90:         { type: number, minimum: 0, maximum: 30 }
         assistsP90:       { type: number, minimum: 0, maximum: 30 }
@@ -941,7 +946,7 @@ paths:
       tags: [Twins]
       parameters:
         - { in: path, name: id, required: true, schema: { type: integer, format: int64 }, description: Transfermarkt player_id }
-        - { in: query, name: position, schema: { type: string }, description: "Position filter; default = target's position, 'any' = every position" }
+        - { in: query, name: position, schema: { type: string }, description: "Line (Attack, Midfield, Defender); default = the target's own role or a neighbouring one, 'any' = every position" }
         - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 45 } }
         - { in: query, name: maxValue, schema: { type: integer, format: int64, minimum: 0 }, description: Budget cap (market value in EUR) }
         - { in: query, name: league, schema: { type: string } }
@@ -977,7 +982,7 @@ paths:
       summary: Statistical twins of a scouted player typed in by hand
       tags: [Twins]
       parameters:
-        - { in: query, name: position, schema: { type: string }, description: "Position filter; default = target's position, 'any' = every position" }
+        - { in: query, name: position, schema: { type: string }, description: "Line (Attack, Midfield, Defender); default = the target's own role or a neighbouring one, 'any' = every position" }
         - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 45 } }
         - { in: query, name: maxValue, schema: { type: integer, format: int64, minimum: 0 }, description: Budget cap (market value in EUR) }
         - { in: query, name: league, schema: { type: string } }

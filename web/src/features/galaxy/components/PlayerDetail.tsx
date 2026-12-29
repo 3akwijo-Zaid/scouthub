@@ -17,7 +17,7 @@ export function PlayerDetail({ player, zone, twins, onPick, onClose }: {
   return (
     <section aria-labelledby="galaxy-player" className="flex max-h-full flex-col overflow-hidden rounded-[1.5rem] bg-surface shadow-2xl shadow-black/50">
       <div className="relative isolate h-32 shrink-0 md:h-56">
-        <Portrait id={player.id} name={player.name} className="-z-10" />
+        <Portrait id={player.id} name={player.name} className="-z-10" grain />
         <span className="absolute inset-0 -z-10 bg-gradient-to-t from-surface via-surface/20 to-transparent" aria-hidden="true" />
         <button type="button" onClick={onClose} aria-label="Fermer" className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-bg/80 transition-transform duration-300 hover:rotate-90"><Icon name="close" /></button>
         <h2 id="galaxy-player" className="absolute inset-x-4 bottom-0 text-3xl font-black leading-[0.95] tracking-[-0.04em]">{player.name}</h2>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PAIRS } from '@/features/home/pairs'
 import { money, num } from '@/lib/format'
-import { Curtain, cx, FaceReveal, Logo, PhotoCredits, WipeLines } from '@/ui'
+import { Curtain, cx, FaceReveal, Logo, WipeLines } from '@/ui'
 
 // One screen, two halves: a player who becomes his Statistical Twin under the pointer, and the form.
 // Height tiers (tailwind.config.js): `short:` ≤ 860px, `tiny:` ≤ 700px, so the page fits a laptop window without scrolling.
@@ -87,7 +87,6 @@ function BrandPane({ mode, step }: { mode: Mode; step: number }) {
             <strong>{star.name}</strong>, {money(star.value)}<br />
             <span className="text-accent"><strong>{twin.name}</strong>, {money(twin.value)}, {num(score, 1)} % de profil commun</span>
           </p>
-          <PhotoCredits ids={[star.id, twin.id]} className="pointer-events-auto" />
         </div>
       </div>
     </FaceReveal>

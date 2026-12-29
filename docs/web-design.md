@@ -4,9 +4,10 @@ One look and one vocabulary for every page. A page is built from `@/ui`; it does
 
 ## Look
 
-- **Night navy, one green.** The green is for actions, selection, links, focus and the player being studied; text on it is navy. Blue: the players he is compared with. Red only means down, always with a sign or a word.
+- **Night navy, one green.** The green is for actions, selection, links, focus and the player being studied; text on it is navy. Blue: the players he is compared with. In a face-to-face the answer is green: the player who leaves is blue, his Statistical Twin green. Red only means down, always with a sign or a word.
 - **One typeface, Archivo**, used at its two extremes: wide and black for what the page is about, narrow and black for the answer. Regular width for everything else.
 - **Faces first.** A player is shown by his photo, large. Without a photo, his initials take its place.
+- **Posters.** Photos are 192 px heads. In a card they stay in colour (`Portrait`); larger, they are printed in one ink with a dot screen (`Poster`), which keeps them sharp at any size: blue for who leaves, green for who replaces him.
 - **The pitch** (`Pitch`, `Shirt`) is used when position matters: the shortlist, the role filter, the player page. Not as decoration.
 - Space separates sections, not boxes. `sh-panel` is for one object to look at as a whole (two players face to face).
 
@@ -61,7 +62,8 @@ One word per idea in the interface. The API and the code keep their own names.
 | Cohorte | dataset, fichier, jeu de données | An imported player file. "Fichier" only for the CSV itself |
 | Shortlist | épinglés, watchlist, suivis | The players a user keeps an eye on |
 | Alerte | notification | A value or output change in the shortlist |
-| Statistical Twin | jumeau, joueur similaire, sosie | A player with the same profile per 90 minutes. Never translated |
+| Statistical Twin | jumeau, joueur similaire, sosie | A player of the same role with the same strengths and the same profile per 90 minutes. Never translated |
+| Force | point fort, atout | A statistic where a player stands out in his role |
 | Mission | recherche, projet | Finding the replacement of one player |
 | Note de décision | rapport | The summary at the end of a mission |
 | Player Galaxy | carte UMAP, projection | The map of playing styles; its groups are "zones" with a name, never "clusters" |

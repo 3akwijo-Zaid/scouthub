@@ -8,8 +8,8 @@ export function FiltersBar({ value, onChange }: { value: TwinFilters; onChange: 
   const set = (patch: Partial<TwinFilters>) => onChange({ ...value, ...patch })
   return (
     <div className="grid grid-cols-2 items-end gap-4 md:flex md:flex-wrap">
-      <Select label="Poste" className="md:w-40" value={value.position ?? ''} onChange={(v) => set({ position: v || undefined })}>
-        <option value="">Le même</option>
+      <Select label="Poste" className="md:w-48" value={value.position ?? ''} onChange={(v) => set({ position: v || undefined })}>
+        <option value="">Le sien ou voisin</option>
         <option value="any">Tous</option>
         <option value="Attack">Attaquants</option>
         <option value="Midfield">Milieux</option>
