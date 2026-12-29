@@ -27,7 +27,8 @@ class GalaxyRepositoryIT {
         repository = new GalaxyRepository(jdbc);
         club(jdbc, 10, "Club A", "FR1", "France");
         player(jdbc, 1, "Attaquant", "Attack", 10, null, 24, 20_000_000L, 2100, 0.5, null);
-        player(jdbc, 2, "Sans club", "Midfield", 999, "Botola", 30, 1_000_000L, 900, 0.2, null);
+        player(jdbc, 2, "Sans club", "Midfield", 10, "Botola", 30, 1_000_000L, 900, 0.2, null);
+        jdbc.update("update players set club_id = null where id = 2");
     }
 
     @Test
