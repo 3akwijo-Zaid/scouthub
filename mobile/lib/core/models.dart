@@ -1,0 +1,236 @@
+/// Mirrors of the API bodies the app reads (docs/api/openapi.yaml). Unknown values are null.
+typedef Json = Map<String, dynamic>;
+
+double? _d(Object? v) => (v as num?)?.toDouble();
+int? _i(Object? v) => (v as num?)?.toInt();
+
+class User {
+  const User({required this.email, required this.role, this.fullName});
+
+  factory User.fromJson(Json j) => User(email: j['email'] as String, role: j['role'] as String, fullName: j['fullName'] as String?);
+
+  final String email;
+  final String role;
+  final String? fullName;
+
+  String get name => (fullName ?? '').trim().isEmpty ? email.split('@').first : fullName!.trim();
+
+  Json toJson() => {'email': email, 'role': role, 'fullName': fullName};
+}
+
+class Player {
+  const Player({
+    required this.id, required this.name, this.position, this.subPosition, this.club, this.clubId, this.league,
+    this.nationality, this.age, this.marketValue, this.minutes, this.foot, this.heightCm,
+  });
+
+  factory Player.fromJson(Json j) => Player(
+    id: _i(j['id'])!, name: j['name'] as String, position: j['position'] as String?, subPosition: j['subPosition'] as String?,
+    club: j['club'] as String?, clubId: _i(j['clubId']), league: j['league'] as String?, nationality: j['nationality'] as String?,
+    age: _i(j['age']), marketValue: _i(j['marketValue']), minutes: _i(j['minutes']), foot: j['foot'] as String?, heightCm: _i(j['heightCm']),
+  );
+
+  final int id;
+  final String name;
+  final String? position, subPosition, club, league, nationality, foot;
+  final int? clubId, age, marketValue, minutes, heightCm;
+
+  String? get role => subPosition ?? position;
+}
+
+/// A bar of a profile: his value, and his rank among the players of his role.
+class Metric {
+  const Metric({required this.key, required this.label, this.value, this.percentile});
+
+  factory Metric.fromJson(Json j) =>
+      Metric(key: j['key'] as String, label: j['label'] as String, value: _d(j['value'] ?? j['total']), percentile: _d(j['percentile']));
+
+  final String key, label;
+  final double? value, percentile;
+}
+
+class Twin {
+  const Twin({required this.player, required this.score, required this.gaps});
+
+  factory Twin.fromJson(Json j) => Twin(
+    player: Player.fromJson(j['player'] as Json),
+    score: _d(j['score'])!,
+    gaps: [for (final g in j['breakdown'] as List) (label: (g as Json)['label'] as String, mine: _d(g['targetValue'])!, his: _d(g['twinValue'])!, lost: _d(g['lost'])!)],
+  );
+
+  final Player player;
+  final double score;
+
+  /// What each statistic costs, the smallest first tells why he is his twin.
+  final List<({String label, double mine, double his, double lost})> gaps;
+}
+
+class TwinResult {
+  const TwinResult({required this.profile, required this.strengths, required this.peers, this.twin});
+
+  factory TwinResult.fromJson(Json j) => TwinResult(
+    profile: [for (final m in j['targetProfile'] as List) Metric.fromJson(m as Json)],
+    strengths: [for (final s in j['strengths'] as List? ?? const []) s as String],
+    peers: j['peers'] as String? ?? '',
+    twin: (j['twins'] as List).isEmpty ? null : Twin.fromJson((j['twins'] as List).first as Json),
+  );
+
+  final List<Metric> profile;
+  final List<String> strengths;
+  final String peers;
+  final Twin? twin;
+}
+
+class Talent {
+  const Talent({
+    required this.player, required this.age, required this.minutes, required this.goals, required this.assists, required this.starts,
+    required this.score, required this.playingShare, required this.figures, required this.strengths, this.production, this.model,
+  });
+
+  factory Talent.fromJson(Json j) {
+    final like = j['playsLike'] as Json?;
+    return Talent(
+      player: Player.fromJson(j), age: _i(j['age'])!, minutes: _i(j['minutes'])!, goals: _i(j['goals'])!, assists: _i(j['assists'])!,
+      starts: _i(j['starts'])!, score: _d(j['score'])!, playingShare: _d(j['playingShare'])!, production: _d(j['production']),
+      figures: [for (final f in j['figures'] as List) Metric.fromJson(f as Json)],
+      strengths: [for (final s in j['strengths'] as List) s as String],
+      model: like == null ? null : (id: _i(like['id'])!, name: like['name'] as String),
+    );
+  }
+
+  final Player player;
+  final int age, minutes, goals, assists, starts;
+  final double score, playingShare;
+  final double? production;
+  final List<Metric> figures;
+  final List<String> strengths;
+
+  /// The established player whose season looks the most like his.
+  final ({int id, String name})? model;
+}
+
+class SeasonLine {
+  const SeasonLine({required this.season, required this.minutes, this.club, this.matches, this.starts, this.goals, this.assists, this.shots, this.tacklesWon, this.interceptions});
+
+  factory SeasonLine.fromJson(Json j) => SeasonLine(
+    season: j['season'] as String, minutes: _i(j['minutes'])!, club: j['club'] as String?, matches: _i(j['matches']), starts: _i(j['starts']),
+    goals: _i(j['goals']), assists: _i(j['assists']), shots: _i(j['shots']), tacklesWon: _i(j['tacklesWon']), interceptions: _i(j['interceptions']),
+  );
+
+  final String season;
+  final String? club;
+  final int minutes;
+  final int? matches, starts, goals, assists, shots, tacklesWon, interceptions;
+}
+
+class WatchItem {
+  const WatchItem({required this.playerId, required this.name, this.position, this.club, this.age, this.marketValue, this.valueChangePct});
+
+  factory WatchItem.fromJson(Json j) => WatchItem(
+    playerId: _i(j['playerId'])!, name: j['name'] as String, position: j['position'] as String?, club: j['club'] as String?,
+    age: _i(j['age']), marketValue: _i(j['marketValue']), valueChangePct: _d(j['valueChangePct']),
+  );
+
+  final int playerId;
+  final String name;
+  final String? position, club;
+  final int? age, marketValue;
+  final double? valueChangePct;
+}
+
+class AlertItem {
+  const AlertItem({required this.id, required this.playerId, required this.playerName, required this.kind, required this.createdAt, required this.read, this.changePct});
+
+  factory AlertItem.fromJson(Json j) => AlertItem(
+    id: _i(j['id'])!, playerId: _i(j['playerId'])!, playerName: j['playerName'] as String, kind: j['kind'] as String,
+    createdAt: DateTime.parse(j['createdAt'] as String), read: j['read'] as bool, changePct: _d(j['changePct']),
+  );
+
+  final int id, playerId;
+  final String playerName, kind;
+  final DateTime createdAt;
+  final bool read;
+  final double? changePct;
+
+  AlertItem asRead() => AlertItem(id: id, playerId: playerId, playerName: playerName, kind: kind, createdAt: createdAt, read: true, changePct: changePct);
+}
+
+enum Verdict {
+  sign('SIGN', 'À recruter'),
+  follow('FOLLOW', 'À revoir'),
+  pass('PASS', 'Non retenu');
+
+  const Verdict(this.code, this.label);
+
+  final String code, label;
+
+  static Verdict of(String code) => values.firstWhere((v) => v.code == code);
+}
+
+/// The five things a scout marks from 1 to 5, in the order of the radar.
+const marks = [
+  (key: 'technique', label: 'Technique'),
+  (key: 'vision', label: 'Vision'),
+  (key: 'physique', label: 'Physique'),
+  (key: 'mental', label: 'Mental'),
+  (key: 'speed', label: 'Vitesse'),
+];
+
+/// What a scout saw at the ground. The same shape waits in the phone and comes back from the API.
+class Observation {
+  const Observation({
+    required this.clientId, required this.playerName, required this.seenAt, required this.verdict, required this.ratings,
+    this.id, this.playerId, this.matchLabel, this.note, this.zones = const [], this.place, this.latitude, this.longitude,
+    this.photoPath, this.hasPhoto = false, this.author, this.error,
+  });
+
+  factory Observation.fromJson(Json j) => Observation(
+    clientId: j['clientId'] as String, id: _i(j['id']), playerId: _i(j['playerId']), playerName: j['playerName'] as String,
+    matchLabel: j['matchLabel'] as String?, seenAt: DateTime.parse(j['seenAt'] as String), verdict: Verdict.of(j['verdict'] as String),
+    ratings: {for (final m in marks) if (j[m.key] != null) m.key: _i(j[m.key])!}, note: j['note'] as String?,
+    zones: [
+      for (final z in (j['zones'] as String? ?? '').split(';'))
+        if (z.isNotEmpty) (x: int.parse(z.split(',')[0]), y: int.parse(z.split(',')[1])),
+    ],
+    place: j['place'] as String?, latitude: _d(j['latitude']), longitude: _d(j['longitude']), hasPhoto: j['hasPhoto'] as bool? ?? false,
+    author: j['author'] as String?, photoPath: j['photoPath'] as String?, error: j['error'] as String?,
+  );
+
+  /// Chosen by the phone, so that an observation sent twice is stored once.
+  final String clientId;
+
+  /// Null until the server has it.
+  final int? id;
+  final int? playerId;
+  final String playerName;
+  final String? matchLabel, note, place, author;
+  final DateTime seenAt;
+  final Verdict verdict;
+  final Map<String, int> ratings;
+
+  /// In % of the pitch, attacking to the right.
+  final List<({int x, int y})> zones;
+  final double? latitude, longitude;
+  final String? photoPath;
+  final bool hasPhoto;
+
+  /// Why the server refused it. It stays in the phone, never lost.
+  final String? error;
+
+  double? get average => ratings.isEmpty ? null : ratings.values.reduce((a, b) => a + b) / ratings.length;
+
+  Observation refused(String? why) => Observation(
+    clientId: clientId, playerId: playerId, playerName: playerName, matchLabel: matchLabel, seenAt: seenAt, verdict: verdict, ratings: ratings,
+    note: note, zones: zones, place: place, latitude: latitude, longitude: longitude, photoPath: photoPath, error: why,
+  );
+
+  /// Body of POST /observations.
+  Json toRequest({String? photo}) => {
+    'clientId': clientId, 'playerId': ?playerId, 'playerName': playerName, 'matchLabel': ?matchLabel,
+    'seenAt': seenAt.toUtc().toIso8601String(), 'verdict': verdict.code, ...ratings, 'note': ?note,
+    if (zones.isNotEmpty) 'zones': zones.map((z) => '${z.x},${z.y}').join(';'),
+    'place': ?place, 'latitude': ?latitude, 'longitude': ?longitude, 'photo': ?photo,
+  };
+
+  Json toStorage() => {...toRequest(), 'photoPath': ?photoPath, 'error': ?error};
+}

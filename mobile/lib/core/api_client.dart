@@ -1,0 +1,126 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Error shown as is: the API writes its messages for the user (RFC 7807, `detail`).
+class ApiError implements Exception {
+  const ApiError(this.message, {this.status});
+
+  final String message;
+
+  /// Null when the server was not reached.
+  final int? status;
+
+  bool get offline => status == null;
+
+  @override
+  String toString() => message;
+}
+
+/// One HTTP client for the app: address of the server, token on every request, readable errors.
+class ApiClient {
+  ApiClient(this._preferences, {Dio? dio}) : _dio = dio ?? Dio() {
+    _dio.options
+      ..baseUrl = _preferences.getString(_key) ?? _default
+      ..connectTimeout = const Duration(seconds: 6)
+      ..receiveTimeout = const Duration(seconds: 20)
+      ..sendTimeout = const Duration(seconds: 40);
+  }
+
+  /// 10.0.2.2 is the computer seen from the Android emulator. On a real phone the user types the
+  /// address of the computer, or the app is built with --dart-define=API_URL=…
+  static const _default = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8080/api');
+  static const _key = 'server';
+
+  final Dio _dio;
+  final SharedPreferences _preferences;
+
+  String? token;
+
+  /// Called when the server refuses the token of a logged-in user.
+  void Function()? onExpired;
+
+  String get server => _dio.options.baseUrl;
+
+  Future<void> setServer(String typed) async {
+    _dio.options.baseUrl = normalise(typed);
+    await _preferences.setString(_key, server);
+  }
+
+  /// "192.168.1.20" → "http://192.168.1.20:8080/api"
+  static String normalise(String typed) {
+    var text = typed.trim();
+    if (!text.contains('://')) text = 'http://$text';
+    final uri = Uri.parse(text);
+    if (uri.host.isEmpty) throw const FormatException('Adresse vide');
+    final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+    return Uri(
+      scheme: uri.scheme,
+      host: uri.host,
+      port: uri.hasPort ? uri.port : (uri.scheme == 'https' ? null : 8080),
+      path: path.isEmpty ? '/api' : path,
+    ).toString();
+  }
+
+  Future<T> get<T>(String path, {Map<String, Object?>? query}) => _send('GET', path, query: query);
+  Future<T> post<T>(String path, [Object? body]) => _send('POST', path, body: body);
+  Future<T> put<T>(String path, [Object? body]) => _send('PUT', path, body: body);
+  Future<T> delete<T>(String path) => _send('DELETE', path);
+
+  Future<T> _send<T>(String method, String path, {Object? body, Map<String, Object?>? query}) async {
+    final sent = token;
+    try {
+      final response = await _dio.request<Object?>(
+        path,
+        data: body,
+        queryParameters: {
+          for (final e in (query ?? const <String, Object?>{}).entries)
+            if (e.value != null) e.key: e.value,
+        },
+        options: Options(method: method, headers: {if (sent != null) 'Authorization': 'Bearer $sent'}),
+      );
+      return response.data as T;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 && sent != null && sent == token && !path.startsWith('/auth/google')) onExpired?.call();
+      throw _readable(e);
+    }
+  }
+
+  /// A picture, or null when there is none. Public addresses that redirect elsewhere: the token stays home.
+  Future<Uint8List?> picture(String path) async {
+    try {
+      final response = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
+      final bytes = response.data;
+      return bytes == null || bytes.isEmpty ? null : Uint8List.fromList(bytes);
+    } on DioException {
+      return null; // the poster shows the initials instead
+    }
+  }
+
+  /// A photo that belongs to an observation: only for logged-in users.
+  Future<Uint8List?> privatePicture(String path) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        options: Options(responseType: ResponseType.bytes, headers: {'Authorization': 'Bearer $token'}),
+      );
+      return Uint8List.fromList(response.data ?? const []);
+    } on DioException {
+      return null;
+    }
+  }
+
+  static ApiError _readable(DioException e) {
+    final response = e.response;
+    if (response == null) return const ApiError('Serveur injoignable. Vérifiez le réseau et l’adresse du serveur.');
+    final data = response.data;
+    if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map && errors.isNotEmpty) return ApiError('${errors.values.first}', status: response.statusCode);
+      if (data['detail'] is String) return ApiError(data['detail'] as String, status: response.statusCode);
+    }
+    return ApiError('Le serveur a répondu une erreur (${response.statusCode}). Réessayez dans un instant.', status: response.statusCode);
+  }
+}

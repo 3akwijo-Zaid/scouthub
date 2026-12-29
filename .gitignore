@@ -19,7 +19,7 @@ mobile/.dart_tool/
 mobile/.flutter-plugins
 mobile/.flutter-plugins-dependencies
 mobile/build/
-mobile/pubspec.lock
+mobile/test/screens/
 *.iml
 
 # ── Python / ML ───────────────────────────────────────────

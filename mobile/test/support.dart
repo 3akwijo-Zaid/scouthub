@@ -1,0 +1,122 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scouthub_mobile/app.dart';
+import 'package:scouthub_mobile/core/api_client.dart';
+import 'package:scouthub_mobile/core/outbox.dart';
+import 'package:scouthub_mobile/core/session.dart';
+import 'package:scouthub_mobile/features/watchlist/watchlist.dart';
+import 'package:scouthub_mobile/shared/halftone.dart';
+import 'package:scouthub_mobile/shared/services.dart';
+import 'package:scouthub_mobile/shared/tilt.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Answers of the real API on the 2026-27 season, recorded once.
+final Map<String, dynamic> recorded = jsonDecode(File('test/fixtures/api.json').readAsStringSync()) as Map<String, dynamic>;
+
+int id(String name) => recorded[name] as int;
+
+/// A server in memory: recorded answers, and a list of what the app sent.
+class FakeServer implements HttpClientAdapter {
+  final requests = <(String method, String path, Object? body)>[];
+
+  /// Answers that replace the recorded ones: (status, body). A null status means no network.
+  final answers = <String, (int?, Object?)>{};
+  bool offline = false;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final path = options.uri.path.replaceFirst('/api', ''), key = '${options.method} $path';
+    if (offline) throw const SocketException('offline');
+    requests.add((options.method, path, options.data));
+    if (path.startsWith('/media/')) return ResponseBody.fromBytes(File('test/fixtures/face.png').readAsBytesSync(), 200);
+    final (status, body) = answers[key] ?? (200, (recorded['responses'] as Map)[key] ?? (options.method == 'GET' ? null : <String, Object?>{}));
+    if (status == null) throw const SocketException('offline');
+    if (body == null) return ResponseBody.fromString('{"detail":"Introuvable."}', 404, headers: _json);
+    return ResponseBody.fromString(jsonEncode(body), status, headers: _json);
+  }
+
+  static const _json = {
+    Headers.contentTypeHeader: ['application/json'],
+  };
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class MemoryVault implements Vault {
+  MemoryVault([this.value]);
+
+  String? value;
+
+  @override
+  Future<String?> read() async => value;
+
+  @override
+  Future<void> write(String? value) async => this.value = value;
+}
+
+const savedSession = '{"token":"t","expiresAt":"2099-01-01T00:00:00Z","user":{"email":"aymen@esi.ac.ma","fullName":"Aymen Benrbib","role":"SCOUT"}}';
+
+/// Everything main.dart builds, on the fake server.
+class Bench {
+  Bench._(this.server, this.api, this.vault, this.session, this.outbox, this.watchlist, this.folder);
+
+  static Future<Bench> create({bool loggedIn = true, Map<String, Object> preferences = const {}}) async {
+    SharedPreferences.setMockInitialValues(preferences);
+    final stored = await SharedPreferences.getInstance(), server = FakeServer();
+    final api = ApiClient(stored, dio: Dio()..httpClientAdapter = server), vault = MemoryVault(loggedIn ? savedSession : null);
+    final session = Session(api, vault), folder = Directory.systemTemp.createTempSync('scouthub');
+    await session.restore();
+    return Bench._(server, api, vault, session, Outbox(api, stored, () async => folder), Watchlist(api), folder);
+  }
+
+  final FakeServer server;
+  final ApiClient api;
+  final MemoryVault vault;
+  final Session session;
+  final Outbox outbox;
+  final Watchlist watchlist;
+  final Directory folder;
+  final tilt = Tilt();
+  late final pictures = Pictures(api);
+
+  Widget app({String start = '/'}) => ScoutHubApp(
+    start: start,
+    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, pictures: pictures, tilt: tilt, child: child),
+  );
+}
+
+/// The real typeface and icons: without them tests draw boxes and measure text wrong.
+Future<void> loadFonts() async {
+  Future<ByteData> read(String path) async => ByteData.sublistView(await File(path).readAsBytes());
+  await (FontLoader('Archivo')..addFont(read('assets/fonts/Archivo.ttf'))).load();
+  await (FontLoader('ArchivoExt')..addFont(read('assets/fonts/ArchivoExt.ttf'))).load();
+  final icons = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+  if (File(icons).existsSync()) await (FontLoader('MaterialIcons')..addFont(read(icons))).load();
+}
+
+extension Phone on WidgetTester {
+  /// A common phone, 390 points wide.
+  void usePhone({Size points = const Size(390, 844)}) {
+    view
+      ..devicePixelRatio = 2
+      ..physicalSize = points * 2
+      ..padding = const FakeViewPadding(top: 88, bottom: 48);
+    addTearDown(view.reset);
+  }
+
+  /// Lets the fake network and the image decoder work, then plays the animations. Posters never rest, so no pumpAndSettle.
+  Future<void> settle([int rounds = 4]) async {
+    for (var i = 0; i < rounds; i++) {
+      await runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+      await pump(const Duration(milliseconds: 350));
+      await pump(const Duration(milliseconds: 350));
+    }
+  }
+}

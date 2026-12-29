@@ -1,0 +1,1037 @@
+{
+ "mbappe": 342229,
+ "talent": 10224612536,
+ "responses": {
+  "GET /auth/google": {
+   "clientId": "1234-test.apps.googleusercontent.com"
+  },
+  "POST /auth/login": {
+   "token": "t",
+   "expiresAt": "2099-01-01T00:00:00Z",
+   "user": {
+    "email": "aymen@esi.ac.ma",
+    "fullName": "Aymen Benrbib",
+    "role": "SCOUT"
+   }
+  },
+  "GET /talents": {
+   "season": "2026-27",
+   "maxAge": 18,
+   "talents": [
+    {
+     "id": 10224612536,
+     "name": "Wael Mohya",
+     "age": 18,
+     "nationality": "Germany",
+     "position": "Midfield",
+     "club": "Borussia Mönchengladbach",
+     "clubId": 18,
+     "league": "L1",
+     "matches": 14,
+     "starts": 11,
+     "minutes": 984,
+     "goals": 4,
+     "assists": 2,
+     "score": 70.9,
+     "production": 62.9,
+     "playingShare": 84.1,
+     "figures": [
+      {
+       "key": "goals",
+       "label": "Buts",
+       "total": 4,
+       "percentile": 92.7
+      },
+      {
+       "key": "assists",
+       "label": "Passes décisives",
+       "total": 2,
+       "percentile": 77.6
+      },
+      {
+       "key": "shots",
+       "label": "Tirs",
+       "total": 26,
+       "percentile": 84.1
+      },
+      {
+       "key": "tacklesWon",
+       "label": "Tacles gagnés",
+       "total": 10,
+       "percentile": 39.3
+      },
+      {
+       "key": "interceptions",
+       "label": "Interceptions",
+       "total": 6,
+       "percentile": 22.5
+      }
+     ],
+     "strengths": [
+      "goals",
+      "assists"
+     ],
+     "playsLike": {
+      "id": 85288,
+      "name": "Isco",
+      "club": "Real Betis Balompié",
+      "clubId": 150,
+      "similarity": 95.4
+     }
+    },
+    {
+     "id": 9080755003,
+     "name": "Djibril Ouziad",
+     "age": 17,
+     "nationality": "France",
+     "position": "Defender",
+     "club": "Le Havre AC",
+     "clubId": 738,
+     "league": "FR1",
+     "matches": 13,
+     "starts": 11,
+     "minutes": 962,
+     "goals": 0,
+     "assists": 0,
+     "score": 67.2,
+     "production": 51.8,
+     "playingShare": 82.2,
+     "figures": [
+      {
+       "key": "goals",
+       "label": "Buts",
+       "total": 0,
+       "percentile": 27.0
+      },
+      {
+       "key": "assists",
+       "label": "Passes décisives",
+       "total": 0,
+       "percentile": 26.8
+      },
+      {
+       "key": "shots",
+       "label": "Tirs",
+       "total": 12,
+       "percentile": 85.6
+      },
+      {
+       "key": "tacklesWon",
+       "label": "Tacles gagnés",
+       "total": 13,
+       "percentile": 61.7
+      },
+      {
+       "key": "interceptions",
+       "label": "Interceptions",
+       "total": 13,
+       "percentile": 54.8
+      }
+     ],
+     "strengths": [
+      "shots"
+     ],
+     "playsLike": {
+      "id": 112515,
+      "name": "Marcos Alonso",
+      "club": "Celta de Vigo",
+      "clubId": 940,
+      "similarity": 96.3
+     }
+    },
+    {
+     "id": 11243280304,
+     "name": "Xavier Mandza Tsiendi",
+     "age": 17,
+     "nationality": "France",
+     "position": "Defender",
+     "club": "OGC Nice",
+     "clubId": 417,
+     "league": "FR1",
+     "matches": 11,
+     "starts": 9,
+     "minutes": 827,
+     "goals": 0,
+     "assists": 0,
+     "score": 65.3,
+     "production": 59.7,
+     "playingShare": 65.6,
+     "figures": [
+      {
+       "key": "goals",
+       "label": "Buts",
+       "total": 0,
+       "percentile": 35.9
+      },
+      {
+       "key": "assists",
+       "label": "Passes décisives",
+       "total": 0,
+       "percentile": 37.1
+      },
+      {
+       "key": "shots",
+       "label": "Tirs",
+       "total": 5,
+       "percentile": 45.8
+      },
+      {
+       "key": "tacklesWon",
+       "label": "Tacles gagnés",
+       "total": 12,
+       "percentile": 65.6
+      },
+      {
+       "key": "interceptions",
+       "label": "Interceptions",
+       "total": 13,
+       "percentile": 72.2
+      }
+     ],
+     "strengths": [
+      "interceptions"
+     ],
+     "playsLike": {
+      "id": 11911573749,
+      "name": "Nathaniel Adjei",
+      "club": "FC Lorient",
+      "clubId": 1158,
+      "similarity": 91.8
+     }
+    },
+    {
+     "id": 12979001915,
+     "name": "Lennart Karl",
+     "age": 18,
+     "nationality": "Germany",
+     "position": "Midfield",
+     "club": "Bayern Munich",
+     "clubId": 27,
+     "league": "L1",
+     "matches": 13,
+     "starts": 9,
+     "minutes": 683,
+     "goals": 2,
+     "assists": 2,
+     "score": 65.2,
+     "production": 63.3,
+     "playingShare": 67.4,
+     "figures": [
+      {
+       "key": "goals",
+       "label": "Buts",
+       "total": 2,
+       "percentile": 81.3
+      },
+      {
+       "key": "assists",
+       "label": "Passes décisives",
+       "total": 2,
+       "percentile": 84.5
+      },
+      {
+       "key": "shots",
+       "label": "Tirs",
+       "total": 23,
+       "percentile": 91.7
+      },
+      {
+       "key": "tacklesWon",
+       "label": "Tacles gagnés",
+       "total": 4,
+       "percentile": 15.9
+      },
+      {
+       "key": "interceptions",
+       "label": "Interceptions",
+       "total": 6,
+       "percentile": 44.8
+      }
+     ],
+     "strengths": [
+      "assists",
+      "goals"
+     ],
+     "playsLike": {
+      "id": 569598,
+      "name": "Youssouf Fofana",
+      "club": "Sevilla FC",
+      "clubId": 368,
+      "similarity": 94.7
+     }
+    },
+    {
+     "id": 9814035689,
+     "name": "Marc Santos",
+     "age": 16,
+     "nationality": "Spain",
+     "position": "Defender",
+     "club": "Levante UD",
+     "clubId": 3368,
+     "league": "ES1",
+     "matches": 8,
+     "starts": 4,
+     "minutes": 446,
+     "goals": 0,
+     "assists": 0,
+     "score": 65.1,
+     "production": 79.7,
+     "playingShare": 29.2,
+     "figures": [
+      {
+       "key": "goals",
+       "label": "Buts",
+       "total": 0,
+       "percentile": 62.0
+      },
+      {
+       "key": "assists",
+       "label": "Passes décisives",
+       "total": 0,
+       "percentile": 63.4
+      },
+      {
+       "key": "shots",
+       "label": "Tirs",
+       "total": 4,
+       "percentile": 66.3
+      },
+      {
+       "key": "tacklesWon",
+       "label": "Tacles gagnés",
+       "total": 9,
+       "percentile": 84.8
+      },
+      {
+       "key": "interceptions",
+       "label": "Interceptions",
+       "total": 10,
+       "percentile": 88.5
+      }
+     ],
+     "strengths": [
+      "interceptions",
+      "tacklesWon"
+     ],
+     "playsLike": {
+      "id": 348026,
+      "name": "Nordi Mukiele",
+      "club": "Sunderland AFC",
+      "clubId": 289,
+      "similarity": 95.0
+     }
+    }
+   ]
+  },
+  "GET /players": {
+   "content": [
+    {
+     "id": 937958,
+     "name": "Lamine Yamal",
+     "birthDate": "2007-07-13",
+     "age": 19,
+     "position": "Attack",
+     "subPosition": "Right Winger",
+     "foot": "left",
+     "heightCm": 183,
+     "nationality": "Spain",
+     "countryOfBirth": "Spain",
+     "clubId": 131,
+     "club": "FC Barcelona",
+     "league": "ES1",
+     "contractExpiration": "2031-06-30",
+     "marketValue": 200000000,
+     "minutes": 2856,
+     "goalsP90": 0.2839116719242902,
+     "assistsP90": 0.4100946372239747,
+     "xgP90": 0.3091482649842271,
+     "progPassesP90": 5.047318611987381,
+     "progCarriesP90": 5.709779179810726,
+     "tacklesP90": 1.3249211356466877,
+     "interceptionsP90": 0.5047318611987381,
+     "dribblesP90": 5.078864353312303,
+     "statsSeason": "2024-25",
+     "fairValue": 257600890.08,
+     "signal": "UNDERVALUED"
+    },
+    {
+     "id": 342229,
+     "name": "Kylian Mbappé",
+     "birthDate": "1998-12-20",
+     "age": 28,
+     "position": "Attack",
+     "subPosition": "Centre-Forward",
+     "foot": "right",
+     "heightCm": 180,
+     "nationality": "France",
+     "countryOfBirth": "France",
+     "clubId": 418,
+     "club": "Real Madrid",
+     "league": "ES1",
+     "contractExpiration": "2029-06-30",
+     "marketValue": 180000000,
+     "minutes": 2907,
+     "goalsP90": 0.9597523219814242,
+     "assistsP90": 0.0928792569659442,
+     "xgP90": 0.8018575851393189,
+     "progPassesP90": 4.3343653250774,
+     "progCarriesP90": 4.643962848297214,
+     "tacklesP90": 0.2476780185758514,
+     "interceptionsP90": 0.0309597523219814,
+     "dribblesP90": 2.5696594427244586,
+     "statsSeason": "2024-25",
+     "fairValue": 208167830.16,
+     "signal": "FAIR"
+    },
+    {
+     "id": 418560,
+     "name": "Erling Haaland",
+     "birthDate": "2000-07-21",
+     "age": 26,
+     "position": "Attack",
+     "subPosition": "Centre-Forward",
+     "foot": "left",
+     "heightCm": 195,
+     "nationality": "Norway",
+     "countryOfBirth": "England",
+     "clubId": 281,
+     "club": "Manchester City",
+     "league": "GB1",
+     "contractExpiration": "2034-06-30",
+     "marketValue": 180000000,
+     "minutes": 2736,
+     "goalsP90": 0.7236842105263158,
+     "assistsP90": 0.0986842105263157,
+     "xgP90": 0.7236842105263158,
+     "progPassesP90": 0.6578947368421053,
+     "progCarriesP90": 0.7894736842105263,
+     "tacklesP90": 0.3618421052631579,
+     "interceptionsP90": 0.1644736842105263,
+     "dribblesP90": 0.4276315789473684,
+     "statsSeason": "2024-25",
+     "fairValue": 188421870.15,
+     "signal": "FAIR"
+    },
+    {
+     "id": 581678,
+     "name": "Jude Bellingham",
+     "birthDate": "2003-06-29",
+     "age": 23,
+     "position": "Midfield",
+     "subPosition": "Attacking Midfield",
+     "foot": "right",
+     "heightCm": 186,
+     "nationality": "England",
+     "countryOfBirth": "England",
+     "clubId": 418,
+     "club": "Real Madrid",
+     "league": "ES1",
+     "contractExpiration": "2029-06-30",
+     "marketValue": 180000000,
+     "minutes": 2488,
+     "goalsP90": 0.3260869565217391,
+     "assistsP90": 0.2898550724637681,
+     "xgP90": 0.4130434782608695,
+     "progPassesP90": 7.210144927536231,
+     "progCarriesP90": 2.681159420289855,
+     "tacklesP90": 2.210144927536232,
+     "interceptionsP90": 1.0144927536231882,
+     "dribblesP90": 1.4855072463768115,
+     "statsSeason": "2024-25",
+     "fairValue": 143717626.62,
+     "signal": "OVERVALUED"
+    },
+    {
+     "id": 371998,
+     "name": "Vinicius Junior",
+     "birthDate": "2000-07-12",
+     "age": 26,
+     "position": "Attack",
+     "subPosition": "Left Winger",
+     "foot": "right",
+     "heightCm": 176,
+     "nationality": "Brazil",
+     "countryOfBirth": "Brazil",
+     "clubId": 418,
+     "club": "Real Madrid",
+     "league": "ES1",
+     "contractExpiration": "2027-06-30",
+     "marketValue": 170000000,
+     "minutes": 2253,
+     "goalsP90": 0.44,
+     "assistsP90": 0.32,
+     "xgP90": 0.416,
+     "progPassesP90": 3.4,
+     "progCarriesP90": 6.76,
+     "tacklesP90": 0.84,
+     "interceptionsP90": 0.12,
+     "dribblesP90": 3.28,
+     "statsSeason": "2024-25",
+     "fairValue": 90954145.86,
+     "signal": "OVERVALUED"
+    },
+    {
+     "id": 433177,
+     "name": "Bukayo Saka",
+     "birthDate": "2001-09-05",
+     "age": 25,
+     "position": "Attack",
+     "subPosition": "Right Winger",
+     "foot": "left",
+     "heightCm": 178,
+     "nationality": "England",
+     "countryOfBirth": "England",
+     "clubId": 11,
+     "club": "Arsenal FC",
+     "league": "GB1",
+     "contractExpiration": "2030-06-30",
+     "marketValue": 150000000,
+     "minutes": 1729,
+     "goalsP90": 0.3125,
+     "assistsP90": 0.5208333333333334,
+     "xgP90": 0.3541666666666667,
+     "progPassesP90": 3.6458333333333335,
+     "progCarriesP90": 5.0,
+     "tacklesP90": 1.5104166666666667,
+     "interceptionsP90": 0.15625,
+     "dribblesP90": 2.135416666666667,
+     "statsSeason": "2024-25",
+     "fairValue": 90860436.61,
+     "signal": "OVERVALUED"
+    },
+    {
+     "id": 580195,
+     "name": "Jamal Musiala",
+     "birthDate": "2003-02-26",
+     "age": 23,
+     "position": "Midfield",
+     "subPosition": "Attacking Midfield",
+     "foot": "right",
+     "heightCm": 184,
+     "nationality": "Germany",
+     "countryOfBirth": "Germany",
+     "clubId": 27,
+     "club": "Bayern Munich",
+     "league": "L1",
+     "contractExpiration": "2030-06-30",
+     "marketValue": 140000000,
+     "minutes": 1798,
+     "goalsP90": 0.6,
+     "assistsP90": 0.1,
+     "xgP90": 0.465,
+     "progPassesP90": 5.35,
+     "progCarriesP90": 3.55,
+     "tacklesP90": 1.8,
+     "interceptionsP90": 0.4,
+     "dribblesP90": 3.6,
+     "statsSeason": "2024-25",
+     "fairValue": 139051020.21,
+     "signal": "FAIR"
+    },
+    {
+     "id": 598577,
+     "name": "Florian Wirtz",
+     "birthDate": "2003-05-03",
+     "age": 23,
+     "position": "Midfield",
+     "subPosition": "Attacking Midfield",
+     "foot": "right",
+     "heightCm": 177,
+     "nationality": "Germany",
+     "countryOfBirth": "Germany",
+     "clubId": 31,
+     "club": "Liverpool FC",
+     "league": "GB1",
+     "contractExpiration": null,
+     "marketValue": 140000000,
+     "minutes": 2351,
+     "goalsP90": 0.3831417624521072,
+     "assistsP90": 0.4597701149425287,
+     "xgP90": 0.3601532567049808,
+     "progPassesP90": 6.743295019157088,
+     "progCarriesP90": 5.019157088122605,
+     "tacklesP90": 1.2260536398467432,
+     "interceptionsP90": 0.3831417624521072,
+     "dribblesP90": 3.14176245210728,
+     "statsSeason": "2024-25",
+     "fairValue": 103005060.26,
+     "signal": "OVERVALUED"
+    },
+    {
+     "id": 683840,
+     "name": "Pedri",
+     "birthDate": "2002-11-25",
+     "age": 24,
+     "position": "Midfield",
+     "subPosition": "Central Midfield",
+     "foot": "right",
+     "heightCm": 174,
+     "nationality": "Spain",
+     "countryOfBirth": "Spain",
+     "clubId": 131,
+     "club": "FC Barcelona",
+     "league": "ES1",
+     "contractExpiration": "2030-06-30",
+     "marketValue": 140000000,
+     "minutes": 2879,
+     "goalsP90": 0.125,
+     "assistsP90": 0.15625,
+     "xgP90": 0.06875,
+     "progPassesP90": 11.25,
+     "progCarriesP90": 2.875,
+     "tacklesP90": 1.90625,
+     "interceptionsP90": 0.8125,
+     "dribblesP90": 1.25,
+     "statsSeason": "2024-25",
+     "fairValue": 103519059.67,
+     "signal": "OVERVALUED"
+    }
+   ],
+   "totalItems": 3014,
+   "page": 0,
+   "pageSize": 9
+  },
+  "GET /players/342229": {
+   "id": 342229,
+   "name": "Kylian Mbappé",
+   "birthDate": "1998-12-20",
+   "age": 28,
+   "position": "Attack",
+   "subPosition": "Centre-Forward",
+   "foot": "right",
+   "heightCm": 180,
+   "nationality": "France",
+   "countryOfBirth": "France",
+   "clubId": 418,
+   "club": "Real Madrid",
+   "league": "ES1",
+   "contractExpiration": "2029-06-30",
+   "marketValue": 180000000,
+   "minutes": 2907,
+   "goalsP90": 0.9597523219814242,
+   "assistsP90": 0.0928792569659442,
+   "xgP90": 0.8018575851393189,
+   "progPassesP90": 4.3343653250774,
+   "progCarriesP90": 4.643962848297214,
+   "tacklesP90": 0.2476780185758514,
+   "interceptionsP90": 0.0309597523219814,
+   "dribblesP90": 2.5696594427244586,
+   "statsSeason": "2024-25",
+   "fairValue": 208167830.16,
+   "signal": "FAIR"
+  },
+  "GET /players/342229/seasons": {
+   "statsSeason": "2024-25",
+   "currentSeason": "2026-27",
+   "seasons": [
+    {
+     "season": "2026-27",
+     "club": "Real Madrid",
+     "clubId": 418,
+     "league": "ES1",
+     "matches": 18,
+     "starts": 17,
+     "minutes": 1518,
+     "goals": 17,
+     "assists": 4,
+     "shots": 89,
+     "tacklesWon": 3,
+     "interceptions": 3,
+     "source": "fbref"
+    }
+   ]
+  },
+  "GET /twins/players/342229": {
+   "target": {
+    "id": 342229,
+    "name": "Kylian Mbappé",
+    "position": "Attack",
+    "subPosition": "Centre-Forward",
+    "clubId": 418,
+    "club": "Real Madrid",
+    "league": "ES1",
+    "age": 28,
+    "marketValue": 180000000,
+    "minutes": 2907,
+    "goalsP90": 0.9597523219814242,
+    "assistsP90": 0.0928792569659442,
+    "contractExpiration": "2029-06-30"
+   },
+   "targetProfile": [
+    {
+     "key": "goalsP90",
+     "label": "Buts",
+     "value": 0.9597523219814242,
+     "percentile": 97.13375796178345
+    },
+    {
+     "key": "assistsP90",
+     "label": "Passes décisives",
+     "value": 0.0928792569659442,
+     "percentile": 37.89808917197452
+    },
+    {
+     "key": "xgP90",
+     "label": "xG",
+     "value": 0.8018575851393189,
+     "percentile": 96.4968152866242
+    },
+    {
+     "key": "progPassesP90",
+     "label": "Passes progressives",
+     "value": 4.3343653250774,
+     "percentile": 93.94904458598727
+    },
+    {
+     "key": "progCarriesP90",
+     "label": "Conduites progressives",
+     "value": 4.643962848297214,
+     "percentile": 99.04458598726114
+    },
+    {
+     "key": "tacklesP90",
+     "label": "Tacles",
+     "value": 0.2476780185758514,
+     "percentile": 8.598726114649681
+    },
+    {
+     "key": "interceptionsP90",
+     "label": "Interceptions",
+     "value": 0.0309597523219814,
+     "percentile": 4.140127388535032
+    },
+    {
+     "key": "dribblesP90",
+     "label": "Dribbles réussis",
+     "value": 2.5696594427244586,
+     "percentile": 99.68152866242038
+    }
+   ],
+   "comparedOn": [
+    "goalsP90",
+    "assistsP90",
+    "xgP90",
+    "progPassesP90",
+    "progCarriesP90",
+    "tacklesP90",
+    "interceptionsP90",
+    "dribblesP90"
+   ],
+   "strengths": [
+    "goalsP90",
+    "dribblesP90",
+    "xgP90"
+   ],
+   "peers": "avants-centres",
+   "poolSize": 1566,
+   "candidates": 354,
+   "setAside": 336,
+   "twins": [
+    {
+     "player": {
+      "id": 288230,
+      "name": "Ousmane Dembélé",
+      "position": "Attack",
+      "subPosition": "Centre-Forward",
+      "clubId": 583,
+      "club": "Paris Saint-Germain",
+      "league": "FR1",
+      "age": 29,
+      "marketValue": 90000000,
+      "minutes": 1730,
+      "goalsP90": 1.09375,
+      "assistsP90": 0.3125,
+      "contractExpiration": "2028-06-30"
+     },
+     "score": 73.5,
+     "roleCost": 0,
+     "valueRatio": 0.5,
+     "breakdown": [
+      {
+       "key": "goalsP90",
+       "label": "Buts",
+       "targetValue": 0.9597523219814242,
+       "twinValue": 1.09375,
+       "targetPercentile": 97.13375796178345,
+       "twinPercentile": 98.40764331210191,
+       "lost": 4.7
+      },
+      {
+       "key": "assistsP90",
+       "label": "Passes décisives",
+       "targetValue": 0.0928792569659442,
+       "twinValue": 0.3125,
+       "targetPercentile": 37.89808917197452,
+       "twinPercentile": 93.94904458598727,
+       "lost": 2.9
+      },
+      {
+       "key": "xgP90",
+       "label": "xG",
+       "targetValue": 0.8018575851393189,
+       "twinValue": 0.8645833333333335,
+       "targetPercentile": 96.4968152866242,
+       "twinPercentile": 97.77070063694268,
+       "lost": 1.8
+      },
+      {
+       "key": "progPassesP90",
+       "label": "Passes progressives",
+       "targetValue": 4.3343653250774,
+       "twinValue": 7.135416666666667,
+       "targetPercentile": 93.94904458598727,
+       "twinPercentile": 99.68152866242038,
+       "lost": 4.5
+      },
+      {
+       "key": "progCarriesP90",
+       "label": "Conduites progressives",
+       "targetValue": 4.643962848297214,
+       "twinValue": 6.614583333333334,
+       "targetPercentile": 99.04458598726114,
+       "twinPercentile": 99.68152866242038,
+       "lost": 8.4
+      },
+      {
+       "key": "tacklesP90",
+       "label": "Tacles",
+       "targetValue": 0.2476780185758514,
+       "twinValue": 0.5729166666666667,
+       "targetPercentile": 8.598726114649681,
+       "twinPercentile": 38.853503184713375,
+       "lost": 0.2
+      },
+      {
+       "key": "interceptionsP90",
+       "label": "Interceptions",
+       "targetValue": 0.0309597523219814,
+       "twinValue": 0.46875,
+       "targetPercentile": 4.140127388535032,
+       "twinPercentile": 91.40127388535032,
+       "lost": 0.8
+      },
+      {
+       "key": "dribblesP90",
+       "label": "Dribbles réussis",
+       "targetValue": 2.5696594427244586,
+       "twinValue": 2.1875,
+       "targetPercentile": 99.68152866242038,
+       "twinPercentile": 98.40764331210191,
+       "lost": 3.2
+      }
+     ]
+    }
+   ]
+  },
+  "GET /players/10224612536": {
+   "id": 10224612536,
+   "name": "Wael Mohya",
+   "birthDate": null,
+   "age": 18,
+   "position": "Midfield",
+   "subPosition": null,
+   "foot": null,
+   "heightCm": null,
+   "nationality": "Germany",
+   "countryOfBirth": null,
+   "clubId": 18,
+   "club": "Borussia Mönchengladbach",
+   "league": "L1",
+   "contractExpiration": null,
+   "marketValue": null,
+   "minutes": 984,
+   "goalsP90": 0.36585365853658536,
+   "assistsP90": 0.18292682926829268,
+   "xgP90": null,
+   "progPassesP90": null,
+   "progCarriesP90": null,
+   "tacklesP90": null,
+   "interceptionsP90": null,
+   "dribblesP90": null,
+   "statsSeason": "2026-27",
+   "fairValue": null,
+   "signal": null
+  },
+  "GET /players/10224612536/seasons": {
+   "statsSeason": "2026-27",
+   "currentSeason": "2026-27",
+   "seasons": [
+    {
+     "season": "2026-27",
+     "club": "Borussia Mönchengladbach",
+     "clubId": 18,
+     "league": "L1",
+     "matches": 14,
+     "starts": 11,
+     "minutes": 984,
+     "goals": 4,
+     "assists": 2,
+     "shots": 26,
+     "tacklesWon": 10,
+     "interceptions": 6,
+     "source": "fbref"
+    }
+   ]
+  },
+  "GET /watchlist": [
+   {
+    "playerId": 193033,
+    "name": "Tim Kleindienst",
+    "position": "Attack",
+    "club": "Borussia Mönchengladbach",
+    "age": 31,
+    "marketValue": 17000000,
+    "followedValue": 18888888,
+    "valueChangePct": -10.0,
+    "form": 0.76,
+    "followedForm": 0.76,
+    "valueThresholdPct": 10,
+    "followedAt": "2026-12-20T10:00:00Z"
+   },
+   {
+    "playerId": 132098,
+    "name": "Harry Kane",
+    "position": "Attack",
+    "club": "Bayern Munich",
+    "age": 33,
+    "marketValue": 75000000,
+    "followedValue": 66964285,
+    "valueChangePct": 12.0,
+    "form": 1.32,
+    "followedForm": 1.2,
+    "valueThresholdPct": 10,
+    "followedAt": "2026-12-20T10:00:00Z"
+   },
+   {
+    "playerId": 91845,
+    "name": "Heung-min Son",
+    "position": "Attack",
+    "club": "Tottenham Hotspur",
+    "age": 34,
+    "marketValue": 20000000,
+    "followedValue": 20000000,
+    "valueChangePct": 0,
+    "form": 0.68,
+    "followedForm": 0.68,
+    "valueThresholdPct": 10,
+    "followedAt": "2026-12-20T10:00:00Z"
+   },
+   {
+    "playerId": 182913,
+    "name": "Adrien Rabiot",
+    "position": "Midfield",
+    "club": "AC Milan",
+    "age": 31,
+    "marketValue": 25000000,
+    "followedValue": 20161290,
+    "valueChangePct": 24.0,
+    "form": 0.47,
+    "followedForm": 0.35,
+    "valueThresholdPct": 10,
+    "followedAt": "2026-12-20T10:00:00Z"
+   },
+   {
+    "playerId": 161056,
+    "name": "Joshua Kimmich",
+    "position": "Midfield",
+    "club": "Bayern Munich",
+    "age": 31,
+    "marketValue": 45000000,
+    "followedValue": 45000000,
+    "valueChangePct": 0,
+    "form": 0.32,
+    "followedForm": 0.32,
+    "valueThresholdPct": 10,
+    "followedAt": "2026-12-20T10:00:00Z"
+   }
+  ],
+  "GET /alerts": {
+   "content": [
+    {
+     "id": 10,
+     "playerId": 182913,
+     "playerName": "Adrien Rabiot",
+     "club": "AC Milan",
+     "kind": "VALUE_UP",
+     "message": "",
+     "oldValue": 20161290.32,
+     "newValue": 25000000,
+     "changePct": 24.0,
+     "createdAt": "2026-12-29T00:41:00Z",
+     "read": false
+    },
+    {
+     "id": 9,
+     "playerId": 223967,
+     "playerName": "Konrad Laimer",
+     "club": "Bayern Munich",
+     "kind": "VALUE_DOWN",
+     "message": "",
+     "oldValue": 29069767.44,
+     "newValue": 25000000,
+     "changePct": -14.0,
+     "createdAt": "2026-12-28T17:05:00Z",
+     "read": false
+    },
+    {
+     "id": 8,
+     "playerId": 132098,
+     "playerName": "Harry Kane",
+     "club": "Bayern Munich",
+     "kind": "FORM_UP",
+     "message": "",
+     "oldValue": 0.96,
+     "newValue": 1.32,
+     "changePct": 38.0,
+     "createdAt": "2026-12-27T09:30:00Z",
+     "read": true
+    },
+    {
+     "id": 7,
+     "playerId": 139208,
+     "playerName": "Virgil van Dijk",
+     "club": "Liverpool FC",
+     "kind": "VALUE_UP",
+     "message": "",
+     "oldValue": 19491525.42,
+     "newValue": 23000000,
+     "changePct": 18.0,
+     "createdAt": "2026-12-24T11:00:00Z",
+     "read": true
+    }
+   ],
+   "totalItems": 4,
+   "page": 0,
+   "pageSize": 20,
+   "unread": 2
+  },
+  "GET /observations": {
+   "content": [
+    {
+     "id": 1,
+     "clientId": "c1",
+     "playerId": 10224612536,
+     "playerName": "Wael Mohya",
+     "matchLabel": "Gladbach - Bayern Munich",
+     "seenAt": "2026-12-20T15:30:00Z",
+     "technique": 4,
+     "vision": 5,
+     "physique": 3,
+     "mental": 4,
+     "speed": 4,
+     "average": 4.0,
+     "verdict": "SIGN",
+     "note": "Demande le ballon entre les lignes et se retourne vite. À revoir contre un bloc bas.",
+     "zones": "62,40;70,30;74,48;66,55",
+     "place": "Borussia-Park",
+     "hasPhoto": false,
+     "author": "Aymen Benrbib",
+     "mine": true
+    }
+   ],
+   "totalItems": 1,
+   "page": 0,
+   "pageSize": 20
+  }
+ }
+}
