@@ -32,6 +32,7 @@ export const router = createBrowserRouter([
           { path: 'datasets', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetsPage }) },
           { path: 'datasets/:id', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetDetailPage }) },
           { path: 'twins', lazy: async () => ({ Component: (await import('@/features/twins')).TwinsPage }) },
+          { path: 'talents', lazy: async () => ({ Component: (await import('@/features/talents')).TalentsPage }) },
           { path: 'players', lazy: async () => ({ Component: (await import('@/features/players')).PlayersPage }) },
           { path: 'players/:id', lazy: async () => ({ Component: (await import('@/features/players')).PlayerPage }) },
           { path: 'shortlist', lazy: async () => ({ Component: (await import('@/features/shortlist')).ShortlistPage }) },

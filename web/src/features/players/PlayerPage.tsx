@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { listReports, type ReportSummary } from '@/features/copilot/api'
+import { PlayerObservations } from '@/features/observations/PlayerObservations'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { useShortlist } from '@/features/shortlist/store'
+import { getSeasons, type PlayerSeasons } from '@/features/talents/api'
 import { twinsForPlayer } from '@/features/twins/api'
 import type { TwinMatch } from '@/features/twins/types'
 import { toApiError } from '@/lib/api'
@@ -15,6 +17,7 @@ import {
 } from '@/ui'
 import { getPlayer, type Player } from './api'
 import { PeerStrip } from './components/PeerStrip'
+import { ThisSeason } from './components/ThisSeason'
 import { spotFor } from './roles'
 import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueGap } from './stats'
 import { usePlayers } from './store'
@@ -46,6 +49,14 @@ export function PlayerPage() {
     let live = true
     setTwin(null)
     twinsForPlayer(id, { excludeOwnClub: true }, 1).then((r) => live && setTwin(r.twins[0] ?? null)).catch(() => {})
+    return () => { live = false }
+  }, [id])
+
+  const [seasons, setSeasons] = useState<PlayerSeasons | null>(null)
+  useEffect(() => {
+    let live = true
+    setSeasons(null)
+    getSeasons(id).then((s) => live && setSeasons(s)).catch(() => {}) // the page still describes the player without them
     return () => { live = false }
   }, [id])
 
@@ -133,14 +144,17 @@ export function PlayerPage() {
         </div>
       </header>
 
+      <ThisSeason data={seasons} goalkeeper={isGoalkeeper(player)} />
+
       <div className="mt-12 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <Performance player={player} players={players} ready={status === 'ready'} />
+        <Performance player={player} players={players} ready={status === 'ready'} season={seasons?.statsSeason.replace('-', '–') ?? SEASON_LABEL} />
         <div className="grid content-start gap-10 md:grid-cols-2 xl:grid-cols-1">
           <Value player={player} />
           <Following player={player} />
           <Reports player={player} />
         </div>
       </div>
+      <PlayerObservations playerId={player.id} />
     </>
   )
 }
@@ -158,7 +172,7 @@ function Cover({ player, twin, children }: { player: Player; twin: TwinMatch | n
   )
 }
 
-function Performance({ player, players, ready }: { player: Player; players: Player[]; ready: boolean }) {
+function Performance({ player, players, ready, season }: { player: Player; players: Player[]; ready: boolean; season: string }) {
   const group = useMemo(() => selectPeers(player, players), [player, players])
   const rows = useMemo(() => METRICS.flatMap((m) => {
     const value = player[m.key]
@@ -189,7 +203,7 @@ function Performance({ player, players, ready }: { player: Player; players: Play
     <Section id="perf" title={strong.length ? `Au-dessus du lot : ${strong.join(' et ')}` : 'Performance'}
       actions={player.subPosition && !group.broadened && <Link className="sh-link text-note" to={`/players?role=${encodeURIComponent(player.subPosition)}`}>Voir les joueurs comparés</Link>}
       note={<>
-        Par 90 minutes, saison {SEASON_LABEL}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}, avec au moins {DEFAULT_MIN_MINUTES} minutes.
+        Par 90 minutes, saison {season}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}, avec au moins {DEFAULT_MIN_MINUTES} minutes.
         {group.broadened && ` Moins de ${MIN_PEERS} joueurs ont exactement son poste, la comparaison est élargie.`}
       </>}>
       <ul className="divide-y divide-line/15">{rows.map((r) => <PeerStrip key={r.key} label={r.label} value={r.value} values={r.values} percentile={r.percentile} />)}</ul>
@@ -213,7 +227,9 @@ function Value({ player }: { player: Player }) {
         { label: 'Juste valeur', value: money(player.fairValue), note: gap !== null && <Delta pct={gap} /> },
       ]} />
       <p className="mt-3 text-note text-muted">
-        {player.fairValue == null
+        {player.marketValue == null
+          ? 'Ce joueur est arrivé avec la saison en cours : sa valeur marchande n’est pas dans la base.'
+          : player.fairValue == null
           ? 'Pas d’estimation pour ce joueur : le service de prédiction n’a rien renvoyé.'
           : 'La juste valeur est une estimation de notre modèle, à comparer au prix demandé. Salaire et indemnités ne sont pas compris.'}
       </p>

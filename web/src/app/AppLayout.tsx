@@ -20,6 +20,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', bar: true },
   { to: '/players', label: 'Joueurs', text: 'Chercher par poste, âge, championnat', bar: true },
+  { to: '/talents', label: 'One to watch', text: 'Les moins de 18 ans qui jouent déjà', bar: true },
   { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face', bar: true },
   { to: '/galaxy', label: 'Player Galaxy', text: 'La carte des styles de jeu', bar: true },
   { to: '/shortlist', label: 'Shortlist', text: 'Vos cibles et leurs alertes', bar: true },
