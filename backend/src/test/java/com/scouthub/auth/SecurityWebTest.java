@@ -108,10 +108,12 @@ class SecurityWebTest {
     @Test
     void googleButtonSettingIsPublic() throws Exception {
         when(google.clientId()).thenReturn("client.apps.googleusercontent.com");
+        when(google.iosClientId()).thenReturn("iphone.apps.googleusercontent.com");
 
         mvc.perform(get("/auth/google"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.clientId").value("client.apps.googleusercontent.com"));
+                .andExpect(jsonPath("$.clientId").value("client.apps.googleusercontent.com"))
+                .andExpect(jsonPath("$.iosClientId").value("iphone.apps.googleusercontent.com"));
     }
 
     @Test

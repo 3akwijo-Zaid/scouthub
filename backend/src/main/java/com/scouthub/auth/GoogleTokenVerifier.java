@@ -26,12 +26,15 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
- * Checks the ID token that the "Continue with Google" button gives to the web app: signed by Google,
- * issued for our client id, not expired, with a verified email. Off while no client id is configured.
+ * Checks the ID token that the "Continue with Google" button gives to the web and mobile apps: signed by Google,
+ * issued for one of our client ids, not expired, with a verified email. Off while no client id is configured.
+ * The iPhone app has its own id: Google does not let it use the one of the web app.
  */
 @Component
 public class GoogleTokenVerifier {
@@ -55,6 +58,7 @@ public class GoogleTokenVerifier {
     private static final Duration RETRY_KEYS = Duration.ofMinutes(1);
 
     private final String clientId;
+    private final String iosClientId;
     private final KeySource source;
     private final Clock clock;
     private Map<String, Key> keys = Map.of();
@@ -62,25 +66,27 @@ public class GoogleTokenVerifier {
 
     @Autowired
     public GoogleTokenVerifier(@Value("${scouthub.google.client-id:}") String clientId,
+                               @Value("${scouthub.google.ios-client-id:}") String iosClientId,
                                @Value("${scouthub.google.keys-url:https://www.googleapis.com/oauth2/v3/certs}") String keysUrl) {
-        this(clientId, download(keysUrl), Clock.systemUTC());
+        this(clientId, iosClientId, download(keysUrl), Clock.systemUTC());
     }
 
-    GoogleTokenVerifier(String clientId, KeySource source, Clock clock) {
-        this.clientId = usable(clientId);
+    GoogleTokenVerifier(String clientId, String iosClientId, KeySource source, Clock clock) {
+        this.clientId = usable("GOOGLE_CLIENT_ID", clientId);
+        this.iosClientId = usable("GOOGLE_IOS_CLIENT_ID", iosClientId);
         this.source = source;
         this.clock = clock;
     }
 
-    /** An example left in .env would show a button that Google answers with "invalid_client": better none. */
-    private static String usable(String clientId) {
+    /** An example left in .env would open a Google page that says "invalid_client": better ignored. */
+    private static String usable(String setting, String clientId) {
         String id = clientId == null ? "" : clientId.trim();
         if (id.isEmpty()) {
             return null;
         }
         if (!CLIENT_ID.matcher(id).matches()) {
-            log.warn("GOOGLE_CLIENT_ID ignoré : « {} » n'est pas un identifiant client Google "
-                    + "(attendu : 1234567890-abc….apps.googleusercontent.com). Connexion Google désactivée.", id);
+            log.warn("{} ignoré : « {} » n'est pas un identifiant client Google "
+                    + "(attendu : 1234567890-abc….apps.googleusercontent.com). Connexion Google désactivée.", setting, id);
             return null;
         }
         return id;
@@ -91,8 +97,17 @@ public class GoogleTokenVerifier {
         return clientId;
     }
 
+    /** The same for the iPhone app. */
+    public String iosClientId() {
+        return iosClientId;
+    }
+
+    private boolean ours(Set<String> audience) {
+        return audience != null && Stream.of(clientId, iosClientId).filter(Objects::nonNull).anyMatch(audience::contains);
+    }
+
     public GoogleProfile verify(String credential) {
-        if (clientId == null) {
+        if (clientId == null && iosClientId == null) {
             throw AuthException.googleOff();
         }
         Claims claims;
@@ -110,7 +125,7 @@ public class GoogleTokenVerifier {
         }
         String subject = claims.getSubject();
         String email = claims.get("email") instanceof String s ? s : null;
-        boolean ours = claims.getAudience() != null && claims.getAudience().contains(clientId)
+        boolean ours = ours(claims.getAudience())
                 && ISSUERS.contains(claims.getIssuer())
                 && claims.getExpiration() != null;
         boolean verified = Boolean.TRUE.equals(claims.get("email_verified"));

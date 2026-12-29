@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/api_client.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import 'google.dart';
 
 /// Log in or open an account. The address of the server can be changed here: the API runs on a laptop.
 class LoginPage extends StatefulWidget {
@@ -18,14 +18,7 @@ class _LoginPageState extends State<LoginPage> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController(), _email = TextEditingController(), _password = TextEditingController();
   bool _new = false, _busy = false, _hidden = true;
-  String? _error, _googleId;
-  static Future<void>? _googleReady;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _askGoogle());
-  }
+  String? _error;
 
   @override
   void dispose() {
@@ -33,17 +26,6 @@ class _LoginPageState extends State<LoginPage> {
     _email.dispose();
     _password.dispose();
     super.dispose();
-  }
-
-  /// Is Google sign-in on for this platform? Without an answer the form alone is shown.
-  Future<void> _askGoogle() async {
-    if (onIphone) return; // Google ties an iPhone app to one signature, and ours changes with each person who installs it
-    try {
-      final id = await Services.of(context).session.googleClientId();
-      if (mounted) setState(() => _googleId = id);
-    } on ApiError {
-      if (mounted) setState(() => _googleId = null);
-    }
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -54,6 +36,8 @@ class _LoginPageState extends State<LoginPage> {
     try {
       await action();
     } on ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on GoogleProblem catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
     if (mounted) setState(() => _busy = false);
@@ -66,27 +50,23 @@ class _LoginPageState extends State<LoginPage> {
     _run(() => _new ? session.register(_name.text, _email.text, _password.text) : session.login(_email.text, _password.text));
   }
 
-  Future<void> _google() async {
+  Future<void> _google() {
     final session = Services.of(context).session;
-    String? credential;
-    try {
-      // once per run of the app, with the web client id: the API checks that the token is meant for it
-      await (_googleReady ??= GoogleSignIn.instance.initialize(serverClientId: _googleId));
-      credential = (await GoogleSignIn.instance.authenticate()).authentication.idToken;
-    } on GoogleSignInException catch (e) {
-      if (mounted && e.code != GoogleSignInExceptionCode.canceled) {
-        setState(() => _error = 'Google n’a pas pu vous connecter. Vérifiez la configuration Android décrite dans le README, ou utilisez votre e-mail.');
+    return _run(() async {
+      final id = await session.googleClientId();
+      if (id == null) {
+        throw GoogleProblem(
+          'La connexion Google n’est pas encore activée : il manque ${onIphone ? 'GOOGLE_IOS_CLIENT_ID' : 'GOOGLE_CLIENT_ID'} dans le fichier .env du serveur. En attendant, utilisez votre e-mail.',
+        );
       }
-      return;
-    }
-    if (credential == null) return;
-    await _run(() async {
+      final credential = await askGoogle(id);
+      if (credential == null) return;
       try {
-        await session.google(credential!);
+        await session.google(credential);
       } on ApiError catch (e) {
         if (e.status != 409 || !mounted) rethrow;
         final password = await _askPassword();
-        if (password != null) await session.google(credential!, password: password);
+        if (password != null) await session.google(credential, password: password);
       }
     });
   }
@@ -163,14 +143,12 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 20),
                     FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Un instant…' : _new ? 'Créer mon compte' : 'Se connecter')),
-                    if (_googleId != null) ...[
-                      const SizedBox(height: 10),
-                      FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1F1F1F)),
-                        onPressed: _busy ? null : _google,
-                        child: const Text('Continuer avec Google'),
-                      ),
-                    ],
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1F1F1F)),
+                      onPressed: _busy ? null : _google,
+                      child: const Text('Continuer avec Google'),
+                    ),
                     const SizedBox(height: 10),
                     TextButton(
                       onPressed: () => setState(() {

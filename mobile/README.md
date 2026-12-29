@@ -53,17 +53,17 @@ L'API tourne sur un ordinateur (`docker compose up -d`). L'adresse se change en 
 
 ## Connexion avec Google
 
-Le bouton apparaît sur Android quand l'API a un `GOOGLE_CLIENT_ID` (voir le README à la racine). Ajouter dans le même projet
-Google Cloud un deuxième client OAuth de type **Android** :
+Les identifiants viennent du serveur : voir le README à la racine. Il n'y a rien à changer dans l'application.
+
+**iPhone** : `GOOGLE_IOS_CLIENT_ID`. La connexion s'ouvre dans une fenêtre Safari, l'application ne voit jamais le mot de passe.
+
+**Android** : `GOOGLE_CLIENT_ID`, plus un client OAuth de type **Android** dans le même projet Google Cloud :
 
 - nom du package : `com.scouthub.scouthub_mobile`
 - empreinte SHA-1 : `EE:32:18:D4:BD:2A:77:DC:49:8B:10:58:DA:57:7B:8C:E4:EB:10:C3`
 
 C'est la clé de test `android/app/debug.keystore`, commune à toute l'équipe et à la CI. Elle ne protège rien et ne doit pas servir
 à publier l'application. Le client Android n'est à copier nulle part : l'application utilise toujours l'identifiant **web**.
-
-Sur iPhone, le bouton n'apparaît pas : Google exige une signature fixe, que l'installation avec un compte Apple gratuit n'a pas.
-Se connecter avec son e-mail. Un compte créé avec Google peut recevoir un mot de passe dans « Mon profil », sur le site.
 
 ## Organisation
 

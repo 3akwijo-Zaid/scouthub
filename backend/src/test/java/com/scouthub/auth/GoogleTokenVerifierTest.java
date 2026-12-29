@@ -25,10 +25,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GoogleTokenVerifierTest {
 
     private static final String CLIENT = "1234-client.apps.googleusercontent.com";
+    private static final String IOS = "1234-iphone.apps.googleusercontent.com";
     private static final Instant NOW = Instant.parse("2026-12-29T20:00:00Z");
     private static final KeyPair GOOGLE = rsa();
 
-    private final GoogleTokenVerifier verifier = new GoogleTokenVerifier(CLIENT, () -> jwks("k1", GOOGLE), at(NOW));
+    private final GoogleTokenVerifier verifier = new GoogleTokenVerifier(CLIENT, IOS, () -> jwks("k1", GOOGLE), at(NOW));
 
     private static Clock at(Instant instant) {
         return Clock.fixed(instant, ZoneOffset.UTC);
@@ -96,6 +97,15 @@ class GoogleTokenVerifierTest {
     }
 
     @Test
+    void acceptsATokenFromTheIphoneApp() {
+        assertThat(verifier.verify(with("aud", IOS)).email()).isEqualTo("scout@gmail.com");
+
+        var webOnly = new GoogleTokenVerifier(CLIENT, "", () -> jwks("k1", GOOGLE), at(NOW));
+        assertThat(webOnly.iosClientId()).isNull();
+        assertThatThrownBy(() -> webOnly.verify(with("aud", IOS))).isInstanceOf(AuthException.class);
+    }
+
+    @Test
     void refusesATokenSignedBySomebodyElse() {
         refused(token(claims(), rsa()));
     }
@@ -111,7 +121,7 @@ class GoogleTokenVerifierTest {
     @Test
     void refusesAnExpiredToken() {
         String token = token(claims(), GOOGLE);
-        var later = new GoogleTokenVerifier(CLIENT, () -> jwks("k1", GOOGLE), at(NOW.plusSeconds(3700)));
+        var later = new GoogleTokenVerifier(CLIENT, IOS, () -> jwks("k1", GOOGLE), at(NOW.plusSeconds(3700)));
 
         assertThatThrownBy(() -> later.verify(token)).isInstanceOf(AuthException.class);
     }
@@ -119,7 +129,7 @@ class GoogleTokenVerifierTest {
     @Test
     void downloadsTheKeysOnce() {
         AtomicInteger downloads = new AtomicInteger();
-        var counting = new GoogleTokenVerifier(CLIENT, () -> {
+        var counting = new GoogleTokenVerifier(CLIENT, IOS, () -> {
             downloads.incrementAndGet();
             return jwks("k1", GOOGLE);
         }, at(NOW));
@@ -132,7 +142,7 @@ class GoogleTokenVerifierTest {
 
     @Test
     void saysSoWhenGoogleCannotBeReached() {
-        var offline = new GoogleTokenVerifier(CLIENT, () -> {
+        var offline = new GoogleTokenVerifier(CLIENT, IOS, () -> {
             throw new IOException("offline");
         }, at(NOW));
 
@@ -143,14 +153,14 @@ class GoogleTokenVerifierTest {
     @Test
     void ignoresTheExampleLeftInTheSettings() {
         for (String example : new String[]{"paste-it-here.apps.googleusercontent.com", "….apps.googleusercontent.com", "1234"}) {
-            assertThat(new GoogleTokenVerifier(example, () -> jwks("k1", GOOGLE), at(NOW)).clientId()).as(example).isNull();
+            assertThat(new GoogleTokenVerifier(example, null, () -> jwks("k1", GOOGLE), at(NOW)).clientId()).as(example).isNull();
         }
-        assertThat(new GoogleTokenVerifier(" " + CLIENT + " ", () -> jwks("k1", GOOGLE), at(NOW)).clientId()).isEqualTo(CLIENT);
+        assertThat(new GoogleTokenVerifier(" " + CLIENT + " ", null, () -> jwks("k1", GOOGLE), at(NOW)).clientId()).isEqualTo(CLIENT);
     }
 
     @Test
     void isOffWithoutAClientId() {
-        var off = new GoogleTokenVerifier(" ", () -> jwks("k1", GOOGLE), at(NOW));
+        var off = new GoogleTokenVerifier(" ", "", () -> jwks("k1", GOOGLE), at(NOW));
 
         assertThat(off.clientId()).isNull();
         assertThatThrownBy(() -> off.verify("x")).isInstanceOf(AuthException.class).hasMessageContaining("pas activée");

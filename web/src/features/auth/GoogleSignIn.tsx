@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toApiError } from '@/lib/api'
 import { Alert, Button, Field } from '@/ui'
-import { GoogleButton, readSetting } from './GoogleButton'
+import { GoogleButton } from './GoogleButton'
 import { safeNext } from './guards'
 import { useSession } from './session'
 
@@ -17,24 +17,17 @@ function emailOf(credential: string): string {
 }
 
 /**
- * Google's button above a sign-in form. Shows the form alone when the platform has no Google client id.
+ * Google's button above a sign-in form.
  * When an account with a password already uses the address, the password is asked once to link the two.
  */
 export function GoogleSignIn({ remember = true, children }: { remember?: boolean; children: ReactNode }) {
   const google = useSession((s) => s.google)
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [clientId, setClientId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [linking, setLinking] = useState<string | null>(null)
   const alertRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    let live = true
-    readSetting().then((id) => live && setClientId(id)).catch(() => {}) // no answer: the password form still works
-    return () => { live = false }
-  }, [])
 
   const signIn = useCallback(async (credential: string, password?: string) => {
     setBusy(true)
@@ -59,13 +52,11 @@ export function GoogleSignIn({ remember = true, children }: { remember?: boolean
 
   return (
     <>
-      {clientId && (
-        <div className="mb-6 grid gap-6 short:mb-4 short:gap-4">
-          {error && <Alert ref={alertRef} tone="danger">{error}</Alert>}
-          <GoogleButton clientId={clientId} busy={busy} onSignIn={(credential) => void signIn(credential)} />
-          <p className="flex items-center gap-4 text-note text-muted before:h-px before:flex-1 before:bg-line/40 after:h-px after:flex-1 after:bg-line/40">ou avec votre e-mail</p>
-        </div>
-      )}
+      <div className="mb-6 grid gap-6 short:mb-4 short:gap-4">
+        {error && <Alert ref={alertRef} tone="danger">{error}</Alert>}
+        <GoogleButton busy={busy} onSignIn={(credential) => void signIn(credential)} />
+        <p className="flex items-center gap-4 text-note text-muted before:h-px before:flex-1 before:bg-line/40 after:h-px after:flex-1 after:bg-line/40">ou avec votre e-mail</p>
+      </div>
       {children}
     </>
   )

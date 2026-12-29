@@ -59,7 +59,6 @@ void main() {
     final bench = (await tester.runAsync(() => Bench.create(loggedIn: false)))!;
     await tester.pumpWidget(bench.app());
     await tester.settle();
-    expect(find.text('Continuer avec Google'), findsNothing);
 
     final ask = find.text('Indiquer l’adresse du serveur');
     await tester.ensureVisible(ask);
@@ -69,6 +68,12 @@ void main() {
     await tester.tap(find.text('Utiliser'));
     await tester.settle();
     expect(find.text('Serveur : 192.168.1.20:8080'), findsOneWidget);
+
+    // the server of the test has an id for the web only
+    await tester.ensureVisible(find.text('Continuer avec Google'));
+    await tester.tap(find.text('Continuer avec Google'));
+    await tester.settle();
+    expect(find.textContaining('GOOGLE_IOS_CLIENT_ID'), findsOneWidget);
     await tester.pump(const Duration(seconds: 8));
     debugDefaultTargetPlatformOverride = null;
   });

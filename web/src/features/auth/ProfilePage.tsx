@@ -1,12 +1,11 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { hasRole } from '@/features/auth/session'
 import { useShortlist } from '@/features/shortlist/store'
 import { api, toApiError, type ApiError } from '@/lib/api'
 import { day } from '@/lib/format'
 import { Alert, Button, Field, RoleBadge, showToast } from '@/ui'
 import { BackShirt } from './BackShirt'
-import { GoogleButton, readSetting } from './GoogleButton'
+import { GoogleButton } from './GoogleButton'
 import { useSession } from './session'
 import type { User } from './types'
 
@@ -79,17 +78,11 @@ function NameForm({ user, name, onChange }: { user: User; name: string; onChange
   )
 }
 
-/** Links or unlinks Google. Hidden when the platform has no Google client id, except for the administrator who can add it. */
+/** Links or unlinks Google. */
 function GoogleBlock({ user }: { user: User }) {
   const setUser = useSession((s) => s.setUser)
-  const [clientId, setClientId] = useState<string | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    let live = true
-    readSetting().then((id) => live && setClientId(id)).catch(() => {}) // no answer: the rest of the page still works
-    return () => { live = false }
-  }, [])
 
   async function change(call: Promise<{ data: User }>, done: string) {
     setBusy(true)
@@ -103,14 +96,6 @@ function GoogleBlock({ user }: { user: User }) {
     setBusy(false)
   }
 
-  if (!user.hasGoogle && !clientId) {
-    if (clientId === undefined || !hasRole(user, 'ADMIN')) return null
-    return (
-      <Block title="Google">
-        <p className="text-muted">La connexion avec Google n’est pas activée. Ajoutez un identifiant client Google dans <code className="text-fg">GOOGLE_CLIENT_ID</code> (fichier <code className="text-fg">.env</code>), puis relancez l’API. Les étapes sont dans le README.</p>
-      </Block>
-    )
-  }
   return (
     <Block title="Google">
       {error && <Alert tone="danger">{error}</Alert>}
@@ -124,7 +109,7 @@ function GoogleBlock({ user }: { user: User }) {
       ) : (
         <>
           <p className="text-muted">Reliez votre compte une fois, puis connectez-vous sans mot de passe, ici et sur votre téléphone.</p>
-          <div className="[&>div]:justify-start"><GoogleButton clientId={clientId!} busy={busy} onSignIn={(credential) => void change(api.put<User>('/auth/me/google', { credential }), 'Compte relié à Google.')} /></div>
+          <GoogleButton align="start" busy={busy} onSignIn={(credential) => void change(api.put<User>('/auth/me/google', { credential }), 'Compte relié à Google.')} />
         </>
       )}
     </Block>

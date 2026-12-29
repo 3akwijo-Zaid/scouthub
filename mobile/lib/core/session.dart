@@ -70,8 +70,8 @@ class Session extends ChangeNotifier {
     await _api.post<Json>('/auth/register', {'email': email.trim(), 'password': password, if (name.trim().isNotEmpty) 'fullName': name.trim()}),
   );
 
-  /// Client id of the platform, null when Google sign-in is off.
-  Future<String?> googleClientId() async => (await _api.get<Json>('/auth/google'))['clientId'] as String?;
+  /// Google client id for this phone, null while the administrator has not set it.
+  Future<String?> googleClientId() async => (await _api.get<Json>('/auth/google'))[onIphone ? 'iosClientId' : 'clientId'] as String?;
 
   /// [password] links Google to an account that already has one; the API answers 409 to ask for it.
   Future<void> google(String credential, {String? password}) async =>

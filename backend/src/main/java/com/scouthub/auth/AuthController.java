@@ -53,9 +53,9 @@ public class AuthController {
 
     @GetMapping("/google")
     @SecurityRequirements
-    @Operation(summary = "Réglage du bouton Google (clientId nul : connexion Google désactivée)")
+    @Operation(summary = "Identifiants du bouton Google, web et iPhone (nul : pas encore réglé)")
     public GoogleConfig googleConfig() {
-        return new GoogleConfig(google.clientId());
+        return new GoogleConfig(google.clientId(), google.iosClientId());
     }
 
     @PostMapping("/google")

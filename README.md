@@ -32,21 +32,26 @@ docker compose --profile monitoring up -d   # + Prometheus + Grafana
 
 ## Application mobile
 
-L'application Flutter des scouts est dans `mobile/` : installation sur Android et iPhone, adresse du serveur et connexion Google sur Android
+L'application Flutter des scouts est dans `mobile/` : installation sur Android et iPhone, adresse du serveur et connexion Google
 sont expliquées dans [mobile/README.md](mobile/README.md).
 
-## Connexion avec Google (facultatif)
+## Connexion avec Google
 
-Sans réglage, la page de connexion n'affiche pas de bouton Google. Pour l'activer :
+Le bouton est toujours affiché. Tant que les identifiants ci-dessous manquent, il le dit et la connexion se fait par e-mail.
 
-1. Dans la [console Google Cloud](https://console.cloud.google.com/auth/clients), créer un projet, puis un client
-   OAuth de type **Application Web**.
-2. Dans **Origines JavaScript autorisées**, ajouter `http://localhost` et `http://localhost:5173`.
+1. Dans la [console Google Cloud](https://console.cloud.google.com/auth/clients), créer un projet, puis les clients OAuth :
+
+   | Pour | Type de client | À remplir | Dans `.env` |
+   |---|---|---|---|
+   | Le site | **Application Web** | Origines JavaScript autorisées : `http://localhost` et `http://localhost:5173` | `GOOGLE_CLIENT_ID` |
+   | L'iPhone | **iOS** | ID du bundle : `com.scouthub.scouthubMobile` | `GOOGLE_IOS_CLIENT_ID` |
+   | Android | **Android** | Voir [mobile/README.md](mobile/README.md) | rien |
+
    Aucune URI de redirection ni code secret n'est nécessaire.
-3. Copier l'identifiant client dans `.env` : `GOOGLE_CLIENT_ID=….apps.googleusercontent.com`
-4. Relancer l'API : `docker compose up -d --build backend`
+2. Copier les identifiants dans `.env`. Ils finissent par `.apps.googleusercontent.com`.
+3. Relancer l'API : `docker compose up -d --build backend`
    L'API ignore un identifiant laissé à sa valeur d'exemple et l'écrit dans ses logs.
-5. Si une adresse d'organisation (par exemple `@esi.ac.ma`) est refusée, publier l'application dans l'onglet **Audience**.
+4. Si une adresse d'organisation (par exemple `@esi.ac.ma`) est refusée, publier l'application dans l'onglet **Audience**.
 
 Un nouveau compte Google reçoit le rôle Scout. Si un compte avec mot de passe existe déjà pour la même adresse,
 ce mot de passe est demandé une fois pour relier les deux.

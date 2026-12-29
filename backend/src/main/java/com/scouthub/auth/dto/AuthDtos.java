@@ -45,8 +45,8 @@ public final class AuthDtos {
             String password) {
     }
 
-    /** {@code clientId} is null when Google sign-in is off: the web app then shows no button. */
-    public record GoogleConfig(String clientId) {
+    /** An id is null while the administrator has not set it: the button then says so. */
+    public record GoogleConfig(String clientId, String iosClientId) {
     }
 
     public record UpdateProfileRequest(

@@ -784,17 +784,18 @@ paths:
   /auth/google:
     get:
       tags: [Auth]
-      summary: Setting of the Google button
+      summary: Client ids of the Google button
       security: []
       responses:
         '200':
-          description: Google client id, null when Google sign-in is off
+          description: Google client ids, null while they are not set
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  clientId: { type: [string, 'null'] }
+                  clientId: { type: [string, 'null'], description: Web and Android }
+                  iosClientId: { type: [string, 'null'], description: iPhone }
     post:
       tags: [Auth]
       summary: Log in with Google; the first time, create an account (role SCOUT)
