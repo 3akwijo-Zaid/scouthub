@@ -60,6 +60,13 @@ scouthub:
     top-k: ${RAG_TOP_K:5}
     # Minimum cosine similarity ([-1, 1]) for a chunk to be used as context; below it the Copilot refuses to answer
     min-score: ${RAG_MIN_SCORE:0.6}
+  alerts:
+    # Watchlist scan: compares followed players with their last seen numbers, stores alerts,
+    # then sends them to a Redis stream for push notifications (false = no scheduled scan)
+    enabled:       ${ALERTS_ENABLED:true}
+    scan-interval: ${ALERTS_SCAN_INTERVAL:PT5M}
+    initial-delay: ${ALERTS_INITIAL_DELAY:PT1M}
+    stream:        ${ALERTS_STREAM:scouthub:alerts}
   import:
     # Optional one-shot import of Saad's exports at startup (see README).
     players-file: ${PLAYERS_IMPORT_PLAYERS_FILE:}
