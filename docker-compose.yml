@@ -111,8 +111,8 @@ services:
       target: dev
     container_name: scouthub-web
     environment:
-      # Vite runs inside this container; localhost would resolve to the web container itself.
-      VITE_API_URL: ${VITE_API_URL:-http://backend:8080}
+      # The dev server proxies /api from inside this container, where localhost resolves to the container itself.
+      VITE_API_URL: http://backend:8080
     ports:
       - "${WEB_PORT:-5173}:5173"
     volumes:
