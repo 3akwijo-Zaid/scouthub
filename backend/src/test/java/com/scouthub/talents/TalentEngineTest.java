@@ -46,9 +46,9 @@ class TalentEngineTest {
 
     @Test
     void playsLikeTheEstablishedPlayerWithTheClosestFigures() {
-        Ranked young = engine(line(1, 18, "Attack", 1500, 14, 7)).rank(18, 180, "", "", 1).get(0);
+        Ranked young = engine(line(1, 18, "Attack", 1500, 18, 9)).rank(18, 180, "", "", 1).get(0);
 
-        assertEquals(114, young.model().id());
+        assertEquals(118, young.model().id());
         assertTrue(young.similarity() > 95);
         assertTrue(young.strengths().contains(TalentMetric.GOALS));
     }
