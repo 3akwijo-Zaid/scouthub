@@ -39,6 +39,8 @@ public class SecurityConfig {
     static final String[] PUBLIC_GET = {
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
             "/actuator/health/**", "/actuator/info", "/actuator/prometheus",
+            // pictures: an <img> tag cannot send the token
+            "/media/**",
     };
 
     @Bean

@@ -67,6 +67,11 @@ scouthub:
     scan-interval: ${ALERTS_SCAN_INTERVAL:PT5M}
     initial-delay: ${ALERTS_INITIAL_DELAY:PT1M}
     stream:        ${ALERTS_STREAM:scouthub:alerts}
+  media:
+    # Player photos: looked up on Wikidata by Transfermarkt id, shown from Wikimedia Commons (false = initials only)
+    photos-enabled: ${MEDIA_PHOTOS_ENABLED:true}
+    # Club crests: this address + Transfermarkt club id + .png (empty = no crests)
+    club-crest-url: ${MEDIA_CLUB_CREST_URL:https://tmssl.akamaized.net/images/wappen/head/}
   import:
     # Optional one-shot import of Saad's exports at startup (see README).
     players-file: ${PLAYERS_IMPORT_PLAYERS_FILE:}
