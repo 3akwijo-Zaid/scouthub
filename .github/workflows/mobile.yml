@@ -82,14 +82,3 @@ jobs:
         with:
           name: scouthub-ipa
           path: mobile/build/ipa/ScoutHub.ipa
-      - name: PREVIEW
-        run: |
-          flutter build ios --simulator --debug
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if 'iPhone' in d['name']][-1])")
-          xcrun simctl bootstatus $ID -b
-          xcrun simctl install $ID build/ios/iphonesimulator/Runner.app
-          xcrun simctl launch $ID com.scouthub.scouthubMobile
-          sleep 40
-          xcrun simctl io $ID screenshot s.png
-          sips -Z 1100 -s format jpeg s.png --out s.jpg
-          base64 -i s.jpg | fold -w 4000 | sed 's/^/PV iphone.png /'
