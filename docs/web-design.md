@@ -40,6 +40,7 @@ One word per idea in the interface. The API and the code keep their own names.
 | Shortlist | épinglés, watchlist, suivis | The players a user keeps an eye on |
 | Alerte | notification | A value or output change in the shortlist |
 | Joueurs similaires (menu: Jumeaux) | jumeau statistique, twin | Players with the same profile per 90 minutes |
+| Player Galaxy | carte UMAP, projection | The map of playing styles; its groups are "groupes", never "clusters" |
 | Joueur observé | joueur scouté | Someone seen live who is not in the base |
 | Valeur | valorisation, valeur marchande | Market value |
 | Juste valeur | fair value, prédiction | The value our model estimates |

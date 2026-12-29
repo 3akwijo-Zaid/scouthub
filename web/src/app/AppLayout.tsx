@@ -19,6 +19,7 @@ const NAV: { title?: string; items: NavItem[]; roles?: Role[] }[] = [
   { title: 'Recrutement', items: [
     { to: '/players', label: 'Joueurs' },
     { to: '/twins', label: 'Jumeaux' },
+    { to: '/galaxy', label: 'Player Galaxy' },
     { to: '/shortlist', label: 'Shortlist' },
     { to: '/copilot', label: 'Copilot' },
   ] },

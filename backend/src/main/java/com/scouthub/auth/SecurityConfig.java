@@ -28,7 +28,7 @@ import java.util.List;
  *   <li>Everything else: any logged-in user; finer rules with {@code @PreAuthorize} on the controllers
  *       (enabled here by {@code @EnableMethodSecurity}).</li>
  * </ul>
- * Public content for visitors (Galaxy preview, Atlas Lions Radar) is added to {@link #PUBLIC_GET} when those routes exist.
+ * Public content for visitors (for example an Atlas Lions Radar preview) is added to {@link #PUBLIC_GET} when those routes exist.
  */
 @Configuration
 @EnableMethodSecurity

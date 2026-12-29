@@ -87,6 +87,7 @@ export function PlayerPage() {
           <div className="mt-5 flex flex-wrap gap-2">
             <ShortlistButton player={player} />
             {!isGoalkeeper(player) && <ButtonLink variant="secondary" to={`/twins?player=${player.id}`}>Trouver des joueurs similaires</ButtonLink>}
+            {!isGoalkeeper(player) && <ButtonLink variant="ghost" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
           </div>
           <Facts className="mt-8 max-w-2xl" items={[
             { label: 'Âge', value: age === null ? null : `${age} ans` },

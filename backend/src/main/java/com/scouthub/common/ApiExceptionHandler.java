@@ -11,6 +11,7 @@ import com.scouthub.alerts.AlertNotFoundException;
 import com.scouthub.alerts.AlertQueryException;
 import com.scouthub.copilot.ReportQueryException;
 import com.scouthub.datasets.DatasetNotFoundException;
+import com.scouthub.galaxy.GalaxyUnavailableException;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.players.PlayerQueryException;
 import com.scouthub.twins.TwinQueryException;
@@ -80,6 +81,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(TwinUnavailableException.class)
     public ProblemDetail twinUnavailable(TwinUnavailableException e) {
         return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Jumeau indisponible", e.getMessage());
+    }
+
+    @ExceptionHandler(GalaxyUnavailableException.class)
+    public ProblemDetail galaxyUnavailable(GalaxyUnavailableException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Galaxy indisponible", e.getMessage());
     }
 
     @ExceptionHandler(OllamaUnavailableException.class)

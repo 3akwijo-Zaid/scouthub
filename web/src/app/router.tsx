@@ -34,6 +34,7 @@ export const router = createBrowserRouter([
           { path: 'players', lazy: async () => ({ Component: (await import('@/features/players')).PlayersPage }) },
           { path: 'players/:id', lazy: async () => ({ Component: (await import('@/features/players')).PlayerPage }) },
           { path: 'shortlist', lazy: async () => ({ Component: (await import('@/features/shortlist')).ShortlistPage }) },
+          { path: 'galaxy', lazy: async () => ({ Component: (await import('@/features/galaxy')).GalaxyPage }) },
           { path: 'copilot', lazy: async () => ({ Component: (await import('@/features/copilot/CopilotPage')).CopilotPage }) },
           {
             element: <RequireRole roles={['ADMIN']} />,

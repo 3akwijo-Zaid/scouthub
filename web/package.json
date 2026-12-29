@@ -10,8 +10,10 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "@deck.gl/core": "^9.0.0",
-    "@deck.gl/react": "^9.0.0",
+    "@deck.gl/core": "9.4.3",
+    "@deck.gl/layers": "9.4.3",
+    "@deck.gl/react": "9.4.3",
+    "@deck.gl/widgets": "9.4.3",
     "@fontsource-variable/besley": "^6.0.0",
     "@fontsource-variable/libre-franklin": "^6.0.1",
     "axios": "^1.7.7",
