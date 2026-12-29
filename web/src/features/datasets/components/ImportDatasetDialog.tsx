@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { Alert, Button, Dialog, cx } from '@/ui'
 import { errorMessage, importDataset } from '../api'
-import { ripple } from '../hooks/ripple'
 import type { DatasetSummary } from '../types'
 
 interface Props {
@@ -21,12 +21,6 @@ export function ImportDatasetDialog({ onClose, onImported }: Props) {
   const [sending, setSending] = useState(false)
   const [over, setOver] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !sending && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose, sending])
 
   function pickFile(selected: File | null) {
     setError(null)
@@ -56,7 +50,7 @@ export function ImportDatasetDialog({ onClose, onImported }: Props) {
       return
     }
     if (!title.trim()) {
-      setError('Donnez un titre au dataset.')
+      setError('Donnez un titre à la cohorte.')
       return
     }
     setSending(true)
@@ -70,74 +64,38 @@ export function ImportDatasetDialog({ onClose, onImported }: Props) {
   }
 
   return (
-    <div className="sh-datasets !min-h-0 !bg-transparent">
-      <div className="sh-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[rgba(4,14,10,0.72)] sm:items-center sm:p-6"
-        role="dialog" aria-modal="true" aria-labelledby="import-title"
-        onClick={(e) => e.target === e.currentTarget && !sending && onClose()}>
-        <form onSubmit={submit}
-          className="sh-sheet sh-panel w-full max-w-lg space-y-4 rounded-b-none p-6 sm:rounded-b-[18px] !bg-[var(--turf)]">
-          <div className="mx-auto -mt-2 mb-1 h-1.5 w-12 rounded-full bg-[var(--line)] sm:hidden" aria-hidden />
-          <h2 id="import-title" className="font-display text-3xl font-bold">Importer un dataset</h2>
+    <Dialog title="Importer une cohorte" onClose={onClose} locked={sending}>
+      <form onSubmit={submit} className="grid gap-4">
+        <button type="button" onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={onDrop}
+          className={cx('rounded-panel border-2 border-dashed px-4 py-7 text-center transition-colors',
+            over ? 'border-accent bg-accent/10' : 'border-line/50 bg-mist hover:border-line')}>
+          <span className="block font-semibold">{file ? file.name : 'Choisir un fichier CSV ou le déposer ici'}</span>
+          <span className="block text-note text-muted">
+            {file ? `${(file.size / 1024).toFixed(0)} Ko. Cliquez pour en choisir un autre.` : `${MAX_SIZE_MB} Mo au plus. Séparateur : virgule, point-virgule, tabulation ou barre verticale.`}
+          </span>
+        </button>
+        <input ref={inputRef} type="file" accept=".csv,.txt,text/csv" className="sr-only" tabIndex={-1} aria-label="Fichier CSV"
+          onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
 
-          <div
-            className="sh-drop cursor-pointer"
-            data-over={over}
-            onDragOver={(e) => { e.preventDefault(); setOver(true) }}
-            onDragLeave={() => setOver(false)}
-            onDrop={onDrop}
-            onClick={() => inputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
-          >
-            <input ref={inputRef} type="file" accept=".csv,.txt,text/csv" className="sr-only"
-              onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-            {file ? (
-              <>
-                <span className="font-display block text-xl font-semibold text-[var(--flood)]">{file.name}</span>
-                <span className="text-sm text-[var(--chalk-dim)]">{(file.size / 1024).toFixed(0)} Ko. Touchez pour changer de fichier.</span>
-              </>
-            ) : (
-              <>
-                <span className="font-display block text-xl font-semibold">Déposez un fichier CSV ici</span>
-                <span className="text-sm text-[var(--chalk-dim)]">ou touchez pour le choisir. Séparateur , ; tabulation ou |, {MAX_SIZE_MB} Mo au plus.</span>
-              </>
-            )}
-          </div>
+        <label className="grid gap-1.5"><span className="sh-label">Titre</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className="sh-input" /></label>
+        <label className="grid gap-1.5"><span className="sh-label">Description (facultatif)</span>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className="sh-input" /></label>
+        <div className="grid grid-cols-2 gap-4">
+          <label className="grid gap-1.5"><span className="sh-label">Catégorie (facultatif)</span>
+            <input value={category} onChange={(e) => setCategory(e.target.value)} maxLength={80} placeholder="Joueurs, clubs" className="sh-input" /></label>
+          <label className="grid gap-1.5"><span className="sh-label">Source (facultatif)</span>
+            <input value={source} onChange={(e) => setSource(e.target.value)} maxLength={300} placeholder="FBref, Kaggle" className="sh-input" /></label>
+        </div>
 
-          <label className="block">
-            <span className="mb-1 block text-sm text-[var(--chalk-dim)]">Titre</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className="sh-field" />
-          </label>
+        {error && <Alert tone="danger">{error}</Alert>}
 
-          <label className="block">
-            <span className="mb-1 block text-sm text-[var(--chalk-dim)]">Description</span>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className="sh-field" />
-          </label>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1 block text-sm text-[var(--chalk-dim)]">Catégorie</span>
-              <input value={category} onChange={(e) => setCategory(e.target.value)} maxLength={80}
-                placeholder="Joueurs, clubs…" className="sh-field" />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-sm text-[var(--chalk-dim)]">Source</span>
-              <input value={source} onChange={(e) => setSource(e.target.value)} maxLength={300}
-                placeholder="Kaggle, FBref…" className="sh-field" />
-            </label>
-          </div>
-
-          {error && <p role="alert" className="rounded-xl border border-[var(--red)] bg-[rgba(229,72,77,0.12)] px-3 py-2 text-sm">{error}</p>}
-
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} disabled={sending} className="sh-btn-ghost">Annuler</button>
-            <button type="submit" onPointerDown={ripple} disabled={sending} className="sh-btn sh-ripple">
-              {sending ? 'Analyse en cours…' : 'Importer et analyser'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="mt-1 flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose} disabled={sending}>Annuler</Button>
+          <Button type="submit" loading={sending}>{sending ? 'Analyse du fichier' : 'Importer la cohorte'}</Button>
+        </div>
+      </form>
+    </Dialog>
   )
 }

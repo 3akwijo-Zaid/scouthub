@@ -46,7 +46,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
           type={isPassword && revealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cx('sh-input h-12 short:h-10', isPassword && 'pr-12')}
+          className={cx('sh-input !h-11 short:!h-10', isPassword && 'pr-12')}
           {...(isEmail ? { inputMode: 'email' as const, autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
           onKeyUp={(e) => { trackCaps(e); onKeyUp?.(e) }}
           onKeyDown={(e) => { trackCaps(e); onKeyDown?.(e) }}
@@ -61,9 +61,9 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
           </button>
         )}
       </div>
-      {showCaps && <p id={`${inputId}-caps`} className="text-xs text-warn">Verrouillage des majuscules activé.</p>}
-      {hint && !error && <div id={`${inputId}-hint`} className="text-xs text-muted">{hint}</div>}
-      {error && <p id={`${inputId}-error`} className="text-xs text-danger">{error}</p>}
+      {showCaps && <p id={`${inputId}-caps`} className="text-note text-warn">Verrouillage des majuscules activé.</p>}
+      {hint && !error && <div id={`${inputId}-hint`} className="text-note text-muted">{hint}</div>}
+      {error && <p id={`${inputId}-error`} className="text-note text-down">{error}</p>}
     </div>
   )
 })
@@ -84,7 +84,7 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
   label: string
 }
 
-/** Green-ticked checkbox with its label (native input, so keyboard and screen readers work as usual). */
+/** Checkbox with its label (native input, so keyboard and screen readers work as usual). */
 export function Checkbox({ label, id, className, ...rest }: CheckboxProps) {
   const autoId = useId()
   const inputId = id ?? autoId
@@ -92,8 +92,8 @@ export function Checkbox({ label, id, className, ...rest }: CheckboxProps) {
     <label htmlFor={inputId} className={cx('inline-flex cursor-pointer select-none items-center gap-2.5 text-sm text-muted', className)}>
       <input id={inputId} type="checkbox" className="peer sr-only" {...rest} />
       <span aria-hidden="true"
-        className="grid h-5 w-5 place-items-center rounded border border-line/40 bg-raised text-transparent transition
-          peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-fg
+        className="grid h-5 w-5 place-items-center rounded border border-line/60 bg-surface text-transparent transition
+          peer-checked:border-action peer-checked:bg-action peer-checked:text-white
           peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4"
           strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>

@@ -10,15 +10,15 @@ export type MetricKey =
   | 'interceptionsP90'
   | 'dribblesP90'
 
-export const METRICS: { key: MetricKey; label: string; shortLabel: string; feature: string }[] = [
-  { key: 'goalsP90', label: 'Buts / 90', shortLabel: 'Buts', feature: 'goals_p90' },
-  { key: 'assistsP90', label: 'Passes décisives / 90', shortLabel: 'Passes déc.', feature: 'assists_p90' },
-  { key: 'xgP90', label: 'xG / 90', shortLabel: 'xG', feature: 'xg_p90' },
-  { key: 'progPassesP90', label: 'Passes progressives / 90', shortLabel: 'Passes prog.', feature: 'prog_passes_p90' },
-  { key: 'progCarriesP90', label: 'Conduites progressives / 90', shortLabel: 'Conduites prog.', feature: 'prog_carries_p90' },
-  { key: 'tacklesP90', label: 'Tacles / 90', shortLabel: 'Tacles', feature: 'tackles_p90' },
-  { key: 'interceptionsP90', label: 'Interceptions / 90', shortLabel: 'Interceptions', feature: 'interceptions_p90' },
-  { key: 'dribblesP90', label: 'Dribbles réussis / 90', shortLabel: 'Dribbles', feature: 'dribbles_p90' },
+export const METRICS: { key: MetricKey; label: string; feature: string }[] = [
+  { key: 'goalsP90', label: 'Buts', feature: 'goals_p90' },
+  { key: 'assistsP90', label: 'Passes décisives', feature: 'assists_p90' },
+  { key: 'xgP90', label: 'xG', feature: 'xg_p90' },
+  { key: 'progPassesP90', label: 'Passes progressives', feature: 'prog_passes_p90' },
+  { key: 'progCarriesP90', label: 'Conduites progressives', feature: 'prog_carries_p90' },
+  { key: 'tacklesP90', label: 'Tacles', feature: 'tackles_p90' },
+  { key: 'interceptionsP90', label: 'Interceptions', feature: 'interceptions_p90' },
+  { key: 'dribblesP90', label: 'Dribbles réussis', feature: 'dribbles_p90' },
 ]
 
 export interface GalaxyCluster {

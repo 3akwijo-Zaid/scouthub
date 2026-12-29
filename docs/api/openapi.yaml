@@ -132,7 +132,61 @@ components:
         page:       { type: integer }
         pageSize:   { type: integer }
 
-    # ── Statistical twins (owner: Aymen) ──────────────────────────────
+    # ── Pictures (owner: Aymen) ─────────────────────────────────────────
+  /media/players/{id}:
+    get:
+      summary: Player photo (Wikimedia Commons)
+      tags: [Media]
+      security: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+        - { in: query, name: large, schema: { type: boolean, default: false }, description: 250 px wide instead of 120 }
+      responses:
+        '302':
+          description: Redirect to the picture or page
+        '204':
+          description: No picture
+
+  /media/players/{id}/credit:
+    get:
+      summary: Commons page of the photo, with its author and licence
+      tags: [Media]
+      security: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '302':
+          description: Redirect to the picture or page
+        '204':
+          description: No picture
+
+  /media/players/{id}/club:
+    get:
+      summary: Crest of the player's club
+      tags: [Media]
+      security: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '302':
+          description: Redirect to the picture or page
+        '204':
+          description: No picture
+
+  /media/clubs/{id}:
+    get:
+      summary: Club crest
+      tags: [Media]
+      security: []
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '302':
+          description: Redirect to the picture or page
+        '204':
+          description: No picture
+
+  # ── Statistical twins (owner: Aymen) ──────────────────────────────
     TwinPlayer:
       type: object
       description: Identity on a twin card. Unknown fields are omitted; id is absent for a scouted profile.

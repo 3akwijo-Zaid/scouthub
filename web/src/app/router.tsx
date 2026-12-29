@@ -27,11 +27,13 @@ export const router = createBrowserRouter([
         children: [
           { path: 'profile', element: <ProfilePage /> },
           { path: 'dashboards', lazy: async () => ({ Component: (await import('@/features/dashboards')).DashboardsPage }) },
-          // Aymen's datasets pages, loaded on demand (they bring the charts library)
+          // loaded on demand: they bring the charts library
           { path: 'datasets', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetsPage }) },
           { path: 'datasets/:id', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetDetailPage }) },
           { path: 'twins', lazy: async () => ({ Component: (await import('@/features/twins')).TwinsPage }) },
-          { path: 'players', lazy: async () => ({ Component: (await import('@/features/players/PlayersPage')).PlayersPage }) },
+          { path: 'players', lazy: async () => ({ Component: (await import('@/features/players')).PlayersPage }) },
+          { path: 'players/:id', lazy: async () => ({ Component: (await import('@/features/players')).PlayerPage }) },
+          { path: 'shortlist', lazy: async () => ({ Component: (await import('@/features/shortlist')).ShortlistPage }) },
           { path: 'galaxy', lazy: async () => ({ Component: (await import('@/features/galaxy')).GalaxyPage }) },
           { path: 'copilot', lazy: async () => ({ Component: (await import('@/features/copilot/CopilotPage')).CopilotPage }) },
           {

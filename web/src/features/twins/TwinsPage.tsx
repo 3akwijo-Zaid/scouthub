@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Spinner, cx } from '@/ui'
+import { PlayerSearch } from '@/features/players/PlayerSearch'
+import { remember } from '@/lib/recent'
+import { Button, EmptyState, ErrorState, LoadingRows, PageHeader, Section, Segmented, cx, showToast } from '@/ui'
 import { errorMessage, twinsForPlayer, twinsForProfile } from './api'
 import { downloadBlob, twinCardBlob } from './cardImage'
 import { FiltersBar } from './components/FiltersBar'
 import { MirrorCard } from './components/MirrorCard'
-import { PlayerPicker } from './components/PlayerPicker'
 import { ScoutedForm } from './components/ScoutedForm'
 import { TwinList } from './components/TwinList'
 import type { ScoutedProfile, TwinFilters, TwinResponse } from './types'
-import './twins.css'
 
 type Mode = 'player' | 'scouted'
 
@@ -65,6 +65,17 @@ export function TwinsPage() {
     setLoading(false)
   }
 
+  const select = (index: number) => {
+    setSelected(index)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    if (mode === 'player' && result?.target.id) {
+      remember({ kind: 'twins', to: `/twins?player=${result.target.id}`, label: result.target.name, detail: 'joueurs similaires' })
+    }
+  }, [mode, result])
+
   const download = async () => {
     if (!result) return
     const match = result.twins[selected]
@@ -73,7 +84,7 @@ export function TwinsPage() {
       const blob = await twinCardBlob(result.target, match)
       downloadBlob(blob, `jumeau-${slug(result.target.name)}-${slug(match.player.name)}.png`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "L'image n'a pas pu être créée.")
+      showToast(e instanceof Error ? e.message : 'L’image n’a pas pu être créée.')
     } finally {
       setDownloading(false)
     }
@@ -82,76 +93,51 @@ export function TwinsPage() {
   const match = result?.twins[selected]
 
   return (
-    <div className="sh-twins mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <h1 className="font-display text-4xl font-bold">Jumeau statistique</h1>
-      <p className="mt-2 max-w-2xl text-muted">
-        Les joueurs qui ont le même profil par 90 minutes : pour situer un joueur scouté par rapport aux joueurs
-        connus, ou trouver qui peut remplacer un joueur qui quitte le club.
-      </p>
+    <>
+      <PageHeader title="Trouver des joueurs similaires"
+        lead="Partez d’un joueur : nous cherchons ceux qui font la même chose sur le terrain, par 90 minutes. Utile pour remplacer un départ ou situer un joueur que vous avez observé." />
 
-      <div className="mt-8 rounded-xl border border-line/15 bg-surface p-5 sm:p-6">
-        <div role="tablist" aria-label="Type de joueur" className="mb-6 inline-flex rounded-lg bg-bg p-1">
-          {(['player', 'scouted'] as const).map((m) => (
-            <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => switchMode(m)}
-              className={cx('rounded-md px-4 py-2 text-sm font-semibold transition',
-                mode === m ? 'bg-raised text-fg' : 'text-muted hover:text-fg')}>
-              {m === 'player' ? 'Joueur de la base' : 'Joueur scouté'}
-            </button>
-          ))}
+      <div className="rounded-panel bg-mist p-5 sm:p-6">
+        <Segmented label="Point de départ" value={mode} onChange={switchMode} options={[
+          { value: 'player', label: 'Un joueur de la base' },
+          { value: 'scouted', label: 'Un joueur observé' },
+        ]} />
+        <div className="mt-5">
+          {mode === 'player'
+            ? <div className="max-w-md"><PlayerSearch label="Joueur de départ" value={result?.target.name ?? ''} onPick={(p) => setParams({ player: String(p.id) })} /></div>
+            : <ScoutedForm loading={loading} onSubmit={setProfile} />}
         </div>
-
-        {mode === 'player' ? (
-          <PlayerPicker
-            initialQuery={result && mode === 'player' ? result.target.name : ''}
-            onPick={(p) => setParams({ player: String(p.id) })}
-          />
-        ) : (
-          <ScoutedForm loading={loading} onSubmit={setProfile} />
-        )}
-
-        <div className="mt-6 border-t border-line/10 pt-5">
-          <FiltersBar value={filters} onChange={setFilters}
-            replaceLabel={mode === 'player' ? 'Remplacer ce joueur' : 'Exclure son club'} />
-        </div>
+        <div className="mt-6"><FiltersBar value={filters} onChange={setFilters} /></div>
       </div>
 
-      <div className="mt-8" aria-live="polite">
-        {error && <Alert tone="danger">{error}</Alert>}
+      <div className="mt-8" aria-live="polite" aria-busy={loading}>
+        {error && <ErrorState>{error}</ErrorState>}
 
         {!error && !result && !loading && (
-          <p className="text-muted">
-            {mode === 'player'
-              ? 'Cherchez un joueur pour voir ses jumeaux statistiques.'
-              : 'Saisissez au moins trois statistiques du joueur scouté.'}
-          </p>
+          <EmptyState title={mode === 'player' ? 'Choisissez un joueur de départ' : 'Décrivez le joueur observé'}>
+            {mode === 'player' ? 'Tapez son nom ci-dessus, ou ouvrez cette page depuis sa fiche.' : 'Saisissez au moins trois statistiques, puis lancez la recherche.'}
+          </EmptyState>
         )}
 
-        {loading && !result && (
-          <p className="flex items-center gap-3 text-muted"><Spinner className="h-4 w-4" /> Calcul des jumeaux…</p>
-        )}
+        {loading && !result && <LoadingRows rows={4} className="h-16" label="Comparaison des profils" />}
 
         {result && match && (
-          <div className={cx('grid gap-6 transition-opacity', loading && 'opacity-60')}>
+          <div className={cx('grid gap-10 transition-opacity', loading && 'opacity-60')}>
             <MirrorCard target={result.target} match={match} onDownload={download} downloading={downloading} />
-            <div>
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-display text-2xl font-semibold">Autres jumeaux</h2>
-                <p className="text-sm text-muted">
-                  {result.candidates.toLocaleString('fr-FR')} joueurs comparés sur {result.comparedOn.length} statistiques
-                </p>
-              </div>
-              <TwinList twins={result.twins} selected={selected} onSelect={setSelected} />
-            </div>
+            <Section id="similaires" title={`${result.twins.length} profils les plus proches`}
+              note={`Sur ${result.candidates.toLocaleString('fr-FR')} joueurs comparés avec ${result.comparedOn.length} statistiques.`}>
+              <TwinList twins={result.twins} selected={selected} onSelect={select} />
+            </Section>
           </div>
         )}
 
         {result && !match && !error && (
-          <Alert tone="info">
-            Aucun joueur ne passe ces filtres. Élargissez le poste, l'âge ou le budget.
-          </Alert>
+          <EmptyState title="Personne ne passe ces filtres" action={<Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>Effacer les filtres</Button>}>
+            Augmentez le budget ou l’âge, ou cherchez à tous les postes.
+          </EmptyState>
         )}
       </div>
-    </div>
+    </>
   )
 }
 

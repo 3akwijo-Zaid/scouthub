@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Spinner, cx } from '@/ui'
+import { remember } from '@/lib/recent'
+import { ErrorState, LoadingRows, PageHeader, Section, Segmented, StatRow, cx } from '@/ui'
 import { errorMessage, getClub, getLeague, getLeagues } from './api'
 import { BarList } from './components/BarList'
 import { ClubPanel } from './components/ClubPanel'
 import { ClubTable } from './components/ClubTable'
-import { KpiGrid } from './components/KpiGrid'
 import { MarketStrip } from './components/MarketStrip'
 import { TopLists } from './components/TopLists'
 import { money, monthYear, num, positionsLabel } from './format'
 import type { ClubDashboard, LeagueDashboard, LeaguesOverview, PositionFilter } from './types'
 import './dashboards.css'
 
-const POSITIONS: { value: PositionFilter; label: string }[] = [
-  { value: '', label: 'Tous' },
+const POSITIONS = [
+  { value: 'all', label: 'Tous les postes' },
   { value: 'Attack', label: 'Attaquants' },
   { value: 'Midfield', label: 'Milieux' },
   { value: 'Defender', label: 'Défenseurs' },
@@ -28,22 +28,23 @@ export function DashboardsPage() {
   const [params, setParams] = useSearchParams()
   const position = (params.get('position') ?? '') as PositionFilter
   const clubId = Number(params.get('club')) || undefined
+  const clubName = params.get('clubName')
   const [overview, setOverview] = useState<LeaguesOverview | null>(null)
   const [league, setLeague] = useState<LeagueDashboard | null>(null)
   const [club, setClub] = useState<ClubDashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const clubRef = useRef<HTMLDivElement>(null)
+  const [clubError, setClubError] = useState<string | null>(null)
 
   const leagueCode = params.get('league') ?? overview?.leagues[0]?.code
 
-  const update = (patch: Record<string, string | undefined>) => {
+  const update = (patch: Record<string, string | undefined>, replace = true) => {
     const next = new URLSearchParams(params)
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v)
       else next.delete(k)
     }
-    setParams(next, { replace: true })
+    setParams(next, { replace })
   }
 
   useEffect(() => {
@@ -66,92 +67,80 @@ export function DashboardsPage() {
   }, [leagueCode, position])
 
   useEffect(() => {
+    setClubError(null)
     if (!clubId) { setClub(null); return }
     let live = true
+    window.scrollTo(0, 0)
     getClub(clubId)
-      .then((d) => { if (live) { setClub(d); requestAnimationFrame(() => clubRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })) } })
-      .catch((e) => live && setError(errorMessage(e)))
+      .then((d) => { if (live) setClub(d) })
+      .catch((e) => live && setClubError(errorMessage(e)))
     return () => { live = false }
   }, [clubId])
 
+  // links from other pages know the club by name only: find its id once the league is loaded
+  useEffect(() => {
+    if (!clubName || !league || league.league.code !== leagueCode) return
+    const found = league.clubs.find((c) => c.name === clubName)
+    update({ clubName: undefined, club: found ? String(found.id) : undefined })
+  }, [clubName, league, leagueCode])
+
+  useEffect(() => {
+    if (club) remember({ kind: 'club', to: `/dashboards?league=${club.club.league ?? ''}&club=${club.club.id}`, label: club.club.name, detail: club.club.leagueName })
+  }, [club])
+
   const k = league?.league
 
+  if (clubId) {
+    const params2 = new URLSearchParams(params)
+    params2.delete('club')
+    const back = { to: `/dashboards?${params2}`, label: club?.club.leagueName ?? 'Clubs et ligues' }
+    if (clubError) return <><PageHeader title="Club introuvable" back={back} /><ErrorState>{clubError}</ErrorState></>
+    return club?.club.id === clubId ? <ClubPanel data={club} back={back} /> : <LoadingRows className="h-16" label="Chargement du club" />
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <h1 className="font-display text-4xl font-bold">Clubs et ligues</h1>
-      <p className="mt-2 max-w-2xl text-muted">
-        Valeur, âge et contrats des cinq ligues de la base. Choisissez une ligue, puis un club pour voir son effectif.
-      </p>
+    <>
+      <PageHeader title="Comparer les effectifs"
+        lead="Quel club est jeune, cher, ou proche de la fin de ses contrats ? Choisissez un championnat, puis un club." />
 
-      {error && <Alert tone="danger" className="mt-6">{error}</Alert>}
-
-      {!overview && !error && (
-        <p className="mt-8 flex items-center gap-3 text-muted"><Spinner className="h-4 w-4" /> Chargement des ligues…</p>
-      )}
+      {error && <div className="mb-6"><ErrorState onRetry={() => window.location.reload()}>{error}</ErrorState></div>}
+      {!overview && !error && <LoadingRows rows={3} className="h-24" label="Chargement des championnats" />}
 
       {overview && (
         <>
-          <div className="mt-8">
-            <MarketStrip leagues={overview.leagues} selected={leagueCode}
-              onSelect={(code) => update({ league: code, club: undefined })} />
-            <p className="mt-2 text-xs text-muted">Largeur : part de la valeur marchande totale des cinq ligues.</p>
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="text-sm font-semibold" id="pos-label">Poste</span>
-            <div role="radiogroup" aria-labelledby="pos-label" className="inline-flex flex-wrap rounded-lg bg-surface p-1">
-              {POSITIONS.map((p) => (
-                <button key={p.value || 'all'} type="button" role="radio" aria-checked={position === p.value}
-                  onClick={() => update({ position: p.value || undefined })}
-                  className={cx('rounded-md px-3 py-1.5 text-sm font-semibold transition',
-                    position === p.value ? 'bg-raised text-fg' : 'text-muted hover:text-fg')}>
-                  {p.label}
-                </button>
-              ))}
-            </div>
-            {loading && <Spinner className="h-4 w-4 text-muted" />}
+          <MarketStrip leagues={overview.leagues} selected={leagueCode} onSelect={(code) => update({ league: code })} />
+          <p className="mt-2 hidden text-note text-muted md:block">La largeur donne la part de chaque championnat dans la valeur totale.</p>
+          <div className="mt-6">
+            <Segmented label="Poste" value={position || 'all'} options={POSITIONS} onChange={(v) => update({ position: v === 'all' ? undefined : v })} />
           </div>
         </>
       )}
 
       {league && k && (
-        <div className={cx('mt-6 grid gap-6 transition-opacity [&>*]:min-w-0', loading && 'opacity-60')}>
-          <div>
-            <h2 className="sr-only">{k.name}</h2>
-            <KpiGrid items={[
-              { label: 'Valeur totale', value: money(k.totalMarketValue), note: `${k.clubs} clubs` },
-              { label: 'Valeur médiane', value: money(k.medianMarketValue), note: 'par joueur' },
-              { label: 'Joueurs', value: num(k.players) },
-              { label: 'Âge moyen', value: num(k.averageAge, 1) },
-              { label: 'Moins de 23 ans', value: num(k.under23),
-                note: k.players ? `${Math.round((k.under23 / k.players) * 100)} % des joueurs` : undefined },
-              { label: 'Fins de contrat', value: num(k.expiringContracts), note: `avant ${monthYear(league.expiringBefore)}` },
-            ]} />
-          </div>
+        <div className={cx('mt-8 transition-opacity', loading && 'opacity-60')} aria-busy={loading}>
+          <StatRow items={[
+            { label: 'Valeur totale', value: money(k.totalMarketValue), note: `médiane ${money(k.medianMarketValue)} par joueur` },
+            { label: 'Âge moyen', value: num(k.averageAge, 1),
+              note: k.players ? `${Math.round((k.under23 / k.players) * 100)} % ont moins de 23 ans` : undefined },
+            { label: 'Fins de contrat', value: num(k.expiringContracts), note: `avant ${monthYear(league.expiringBefore)}` },
+          ]} />
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="min-w-0">
-              <h2 className="mb-3 font-display text-2xl font-semibold">Clubs</h2>
-              <ClubTable clubs={league.clubs} selected={clubId} onSelect={(id) => update({ club: String(id) })} />
-            </div>
-            <div className="grid min-w-0 content-start gap-6">
-              <div>
-                <h2 className="mb-3 font-display text-2xl font-semibold">Meilleurs joueurs</h2>
+          <div className="mt-10 grid gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_19rem]">
+            <Section id="clubs" title={`${k.name}, ${k.clubs} clubs`}>
+              <ClubTable clubs={league.clubs} onSelect={(id) => update({ club: String(id) }, false)} />
+            </Section>
+            <div className="grid content-start gap-10 md:grid-cols-2 xl:grid-cols-1">
+              <Section id="tops" title="Joueurs en vue">
                 <TopLists mostValuable={league.mostValuable} topScorers={league.topScorers} topCreators={league.topCreators} />
-              </div>
-              <div className="rounded-xl border border-line/15 bg-surface p-4">
-                <BarList caption="Valeur par poste (tous postes)"
-                  bars={league.positions.map((p) => ({ label: positionsLabel(p.label), value: p.marketValue ?? 0,
-                    display: money(p.marketValue), detail: `${positionsLabel(p.label)} : ${p.players} joueurs, ${money(p.marketValue)}` }))} />
-              </div>
+              </Section>
+              <BarList caption="Valeur par poste" bars={league.positions.map((p) => ({
+                label: positionsLabel(p.label), value: p.marketValue ?? 0, display: money(p.marketValue),
+                detail: `${positionsLabel(p.label)} : ${p.players} joueurs, ${money(p.marketValue)}`,
+              }))} />
             </div>
           </div>
         </div>
       )}
-
-      <div ref={clubRef} className="mt-8 scroll-mt-20">
-        {club && <ClubPanel data={club} onClose={() => update({ club: undefined })} />}
-      </div>
-    </div>
+    </>
   )
 }

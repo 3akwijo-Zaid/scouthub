@@ -58,14 +58,14 @@ export type MetricKey =
   | 'dribblesP90'
 
 export const METRICS: { key: MetricKey; label: string; hint: string }[] = [
-  { key: 'goalsP90', label: 'Buts', hint: '0,35 pour un bon attaquant' },
-  { key: 'assistsP90', label: 'Passes décisives', hint: '0,15 pour un bon créateur' },
-  { key: 'xgP90', label: 'xG', hint: 'buts attendus' },
-  { key: 'progPassesP90', label: 'Passes progressives', hint: '5 pour un milieu relanceur' },
-  { key: 'progCarriesP90', label: 'Conduites progressives', hint: '2,5 pour un ailier' },
-  { key: 'tacklesP90', label: 'Tacles', hint: '2 pour un milieu défensif' },
-  { key: 'interceptionsP90', label: 'Interceptions', hint: '1,4 pour un défenseur' },
-  { key: 'dribblesP90', label: 'Dribbles réussis', hint: '1,5 pour un ailier' },
+  { key: 'goalsP90', label: 'Buts', hint: 'ex. 0,35' },
+  { key: 'assistsP90', label: 'Passes décisives', hint: 'ex. 0,15' },
+  { key: 'xgP90', label: 'xG', hint: 'ex. 0,30' },
+  { key: 'progPassesP90', label: 'Passes progressives', hint: 'ex. 5' },
+  { key: 'progCarriesP90', label: 'Conduites progressives', hint: 'ex. 2,5' },
+  { key: 'tacklesP90', label: 'Tacles', hint: 'ex. 2' },
+  { key: 'interceptionsP90', label: 'Interceptions', hint: 'ex. 1,4' },
+  { key: 'dribblesP90', label: 'Dribbles réussis', hint: 'ex. 1,5' },
 ]
 
 export type ScoutedProfile = { name?: string; position?: string; club?: string } & Partial<Record<MetricKey, number>>
@@ -77,15 +77,4 @@ export interface TwinFilters {
   maxValue?: number
   /** replacement mode: leave out the target's own club */
   excludeOwnClub: boolean
-}
-
-/** Minimal player from GET /players, used by the picker. */
-export interface PlayerHit {
-  id: number
-  name: string
-  position?: string
-  club?: string
-  league?: string
-  age?: number
-  marketValue?: number
 }

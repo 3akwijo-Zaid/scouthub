@@ -1,23 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '@/features/auth/session'
+import { day, num, plural } from '@/lib/format'
+import { remember } from '@/lib/recent'
+import {
+  Alert, Button, Dialog, ErrorState, Facts, LoadingRows, PageHeader, Section, StatRow, TabPanel, Tabs, Tag, cx, showToast,
+} from '@/ui'
 import { deleteDataset, errorMessage, getAnalysisRows, getDataset } from './api'
 import { formatNumber, formatPercent } from './chartData'
 import { ChartWorkbench } from './components/ChartWorkbench'
+import { RecommendedChart } from './components/RecommendedChart'
 import { RowsTable } from './components/RowsTable'
-import { useCountUp } from './hooks/useCountUp'
-import { useSwipe } from './hooks/useSwipe'
 import { canDeleteDataset } from './permissions'
-import { TIERS } from './tiers'
+import { QUALITY } from './quality'
 import type { ColumnInfo, ColumnType, DatasetDetail, QualityReport, Row } from './types'
-import './datasets.css'
 
-const TABS = [
-  { key: 'overview', label: 'Qualité et exploration' },
-  { key: 'columns', label: 'Colonnes' },
-  { key: 'data', label: 'Données' },
-] as const
-type Tab = (typeof TABS)[number]['key']
+type Tab = 'analyse' | 'graphiques' | 'donnees' | 'colonnes' | 'qualite'
 
 const TYPE_LABELS: Record<ColumnType, string> = {
   INTEGER: 'Entier',
@@ -28,295 +26,164 @@ const TYPE_LABELS: Record<ColumnType, string> = {
   TEXT: 'Texte',
 }
 
-/** One dataset: quality scoreboard, exploration workbench, column statistics and raw rows. */
+const BACK = { to: '/datasets', label: 'Cohortes' }
+
+/** One cohort: analysis first, then suggested charts, rows, column statistics and file quality. */
 export function DatasetDetailPage() {
-  const { id } = useParams()
-  const datasetId = Number(id)
+  const datasetId = Number(useParams().id)
   const navigate = useNavigate()
-  const [detail, setDetail] = useState<DatasetDetail | null>(null)
-  const [analysisRows, setAnalysisRows] = useState<Row[]>([])
-  const [analysisComplete, setAnalysisComplete] = useState(false)
-  const [analysisLoading, setAnalysisLoading] = useState(true)
-  const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('overview')
   const user = useSession((s) => s.user)
+  const [detail, setDetail] = useState<DatasetDetail | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [analysis, setAnalysis] = useState<{ rows: Row[]; complete: boolean } | null>(null)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('analyse')
+  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!Number.isFinite(datasetId)) return
-    let cancelled = false
+    let live = true
     setDetail(null)
     setError(null)
-    setAnalysisRows([])
-    setAnalysisComplete(false)
-    setAnalysisLoading(true)
+    setAnalysis(null)
     setAnalysisError(null)
     getDataset(datasetId)
       .then((d) => {
-        if (cancelled) return
+        if (!live) return
         setDetail(d)
-        return getAnalysisRows(datasetId, d.dataset.rowCount)
-          .then((analysis) => {
-            if (cancelled) return
-            setAnalysisRows(analysis.rows)
-            setAnalysisComplete(analysis.complete)
-            setAnalysisLoading(false)
-          })
-          .catch((e) => {
-            if (cancelled) return
-            setAnalysisError(errorMessage(e))
-            setAnalysisLoading(false)
-          })
+        remember({ kind: 'cohort', to: `/datasets/${datasetId}`, label: d.dataset.title, detail: plural(d.dataset.rowCount, 'ligne') })
+        getAnalysisRows(datasetId, d.dataset.rowCount)
+          .then((a) => live && setAnalysis(a))
+          .catch((e) => live && setAnalysisError(errorMessage(e)))
       })
-      .catch((e) => {
-        if (cancelled) return
-        setError(errorMessage(e))
-        setAnalysisLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
+      .catch((e) => live && setError(errorMessage(e)))
+    return () => { live = false }
   }, [datasetId])
 
-  const tabIndex = TABS.findIndex((t) => t.key === tab)
-  const swipe = useSwipe(
-    () => setTab(TABS[Math.min(tabIndex + 1, TABS.length - 1)].key),
-    () => setTab(TABS[Math.max(tabIndex - 1, 0)].key),
-  )
+  if (error) return <><PageHeader title="Cohorte introuvable" back={BACK} /><ErrorState>{error}</ErrorState></>
+  if (!detail) return <LoadingRows rows={5} className="h-16" label="Chargement de la cohorte" />
+
+  const { dataset, quality, columns } = detail
+  const recommendations = detail.recommendations ?? []
 
   async function remove() {
-    if (!detail || !window.confirm(`Supprimer le dataset « ${detail.dataset.title} » ? Cette action est définitive.`)) return
+    setDeleting(true)
     try {
       await deleteDataset(datasetId)
+      showToast(`« ${dataset.title} » est supprimée.`)
       navigate('/datasets')
     } catch (e) {
-      setError(errorMessage(e))
+      setDeleting(false)
+      setConfirming(false)
+      showToast(errorMessage(e))
     }
   }
 
-  if (error) {
-    return (
-      <div className="sh-datasets">
-        <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-          <p role="alert" className="rounded-xl border border-[var(--red)] bg-[rgba(229,72,77,0.12)] px-4 py-3">{error}</p>
-          <Link to="/datasets" className="mt-6 inline-block text-[var(--flood)] hover:underline">Retour aux cohortes</Link>
-        </div>
-      </div>
-    )
-  }
-
-  if (!detail) {
-    return (
-      <div className="sh-datasets">
-        <div className="mx-auto max-w-6xl space-y-6 px-5 py-10 sm:px-8" aria-busy="true">
-          <div className="sh-skeleton h-10 w-2/3" />
-          <div className="sh-skeleton h-56" />
-          <div className="sh-skeleton h-80" />
-        </div>
-      </div>
-    )
-  }
-
-  const { dataset, quality } = detail
-  const canDelete = canDeleteDataset(user, dataset.ownerEmail)
-  const numericColumns = detail.columns.filter((c) => c.type === 'INTEGER' || c.type === 'DECIMAL').length
+  const waiting = analysisError
+    ? <ErrorState>Les lignes n’ont pas pu être chargées. {analysisError}</ErrorState>
+    : <LoadingRows rows={6} label="Chargement des lignes" />
 
   return (
-    <div className="sh-datasets">
-      <div className="mx-auto max-w-6xl px-5 pb-16 pt-8 sm:px-8">
-        <Link to="/datasets" className="text-sm text-[var(--chalk-dim)] transition hover:text-[var(--flood)]">← Toutes les cohortes</Link>
+    <>
+      <PageHeader title={dataset.title} back={BACK}
+        lead={dataset.description ?? `Fichier ${dataset.fileName}`} />
 
-        <header className="sh-pitch-head mt-4 grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
-          <div>
-            <h1 className="font-display text-4xl font-extrabold leading-[0.95] sm:text-6xl">{dataset.title}</h1>
-            {dataset.description && <p className="mt-4 max-w-2xl text-lg text-[var(--chalk-dim)]">{dataset.description}</p>}
-            <dl className="mt-6 grid max-w-2xl grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-              <Meta label="Fichier" value={dataset.fileName} />
-              <Meta label="Catégorie" value={dataset.category ?? 'Aucune'} />
-              <Meta label="Source" value={dataset.source ?? 'Non précisée'} />
-              <Meta label="Importé le" value={new Date(dataset.importedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })} />
-              <Meta label="Par" value={dataset.ownerEmail ?? 'Inconnu'} />
-            </dl>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="Lignes" value={formatNumber(dataset.rowCount)} />
-              <Stat label="Colonnes" value={String(dataset.columnCount)} />
-              <Stat label="Colonnes numériques" value={String(numericColumns)} />
-              <Stat label="Lignes en double" value={formatNumber(detail.duplicateRows)} warn={detail.duplicateRows > 0} />
-            </div>
-          </div>
-          <Scoreboard quality={quality} />
-        </header>
-
-        <div className="mt-10">
-          <TabBar tab={tab} onChange={setTab} />
-        </div>
-
-        <div className="sh-swipe-area pt-6" {...swipe}>
-          {tab === 'overview' && (
-            <div className="space-y-8">
-              <p className="text-xs leading-relaxed text-[var(--chalk-dim)]">Le score résume la structure du fichier (complétude, types, cohérence et doublons). Il ne valide ni l’identité des joueurs, ni la pertinence footballistique, ni la provenance des sources.</p>
-              <Issues issues={quality.issues} />
-              {analysisLoading ? (
-                <section className="space-y-4 rounded-xl border border-line/15 bg-surface p-6" aria-busy="true" aria-label="Chargement de l’atelier d’analyse">
-                  <div className="sh-skeleton h-8 w-1/3" />
-                  <div className="sh-skeleton h-20" />
-                  <div className="sh-skeleton h-72" />
-                </section>
-              ) : analysisError ? (
-                <p role="alert" className="rounded-xl border border-[var(--red)] bg-[rgba(229,72,77,0.12)] px-4 py-3 text-sm">
-                  Impossible de charger les lignes pour l’atelier d’analyse : {analysisError}
-                </p>
-              ) : (
-                <ChartWorkbench rows={analysisRows} columns={detail.columns} totalRows={dataset.rowCount} complete={analysisComplete} />
-              )}
-            </div>
-          )}
-          {tab === 'columns' && <ColumnsTable columns={detail.columns} rowCount={dataset.rowCount} />}
-          {tab === 'data' && <RowsTable datasetId={datasetId} columns={detail.columns} />}
-        </div>
-
-        {canDelete && (
-          <footer className="mt-16 border-t border-[var(--line)] pt-6">
-            <button onClick={remove} className="text-sm text-[var(--chalk-dim)] transition hover:text-[var(--red)]">
-              Supprimer ce dataset
-            </button>
-          </footer>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function Meta({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[var(--chalk-dim)]">{label}</dt>
-      <dd className="truncate" title={value}>{value}</dd>
-    </div>
-  )
-}
-
-function Stat({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <div className="rounded-2xl border border-[var(--line)] bg-[rgba(13,42,34,0.6)] px-4 py-3">
-      <p className="text-xs text-[var(--chalk-dim)]">{label}</p>
-      <p className={`font-display text-3xl font-bold ${warn ? 'text-[var(--red)]' : ''}`}>{value}</p>
-    </div>
-  )
-}
-
-/** The page's one orchestrated moment: the score counts up like a stadium scoreboard. */
-function Scoreboard({ quality }: { quality: QualityReport }) {
-  const score = useCountUp(quality.score)
-  const tier = TIERS[quality.grade]
-  const parts: [string, number, string][] = [
-    ['Complétude', quality.completeness, 'cellules renseignées'],
-    ['Unicité', quality.uniqueness, 'lignes sans doublon'],
-    ['Validité', quality.validity, 'valeurs du bon type'],
-    ['Cohérence', quality.consistency, 'lignes au bon format'],
-  ]
-  return (
-    <section className="sh-scoreboard p-6" aria-label={`Score de qualité ${quality.score.toFixed(1)} sur 100, catégorie ${tier.name}`}>
-      <div className="flex items-end justify-between">
-        <p className="text-sm text-[var(--chalk-dim)]">Score de qualité</p>
-        <span className="font-display rounded-full border px-3 py-0.5 text-sm font-semibold"
-          style={{ borderColor: tier.color, color: tier.color } as CSSProperties}>
-          {tier.name} ({quality.grade})
-        </span>
-      </div>
-      <p className="sh-led mt-1 text-8xl leading-none" aria-hidden>
-        {score.toFixed(1)}<span className="text-3xl opacity-60">/100</span>
-      </p>
-      <div className="mt-6 space-y-3">
-        {parts.map(([label, ratio, hint]) => (
-          <div key={label} title={hint}>
-            <div className="mb-1 flex justify-between text-sm">
-              <span>{label}</span>
-              <span className="tabular-nums text-[var(--chalk-dim)]">{formatPercent(ratio)}</span>
-            </div>
-            <div className="sh-bar"><span style={{ width: `${Math.round(ratio * 100)}%` }} /></div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function Issues({ issues }: { issues: string[] }) {
-  if (issues.length === 0) {
-    return <p className="sh-panel px-5 py-4 text-[#7fd8a6]">Aucun problème détecté dans ce fichier.</p>
-  }
-  return (
-    <section className="sh-panel px-5 py-4">
-      <h2 className="font-display mb-3 text-2xl font-bold">À vérifier avant d'utiliser ces données</h2>
-      <ul className="space-y-2">
-        {issues.map((issue) => (
-          <li key={issue} className="flex gap-3 text-sm">
-            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-sm bg-[var(--flood)]" aria-hidden />
-            {issue}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** Tabs with an indicator that slides to the selected tab; swipe left/right also changes tab. */
-function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 })
-
-  useLayoutEffect(() => {
-    const update = () => {
-      const el = refs.current[tab]
-      if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth })
-    }
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [tab])
-
-  return (
-    <div className="sh-tabs overflow-x-auto" role="tablist" aria-label="Sections du dataset">
-      {TABS.map((t) => (
-        <button key={t.key} ref={(el) => { refs.current[t.key] = el }} role="tab" aria-selected={tab === t.key}
-          onClick={() => onChange(t.key)} className="sh-tab whitespace-nowrap">
-          {t.label}
+      <p className="-mt-3 mb-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
+        <span>{plural(dataset.rowCount, 'ligne')}, {plural(dataset.columnCount, 'colonne')}</span>
+        <button type="button" onClick={() => setTab('qualite')} className="rounded" aria-label={`Qualité du fichier : ${QUALITY[quality.grade].label}, voir le détail`}>
+          <Tag tone={QUALITY[quality.grade].tone}>{QUALITY[quality.grade].label}, {num(quality.score, 0)} sur 100</Tag>
         </button>
-      ))}
-      <span className="sh-tab-indicator" style={{ left: indicator.left, width: indicator.width }} aria-hidden />
+      </p>
+
+      <Tabs id="cohorte" label="Sections de la cohorte" value={tab} onChange={setTab} options={[
+        { value: 'analyse', label: 'Analyser' },
+        ...(recommendations.length ? [{ value: 'graphiques' as const, label: 'Graphiques conseillés' }] : []),
+        { value: 'donnees', label: 'Lignes' },
+        { value: 'colonnes', label: 'Colonnes' },
+        { value: 'qualite', label: 'Qualité du fichier' },
+      ]} />
+
+      <TabPanel id="cohorte" value={tab} className="pt-7">
+        {tab === 'analyse' && (analysis
+          ? <ChartWorkbench rows={analysis.rows} columns={columns} totalRows={dataset.rowCount} complete={analysis.complete} />
+          : waiting)}
+        {tab === 'graphiques' && (analysis ? (
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2 [&>*]:min-w-0">
+            {[...recommendations].sort((a, b) => a.priority - b.priority).map((r) => <RecommendedChart key={`${r.chart}-${r.columns.join()}`} recommendation={r} rows={analysis.rows} columns={columns} />)}
+          </div>
+        ) : waiting)}
+        {tab === 'donnees' && <RowsTable datasetId={datasetId} columns={columns} />}
+        {tab === 'colonnes' && <ColumnsTable columns={columns} rowCount={dataset.rowCount} />}
+        {tab === 'qualite' && <Quality detail={detail} quality={quality} onDelete={canDeleteDataset(user, dataset.ownerEmail) ? () => setConfirming(true) : undefined} />}
+      </TabPanel>
+
+      {confirming && (
+        <Dialog title={`Supprimer « ${dataset.title} » ?`} onClose={() => setConfirming(false)} locked={deleting}>
+          <p className="text-muted">Le fichier et ses {num(dataset.rowCount)} lignes seront supprimés pour toute l’équipe. Cette action est définitive.</p>
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirming(false)} disabled={deleting}>Garder la cohorte</Button>
+            <Button variant="danger" onClick={() => void remove()} loading={deleting}>Supprimer la cohorte</Button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function Quality({ detail, quality, onDelete }: { detail: DatasetDetail; quality: QualityReport; onDelete?: () => void }) {
+  const { dataset } = detail
+  return (
+    <div className="grid gap-10">
+      <Section id="controle" title="Contrôle du fichier" note="Ce score juge le fichier, pas les joueurs : il ne dit rien de leur niveau ni de l’exactitude de la source.">
+        <StatRow items={[
+          { label: 'Cellules remplies', value: formatPercent(quality.completeness) },
+          { label: 'Lignes uniques', value: formatPercent(quality.uniqueness), note: detail.duplicateRows > 0 ? plural(detail.duplicateRows, 'doublon') : undefined },
+          { label: 'Valeurs du bon type', value: formatPercent(quality.validity) },
+          { label: 'Lignes au bon format', value: formatPercent(quality.consistency) },
+        ]} />
+      </Section>
+      <Section id="verifier" title="À vérifier">
+        {quality.issues.length === 0 ? <Alert tone="success">Aucun problème trouvé dans ce fichier.</Alert> : (
+          <ul className="grid max-w-3xl list-disc gap-1.5 pl-5 marker:text-warn">{quality.issues.map((i) => <li key={i}>{i}</li>)}</ul>
+        )}
+      </Section>
+      <Section id="origine" title="Origine">
+        <Facts className="max-w-3xl" items={[
+          { label: 'Fichier', value: dataset.fileName },
+          { label: 'Catégorie', value: dataset.category },
+          { label: 'Source', value: dataset.source },
+          { label: 'Importée le', value: day(dataset.importedAt) },
+          { label: 'Par', value: dataset.ownerEmail },
+        ]} />
+        {onDelete && <Button variant="danger" className="mt-7" onClick={onDelete}>Supprimer la cohorte</Button>}
+      </Section>
     </div>
   )
 }
 
 function ColumnsTable({ columns, rowCount }: { columns: ColumnInfo[]; rowCount: number }) {
-  const headers = ['Colonne', 'Type', 'Manquantes', 'Distinctes', 'Invalides', 'Min', 'Moyenne', 'Médiane', 'Max', 'Écart-type', 'Aberrantes', 'Valeurs fréquentes']
+  const num1 = ['Manquantes', 'Distinctes', 'Invalides', 'Minimum', 'Moyenne', 'Médiane', 'Maximum', 'Aberrantes']
   return (
-    <div className="sh-panel max-h-[70vh] overflow-auto">
-      <table className="sh-table text-sm">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Statistiques des colonnes">
+      <table className="sh-table">
         <thead>
-          <tr>{headers.map((h) => <th key={h}>{h}</th>)}</tr>
+          <tr><th scope="col">Colonne</th><th scope="col">Type</th>{num1.map((h) => <th key={h} scope="col" className="text-right">{h}</th>)}<th scope="col">Valeurs fréquentes</th></tr>
         </thead>
         <tbody>
           {columns.map(({ name, profile: p }) => (
-            <tr key={name}>
-              <td className="font-medium">
-                {name}
-                {p.geoRole && <span className="ml-1 text-xs text-[var(--sky)]">{p.geoRole === 'LATITUDE' ? 'latitude' : 'longitude'}</span>}
-              </td>
-              <td className="text-[var(--chalk-dim)]">{TYPE_LABELS[p.type]}</td>
-              <td>{formatNumber(p.missing)} <span className="text-xs text-[var(--chalk-dim)]">{formatPercent(rowCount ? p.missing / rowCount : 0)}</span></td>
-              <td>{formatNumber(p.distinct)}</td>
-              <td className={p.invalid > 0 ? 'text-[var(--red)]' : ''}>{formatNumber(p.invalid)}</td>
-              <td>{p.type === 'DATE' ? p.minDate ?? '—' : formatNumber(p.min)}</td>
-              <td>{formatNumber(p.mean)}</td>
-              <td>{formatNumber(p.median)}</td>
-              <td>{p.type === 'DATE' ? p.maxDate ?? '—' : formatNumber(p.max)}</td>
-              <td>{formatNumber(p.stdDev)}</td>
-              <td className={p.outliers ? 'text-[var(--flood)]' : ''}>{p.outliers ?? '—'}</td>
-              <td className="max-w-64 truncate text-xs text-[var(--chalk-dim)]">
-                {p.topValues?.slice(0, 3).map((v) => `${v.value} (${v.count})`).join(', ') ?? '—'}
-              </td>
+            <tr key={name} className="[&>td]:whitespace-nowrap">
+              <th scope="row" className="!border-line/15 !text-body !font-semibold !text-fg">{name}</th>
+              <td className="text-muted">{TYPE_LABELS[p.type]}</td>
+              <td className="text-right">{formatNumber(p.missing)}{p.missing > 0 && <span className="ml-1.5 text-note text-muted">{formatPercent(rowCount ? p.missing / rowCount : 0)}</span>}</td>
+              <td className="text-right">{formatNumber(p.distinct)}</td>
+              <td className={cx('text-right', p.invalid > 0 && 'font-semibold text-down')}>{formatNumber(p.invalid)}</td>
+              <td className="text-right">{p.type === 'DATE' ? p.minDate ?? '–' : formatNumber(p.min)}</td>
+              <td className="text-right">{formatNumber(p.mean)}</td>
+              <td className="text-right">{formatNumber(p.median)}</td>
+              <td className="text-right">{p.type === 'DATE' ? p.maxDate ?? '–' : formatNumber(p.max)}</td>
+              <td className={cx('text-right', !!p.outliers && 'font-semibold text-warn')}>{p.outliers ?? '–'}</td>
+              <td className="max-w-64 truncate text-note text-muted">{p.topValues?.slice(0, 3).map((v) => `${v.value} (${v.count})`).join(', ') ?? '–'}</td>
             </tr>
           ))}
         </tbody>

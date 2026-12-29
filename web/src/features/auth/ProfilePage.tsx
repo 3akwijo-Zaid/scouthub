@@ -1,40 +1,25 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { api, toApiError, type ApiError } from '@/lib/api'
-import { Alert, Button, Field, RoleBadge } from '@/ui'
+import { day } from '@/lib/format'
+import { Alert, Button, Facts, Field, PageHeader, RoleBadge } from '@/ui'
 import { useSession } from './session'
 import type { User } from './types'
 
-const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
-const formatDate = (iso: string | null) => (iso ? dateTime.format(new Date(iso)) : '—')
 
 export function ProfilePage() {
   const user = useSession((s) => s.user)
   if (!user) return null
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <header>
-        <p className="sh-label">Mon compte</p>
-        <h1 className="mt-1 text-4xl font-bold">{user.fullName ?? user.email}</h1>
-      </header>
-
-      <section className="sh-card grid gap-4 p-5 sm:grid-cols-2">
-        <Info label="E-mail">{user.email}</Info>
-        <Info label="Rôle"><RoleBadge role={user.role} /></Info>
-        <Info label="Membre depuis">{formatDate(user.createdAt)}</Info>
-        <Info label="Dernière connexion">{formatDate(user.lastLoginAt)}</Info>
-      </section>
-
+    <div className="max-w-2xl">
+      <PageHeader title="Votre compte" />
+      <Facts items={[
+        { label: 'E-mail', value: user.email },
+        { label: 'Rôle', value: <RoleBadge role={user.role} /> },
+        { label: 'Membre depuis', value: day(user.createdAt) },
+      ]} />
+      <p className="mt-4 text-note text-muted">Pour changer de rôle, adressez-vous à un administrateur.</p>
       <NameForm user={user} />
       <PasswordForm />
-    </div>
-  )
-}
-
-function Info({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <p className="sh-label">{label}</p>
-      <div className="mt-1">{children}</div>
     </div>
   )
 }
@@ -58,14 +43,14 @@ function NameForm({ user }: { user: User }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="sh-card flex flex-col gap-4 p-5">
-      <h2 className="text-2xl font-bold">Profil</h2>
+    <form onSubmit={onSubmit} className="mt-10 grid gap-4">
+      <h2 className="text-section">Votre nom</h2>
       {state.error && <Alert tone="danger">{state.error.message}</Alert>}
       {state.saved && <Alert tone="success">Nom enregistré.</Alert>}
       <Field id="profile-name" label="Nom complet" autoComplete="name" maxLength={150} value={fullName}
         onChange={(e) => { setFullName(e.target.value); setState((s) => ({ ...s, saved: false })) }}
         error={state.error?.fields.fullName} />
-      <div><Button type="submit" variant="secondary" loading={state.saving} disabled={unchanged}>Enregistrer</Button></div>
+      <div><Button type="submit" variant="secondary" loading={state.saving} disabled={unchanged}>Enregistrer le nom</Button></div>
     </form>
   )
 }
@@ -95,8 +80,8 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="sh-card flex flex-col gap-4 p-5">
-      <h2 className="text-2xl font-bold">Mot de passe</h2>
+    <form onSubmit={onSubmit} className="mt-10 grid gap-4">
+      <h2 className="text-section">Mot de passe</h2>
       {state.error && <Alert tone="danger">{state.error.message}</Alert>}
       {state.saved && <Alert tone="success">Mot de passe modifié.</Alert>}
       <Field id="pw-current" label="Mot de passe actuel" type="password" autoComplete="current-password"
@@ -104,8 +89,8 @@ function PasswordForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="pw-new" label="Nouveau mot de passe" type="password" autoComplete="new-password" maxLength={72}
           hint="8 caractères minimum." value={form.newPassword} onChange={set('newPassword')} error={state.error?.fields.newPassword} />
-        <Field id="pw-confirm" label="Confirmer" type="password" autoComplete="new-password" maxLength={72}
-          value={form.confirm} onChange={set('confirm')} error={mismatch ? 'Ne correspond pas.' : undefined} />
+        <Field id="pw-confirm" label="Nouveau mot de passe, encore" type="password" autoComplete="new-password" maxLength={72}
+          value={form.confirm} onChange={set('confirm')} error={mismatch ? 'Les deux mots de passe sont différents.' : undefined} />
       </div>
       <div><Button type="submit" variant="secondary" loading={state.saving} disabled={!canSubmit}>Changer le mot de passe</Button></div>
     </form>

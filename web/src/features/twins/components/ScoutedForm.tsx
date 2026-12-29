@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Button } from '@/ui'
+import { Button, Select } from '@/ui'
 import { METRICS, type MetricKey, type ScoutedProfile } from '../types'
 
 const POSITIONS = [
@@ -43,46 +43,31 @@ export function ScoutedForm({ onSubmit, loading }: { onSubmit: (p: ScoutedProfil
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form onSubmit={submit} noValidate className="grid gap-5">
       <div className="grid gap-4 sm:grid-cols-3">
-        <label className="flex flex-col gap-2 text-sm font-semibold">
-          Nom
-          <input className="sh-input font-normal" value={name} onChange={(e) => setName(e.target.value)} placeholder="Joueur scouté" maxLength={150} />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-semibold">
-          Club
-          <input className="sh-input font-normal" value={club} onChange={(e) => setClub(e.target.value)} placeholder="Optionnel" maxLength={150} />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-semibold">
-          Poste
-          <select className="sh-input font-normal" value={position} onChange={(e) => setPosition(e.target.value)}>
-            {POSITIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </label>
+        <label className="grid gap-1.5"><span className="sh-label">Nom</span>
+          <input className="sh-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Facultatif" maxLength={150} /></label>
+        <label className="grid gap-1.5"><span className="sh-label">Club</span>
+          <input className="sh-input" value={club} onChange={(e) => setClub(e.target.value)} placeholder="Facultatif" maxLength={150} /></label>
+        <Select label="Poste" value={position} onChange={setPosition}>
+          {POSITIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </Select>
       </div>
       <fieldset>
-        <legend className="text-sm font-semibold">Statistiques par 90 minutes</legend>
-        <p className="mt-1 text-sm text-muted">Laissez vide ce que vous ne connaissez pas : seules les valeurs saisies sont comparées.</p>
-        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <legend className="font-semibold">Ses statistiques par 90 minutes</legend>
+        <p className="text-note text-muted">Trois suffisent. Une case vide n’est pas comparée.</p>
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           {METRICS.map((m) => (
-            <label key={m.key} className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium">{m.label}</span>
-              <input
-                className="sh-input tabular-nums"
-                inputMode="decimal"
-                placeholder={m.hint}
-                aria-label={`${m.label} par 90 minutes`}
-                value={values[m.key] ?? ''}
-                onChange={(e) => setValues((v) => ({ ...v, [m.key]: e.target.value }))}
-              />
+            <label key={m.key} className="grid content-start gap-1.5">
+              <span className="sh-label">{m.label}</span>
+              <input className="sh-input" inputMode="decimal" placeholder={m.hint} aria-label={`${m.label} par 90 minutes`}
+                value={values[m.key] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [m.key]: e.target.value }))} />
             </label>
           ))}
         </div>
       </fieldset>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <div>
-        <Button type="submit" loading={loading}>Trouver ses jumeaux</Button>
-      </div>
+      {error && <p role="alert" className="font-medium text-down">{error}</p>}
+      <div><Button type="submit" loading={loading}>Trouver des joueurs similaires</Button></div>
     </form>
   )
 }

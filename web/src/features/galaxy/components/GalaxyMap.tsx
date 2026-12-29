@@ -2,15 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DeckGL from '@deck.gl/react'
 import { OrthographicView, type OrthographicViewState, type PickingInfo, type ViewStateChangeParameters } from '@deck.gl/core'
 import { ScatterplotLayer } from '@deck.gl/layers'
-import { Button, cx } from '@/ui'
-import {
-  clusterName,
-  formatMoneyCompact,
-  leagueLabel,
-  positionLabel,
-  positionMeta,
-  subPositionLabel,
-} from '../format'
+import { leagueLabel, money, playerLine } from '@/lib/format'
+import { Button } from '@/ui'
+import { clusterName, POSITION_ORDER, positionMeta } from '../format'
 import type { GalaxyPlayer } from '../types'
 
 interface GalaxyMapProps {
@@ -71,7 +65,7 @@ function fitView(points: GalaxyPlayer[], width: number, height: number): ViewSta
 
 function pointColor(player: GalaxyPlayer): [number, number, number, number] {
   const { rgb } = positionMeta(player.position)
-  return [rgb[0], rgb[1], rgb[2], player.cluster === -1 ? 130 : 228]
+  return [rgb[0], rgb[1], rgb[2], player.cluster === -1 ? 90 : 205]
 }
 
 /** deck.gl OrthographicView scatter map: pan, zoom, hover tooltip, click to pin a player. */
@@ -106,18 +100,20 @@ export function GalaxyMap({ players, allPlayers, selectedId, focusRequest, onSel
     if (hover && !players.some((player) => player.id === hover.player.id)) setHover(null)
   }, [players, hover])
 
-  // Picking a search result pans the map to that point without changing the zoom.
-  const focusNonce = focusRequest?.nonce ?? null
-  const focusPlayerId = focusRequest?.playerId ?? null
+  // Centre on the requested player once the map has a size (it may be asked before the first layout),
+  // closer than the full view so that his neighbours can be told apart. Each request is handled once.
+  const handledFocus = useRef(0)
   useEffect(() => {
-    if (focusNonce == null || focusPlayerId == null) return
-    const target = allPlayers.find((player) => player.id === focusPlayerId)
-    if (!target) return
+    if (!focusRequest || !size.width || !size.height || handledFocus.current === focusRequest.nonce) return
+    const player = allPlayers.find((p) => p.id === focusRequest.playerId)
+    if (!player) return
+    handledFocus.current = focusRequest.nonce
     hasInteracted.current = true
-    setViewState((previous) => (previous
-      ? { ...previous, target: [target.x, target.y, 0] }
-      : previous))
-  }, [focusNonce, focusPlayerId, allPlayers])
+    setViewState((previous) => {
+      const full = fitView(allPlayers, size.width, size.height)
+      return { ...full, zoom: Math.max(previous?.zoom ?? 0, full.zoom + 1.5), target: [player.x, player.y, 0] }
+    })
+  }, [focusRequest, allPlayers, size.width, size.height])
 
   const handleViewStateChange = useCallback(({ viewState: next }: ViewStateChangeParameters<OrthographicViewState>) => {
     hasInteracted.current = true
@@ -154,7 +150,7 @@ export function GalaxyMap({ players, allPlayers, selectedId, focusRequest, onSel
       stroked: false,
       pickable: true,
       autoHighlight: true,
-      highlightColor: [255, 255, 255, 90],
+      highlightColor: [255, 255, 255, 255],
       onHover: handleHover,
     })
     const halo = new ScatterplotLayer<GalaxyPlayer>({
@@ -165,8 +161,8 @@ export function GalaxyMap({ players, allPlayers, selectedId, focusRequest, onSel
       radiusUnits: 'pixels',
       filled: false,
       stroked: true,
-      getLineColor: [255, 255, 255, 235],
-      getLineWidth: 2,
+      getLineColor: [255, 255, 255, 255],
+      getLineWidth: 2.5,
       lineWidthUnits: 'pixels',
       pickable: false,
     })
@@ -194,132 +190,50 @@ export function GalaxyMap({ players, allPlayers, selectedId, focusRequest, onSel
     : 0
   const tooltipTop = hover ? Math.max(8, Math.min(Math.max(8, size.height - 132), hover.y - 18)) : 0
 
+  const tool = 'grid h-11 w-11 place-items-center text-xl font-semibold hover:bg-mist disabled:opacity-40 sm:h-10 sm:w-10'
+
   return (
-    <div
-      ref={containerRef}
-      className="sh-galaxy-map relative h-[420px] w-full overflow-hidden rounded-xl border border-line/15 sm:h-[520px] xl:h-[620px]"
-      role="region"
-      aria-label="Carte interactive des profils de jeu"
-    >
-      {canInteract && (
-        <DeckGL
-          width={size.width}
-          height={size.height}
-          views={GALAXY_VIEW}
-          viewState={viewState}
-          layers={layers}
-          onViewStateChange={handleViewStateChange}
-          onClick={handleClick}
-          getCursor={({ isHovering }) => (isHovering ? 'pointer' : 'grab')}
-        />
-      )}
+    <div>
+      <div ref={containerRef} role="region" aria-label="Carte des styles de jeu"
+        className="relative h-[26rem] w-full overflow-hidden rounded-panel bg-mist sm:h-[34rem] xl:h-[40rem] [&_canvas]:outline-none">
+        {canInteract && (
+          <DeckGL width={size.width} height={size.height} views={GALAXY_VIEW} viewState={viewState} layers={layers}
+            onViewStateChange={handleViewStateChange} onClick={handleClick} getCursor={({ isHovering }) => (isHovering ? 'pointer' : 'grab')} />
+        )}
 
-      <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line/15 bg-bg/80 px-3 py-2 text-[11px] text-muted backdrop-blur">
-        {(['Attack', 'Midfield', 'Defender'] as const).map((position) => (
-          <span key={position} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: positionMeta(position).hex }} aria-hidden="true" />
-            {positionLabel(position)}
-          </span>
+        <div className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-control border border-line/40 bg-surface">
+          <button type="button" className={tool} onClick={() => zoomBy(0.6)} disabled={!canInteract} aria-label="Zoomer">+</button>
+          <button type="button" className={`${tool} border-y border-line/30`} onClick={() => zoomBy(-0.6)} disabled={!canInteract} aria-label="Dézoomer">−</button>
+          <button type="button" className={tool} onClick={recenter} disabled={!canInteract} aria-label="Recentrer sur les joueurs affichés" title="Recentrer">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="12" cy="12" r="4" /><path d="M12 3v4M12 17v4M3 12h4M17 12h4" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        {players.length === 0 && (
+          <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 p-6 text-center">
+            <p className="font-semibold">Personne ne correspond à ces filtres.</p>
+            <Button variant="secondary" size="sm" onClick={onReset}>Effacer les filtres</Button>
+          </div>
+        )}
+
+        {hover && (
+          <div role="tooltip" style={{ left: tooltipLeft, top: tooltipTop, width: TOOLTIP_WIDTH }}
+            className="pointer-events-none absolute z-20 rounded-control border border-line/35 bg-surface px-3 py-2 text-note">
+            <p className="font-semibold">{hover.player.name}</p>
+            <p className="text-muted">{playerLine(hover.player)}{hover.player.league ? ` (${leagueLabel(hover.player.league)})` : ''}</p>
+            <p>{clusterName(hover.player.cluster)}, {money(hover.player.marketValue)}</p>
+          </div>
+        )}
+        {selectedPlayer && <span className="sr-only" aria-live="polite">Joueur choisi : {selectedPlayer.name}.</span>}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-note">
+        {POSITION_ORDER.map((position) => (
+          <li key={position} className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: positionMeta(position).hex }} aria-hidden="true" />{positionMeta(position).label}</li>
         ))}
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          <span className="h-2 w-2 rounded-full border border-muted/80 bg-muted/25" aria-hidden="true" />
-          Profil atypique
-        </span>
-      </div>
-
-      <div className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-lg border border-line/15 bg-bg/85 shadow-lg shadow-black/20 backdrop-blur">
-        <button
-          type="button"
-          className="grid h-9 w-9 place-items-center text-lg font-semibold text-fg transition hover:bg-raised disabled:opacity-40"
-          onClick={() => zoomBy(0.6)}
-          disabled={!canInteract}
-          aria-label="Zoomer sur la carte"
-          title="Zoomer"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="grid h-9 w-9 place-items-center border-y border-line/15 text-lg font-semibold text-fg transition hover:bg-raised disabled:opacity-40"
-          onClick={() => zoomBy(-0.6)}
-          disabled={!canInteract}
-          aria-label="Dézoomer sur la carte"
-          title="Dézoomer"
-        >
-          −
-        </button>
-        <button
-          type="button"
-          className="grid h-9 w-9 place-items-center text-muted transition hover:bg-raised hover:text-fg disabled:opacity-40"
-          onClick={recenter}
-          disabled={!canInteract}
-          aria-label="Recentrer la carte sur les joueurs affichés"
-          title="Recentrer"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 3v4M12 17v4M3 12h4M17 12h4" strokeLinecap="round" />
-          </svg>
-        </button>
-      </div>
-
-      {players.length > 0 && viewState === null && (
-        <p className="absolute inset-0 grid place-items-center text-sm text-muted">Préparation de la carte…</p>
-      )}
-
-      {players.length === 0 && allPlayers.length > 0 && (
-        <div className="absolute inset-0 z-10 grid place-items-center bg-bg/40 p-6 backdrop-blur-[2px]">
-          <div className="max-w-sm rounded-xl border border-line/15 bg-surface/95 p-5 text-center shadow-xl shadow-black/30">
-            <p className="font-semibold">Aucun joueur ne correspond à ces filtres.</p>
-            <p className="mt-1 text-sm text-muted">Élargissez le poste, le championnat ou le groupe pour retrouver des points.</p>
-            <Button variant="secondary" size="sm" className="mt-4" onClick={onReset}>Réinitialiser les filtres</Button>
-          </div>
-        </div>
-      )}
-
-      {allPlayers.length === 0 && (
-        <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted">
-          Aucun joueur n’est disponible dans la projection Galaxy.
-        </div>
-      )}
-
-      <p className="pointer-events-none absolute bottom-3 left-3 z-10 hidden rounded-md bg-bg/70 px-2.5 py-1.5 text-[11px] text-muted backdrop-blur sm:block">
-        Glisser pour déplacer · molette pour zoomer · cliquer un point pour l’épingler
-      </p>
-      <p className="pointer-events-none absolute bottom-3 right-3 z-10 rounded-md bg-bg/70 px-2.5 py-1.5 text-[11px] text-muted backdrop-blur sm:hidden">
-        Touchez un point pour l’épingler
-      </p>
-
-      {hover && (
-        <div
-          className={cx(
-            'pointer-events-none absolute z-20 rounded-lg border border-line/25 bg-surface/95 p-3 shadow-xl shadow-black/40 backdrop-blur',
-          )}
-          style={{ left: tooltipLeft, top: tooltipTop, width: TOOLTIP_WIDTH }}
-          role="tooltip"
-        >
-          <p className="truncate text-sm font-semibold">{hover.player.name}</p>
-          <p className="mt-0.5 truncate text-xs text-muted">
-            {positionLabel(hover.player.position)}
-            {subPositionLabel(hover.player.subPosition) ? ` · ${subPositionLabel(hover.player.subPosition)}` : ''}
-          </p>
-          <p className="mt-1 truncate text-xs text-muted">
-            {[hover.player.club, hover.player.league ? leagueLabel(hover.player.league) : null].filter(Boolean).join(' · ') || 'Club et championnat non renseignés'}
-          </p>
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line/15 pt-2 text-[11px]">
-            <span className="text-muted">{clusterName(hover.player.cluster)}</span>
-            {formatMoneyCompact(hover.player.marketValue) && (
-              <span className="tabular-nums text-fg">{formatMoneyCompact(hover.player.marketValue)}</span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {selectedPlayer && (
-        <span className="sr-only" aria-live="polite">
-          Joueur sélectionné : {selectedPlayer.name}.
-        </span>
-      )}
+        <li className="inline-flex items-center gap-2 text-muted"><span className="h-2 w-2 rounded-full bg-muted/50" aria-hidden="true" />Plus pâle : style à part, hors groupe</li>
+      </ul>
     </div>
   )
 }

@@ -9,19 +9,18 @@ const W = 1080
 const H = 1350
 const C = {
   bg: '#0b1120',
-  surface: '#131a2e',
-  line: 'rgba(120,140,184,0.18)',
-  fg: '#eef2f8',
-  muted: '#8a9cc4',
+  line: 'rgba(255,255,255,0.14)',
+  fg: '#ffffff',
+  muted: '#9cacd0',
   target: '#22c55e',
-  twin: '#3b6fd8',
+  twin: '#5583e6',
 }
 
 export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promise<Blob> {
   await Promise.all([
-    document.fonts.load('700 120px "Barlow Condensed"'),
-    document.fonts.load('600 40px "Barlow Condensed"'),
-    document.fonts.load('500 28px Barlow'),
+    document.fonts.load('700 120px "Besley Variable"'),
+    document.fonts.load('600 36px "Besley Variable"'),
+    document.fonts.load('500 28px "Libre Franklin Variable"'),
   ])
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -34,9 +33,9 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
 
   // title
   g.fillStyle = C.muted
-  g.font = '500 30px Barlow'
+  g.font = '500 30px "Libre Franklin Variable"'
   g.textAlign = 'center'
-  g.fillText('Jumeau statistique', W / 2, 96)
+  g.fillText('Jumeaux statistiques', W / 2, 96)
 
   // names
   nameBlock(g, target, 80, 'left', C.target)
@@ -45,10 +44,10 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
   // score in the seam
   g.textAlign = 'center'
   g.fillStyle = C.fg
-  g.font = '700 190px "Barlow Condensed"'
+  g.font = '700 150px "Besley Variable"'
   g.fillText(`${Math.round(match.score)}%`, W / 2, 500)
   g.fillStyle = C.muted
-  g.font = '500 28px Barlow'
+  g.font = '500 28px "Libre Franklin Variable"'
   g.fillText('de similarité', W / 2, 545)
 
   // mirrored bars
@@ -58,7 +57,7 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
   match.breakdown.forEach((m, i) => {
     const y = top + i * rowH
     g.fillStyle = C.muted
-    g.font = '500 24px Barlow'
+    g.font = '500 24px "Libre Franklin Variable"'
     g.textAlign = 'center'
     g.fillText(m.label, W / 2, y + 18)
 
@@ -73,7 +72,7 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
     roundRect(g, W / 2 + 20, barY, half * Math.max(0.02, m.twinPercentile / 100), 18)
 
     g.fillStyle = C.fg
-    g.font = '600 30px "Barlow Condensed"'
+    g.font = '600 26px "Besley Variable"'
     g.textAlign = 'right'
     g.fillText(decimal(m.targetValue), W / 2 - 40 - half, barY + 16)
     g.textAlign = 'left'
@@ -85,12 +84,12 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
   g.textAlign = 'center'
   if (verdict) {
     g.fillStyle = verdict.cheaper ? C.target : C.fg
-    g.font = '600 40px "Barlow Condensed"'
+    g.font = '600 36px "Besley Variable"'
     g.fillText(`Même profil, ${verdict.text}`, W / 2, H - 120)
   }
   g.fillStyle = C.muted
-  g.font = '500 24px Barlow'
-  g.fillText('ScoutHub · rangs centiles par 90 minutes', W / 2, H - 64)
+  g.font = '500 24px "Libre Franklin Variable"'
+  g.fillText('ScoutHub. Barres : rang parmi les joueurs de champ, par 90 minutes', W / 2, H - 64)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Export impossible'))), 'image/png'))
@@ -101,15 +100,15 @@ function nameBlock(g: CanvasRenderingContext2D, p: TwinPlayer, x: number, align:
   g.fillStyle = color
   g.fillRect(align === 'left' ? x : x - 64, 150, 64, 6)
   g.fillStyle = C.fg
-  g.font = '700 54px "Barlow Condensed"'
+  g.font = '700 44px "Besley Variable"'
   fitText(g, p.name, x, 222, 400)
   g.fillStyle = C.muted
-  g.font = '500 24px Barlow'
-  fitText(g, [roleLabel(p), p.club].filter(Boolean).join(', ') || 'Profil saisi', x, 262, 400)
+  g.font = '500 24px "Libre Franklin Variable"'
+  fitText(g, [roleLabel(p.subPosition ?? p.position), p.club].filter(Boolean).join(', ') || 'Profil saisi', x, 262, 400)
   const facts = [p.age != null ? `${p.age} ans` : null, money(p.marketValue)].filter(Boolean).join(', ')
   if (facts) {
     g.fillStyle = C.fg
-    g.font = '600 30px "Barlow Condensed"'
+    g.font = '600 26px "Besley Variable"'
     g.fillText(facts, x, 304)
   }
 }

@@ -1,34 +1,44 @@
 /** ScoutHub design tokens: colours are CSS variables defined in src/styles/index.css. */
 /** @type {import('tailwindcss').Config} */
+const token = (name) => `rgb(var(--sh-${name}) / <alpha-value>)`
+
 export default {
   // paths relative to this file, not to the current directory
   content: { relative: true, files: ['./index.html', './src/**/*.{ts,tsx}'] },
   theme: {
     extend: {
       colors: {
-        bg: 'rgb(var(--sh-bg) / <alpha-value>)',
-        surface: 'rgb(var(--sh-surface) / <alpha-value>)',
-        raised: 'rgb(var(--sh-raised) / <alpha-value>)',
-        line: 'rgb(var(--sh-line) / <alpha-value>)',
-        fg: 'rgb(var(--sh-fg) / <alpha-value>)',
-        muted: 'rgb(var(--sh-muted) / <alpha-value>)',
-        accent: 'rgb(var(--sh-accent) / <alpha-value>)',
-        'accent-fg': 'rgb(var(--sh-accent-fg) / <alpha-value>)',
-        action: 'rgb(var(--sh-action) / <alpha-value>)',
-        danger: 'rgb(var(--sh-danger) / <alpha-value>)',
-        warn: 'rgb(var(--sh-warn) / <alpha-value>)',
-        info: 'rgb(var(--sh-info) / <alpha-value>)',
+        bg: token('bg'),
+        surface: token('surface'),
+        mist: token('mist'),
+        raised: token('raised'),
+        line: token('line'),
+        fg: token('fg'),
+        muted: token('muted'),
+        accent: token('accent'),
+        action: token('action'),
+        pitch: token('pitch'),
+        sky: token('sky'),
+        blue: token('blue'),
+        up: token('up'),
+        down: token('down'),
+        warn: token('warn'),
       },
       fontFamily: {
-        sans: ['Barlow', 'system-ui', 'sans-serif'],
-        display: ['"Barlow Condensed"', 'Barlow', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
+        sans: ['"Libre Franklin Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Besley Variable"', 'Georgia', 'serif'],
       },
-      borderRadius: { xl: '14px' },
+      fontSize: {
+        // one scale for the whole app
+        note: ['0.8125rem', { lineHeight: '1.45' }],
+        body: ['0.9375rem', { lineHeight: '1.55' }],
+        section: ['1.25rem', { lineHeight: '1.3' }],
+        title: ['2.125rem', { lineHeight: '1.12' }],
+      },
+      borderRadius: { control: '7px', panel: '12px' },
       // Height tiers, so full-screen pages (login, sign-up) compact instead of overflowing.
       // Declared after the width screens, so `short:` wins over `lg:` when both match.
       screens: {
-        '3xl': '1760px',
         short: { raw: '(max-height: 860px)' },
         tiny: { raw: '(max-height: 700px)' },
       },

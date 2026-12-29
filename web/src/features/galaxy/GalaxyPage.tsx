@@ -1,338 +1,119 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Badge, Button, Spinner } from '@/ui'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { leagueLabel, num, plural, positionsLabel, searchable } from '@/lib/format'
+import { ErrorState, FilterBar, LoadingRows, PageHeader, Section, Select, showToast } from '@/ui'
 import { galaxyErrorMessage, getGalaxy } from './api'
-import { GalaxyControls, type GalaxyFilters } from './components/GalaxyControls'
 import { GalaxyMap } from './components/GalaxyMap'
 import { PlayerDetail } from './components/PlayerDetail'
-import {
-  clusterColor,
-  clusterName,
-  clusterSummary,
-  formatCount,
-  leagueLabel,
-  MUTED_META,
-  NOISE_META,
-  positionLabel,
-  subPositionLabel,
-} from './format'
-import type { GalaxyCluster, GalaxyPlayer, GalaxyResponse } from './types'
-import './galaxy.css'
+import { POSITION_ORDER, clusterName, clusterSummary } from './format'
+import type { GalaxyPlayer, GalaxyResponse } from './types'
 
-const EMPTY_FILTERS: GalaxyFilters = { position: '', league: '', cluster: null, query: '' }
+const NO_FILTERS = { position: '', league: '', cluster: '', query: '' }
 
-/** Player Galaxy: UMAP + HDBSCAN similarity map, filters and focused player context. */
+/** Player Galaxy: every outfield player placed next to those who play like him. ?player=id opens on one of them. */
 export function GalaxyPage() {
+  const [params, setParams] = useSearchParams()
+  const selectedId = Number(params.get('player')) || null
   const [data, setData] = useState<GalaxyResponse | null>(null)
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
-  const [filters, setFilters] = useState<GalaxyFilters>(EMPTY_FILTERS)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [focusRequest, setFocusRequest] = useState<{ playerId: number; nonce: number } | null>(null)
-  const detailRef = useRef<HTMLDivElement>(null)
+  const [filters, setFilters] = useState(NO_FILTERS)
+  const [focus, setFocus] = useState<{ playerId: number; nonce: number } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
     setError(null)
     getGalaxy(controller.signal)
-      .then((next) => {
+      .then((d) => {
         if (controller.signal.aborted) return
-        setData(next)
-        setSelectedId(null)
+        setData(d)
+        if (selectedId === null) return
+        if (d.players.some((p) => p.id === selectedId)) setFocus({ playerId: selectedId, nonce: Date.now() })
+        else showToast('Ce joueur n’est pas sur la carte : il lui manque des minutes ou des statistiques.')
       })
-      .catch((reason: unknown) => {
-        if (controller.signal.aborted) return
-        setError(galaxyErrorMessage(reason))
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
+      .catch((e: unknown) => { if (!controller.signal.aborted) setError(galaxyErrorMessage(e)) })
     return () => controller.abort()
+    // the player in the URL only matters for the first opening
   }, [reload])
 
-  const players = data?.players ?? []
+  const players = useMemo(() => data?.players ?? [], [data])
+  const leagues = useMemo(() => [...new Set(players.map((p) => p.league).filter((l): l is string => !!l))].sort((a, b) => leagueLabel(a).localeCompare(leagueLabel(b), 'fr')), [players])
 
-  const baseFiltered = useMemo(() => players.filter((player) => (
-    (!filters.position || player.position === filters.position)
-    && (!filters.league || player.league === filters.league)
-    && (filters.cluster === null || player.cluster === filters.cluster)
-  )), [players, filters.position, filters.league, filters.cluster])
+  const shown = useMemo(() => {
+    const term = searchable(filters.query.trim())
+    return players.filter((p) => (!filters.position || p.position === filters.position)
+      && (!filters.league || p.league === filters.league)
+      && (filters.cluster === '' || p.cluster === Number(filters.cluster))
+      && (!term || searchable(`${p.name} ${p.club ?? ''}`).includes(term)))
+  }, [players, filters])
 
-  const filtered = useMemo(() => {
-    const query = filters.query.trim().toLowerCase()
-    if (!query) return baseFiltered
-    return baseFiltered.filter((player) => matchesQuery(player, query))
-  }, [baseFiltered, filters.query])
-
-  const searchMatches = useMemo(() => {
-    const query = filters.query.trim().toLowerCase()
-    if (query.length < 2) return []
-    return baseFiltered
-      .filter((player) => matchesQuery(player, query))
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-      .slice(0, 6)
-  }, [baseFiltered, filters.query])
-
-  const selectedPlayer = useMemo(
-    () => (selectedId == null ? null : players.find((player) => player.id === selectedId) ?? null),
-    [players, selectedId],
-  )
-  const selectedCluster = filters.cluster === null
-    ? null
-    : data?.clusters.find((cluster) => cluster.id === filters.cluster) ?? null
-
-  useEffect(() => {
-    if (selectedId == null || !detailRef.current) return
-    if (window.matchMedia('(max-width: 1279px)').matches) {
-      detailRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    }
-  }, [selectedId])
-
-  const patchFilters = (patch: Partial<GalaxyFilters>) => {
-    setFilters((previous) => ({ ...previous, ...patch }))
-    setSelectedId(null)
+  const select = (p: GalaxyPlayer | null, center = false) => {
+    setParams(p ? { player: String(p.id) } : {}, { replace: true })
+    if (p && center) setFocus({ playerId: p.id, nonce: Date.now() })
   }
-
-  const resetFilters = () => {
-    setFilters(EMPTY_FILTERS)
-    setSelectedId(null)
-  }
-
-  const pickPlayer = (player: GalaxyPlayer) => {
-    setFilters((previous) => ({ ...previous, query: '' }))
-    setSelectedId(player.id)
-    setFocusRequest({ playerId: player.id, nonce: Date.now() })
-  }
-
-  const selectPlayer = (player: GalaxyPlayer | null) => {
-    setSelectedId(player?.id ?? null)
-  }
+  const patch = (next: Partial<typeof NO_FILTERS>) => setFilters((f) => ({ ...f, ...next }))
+  const reset = () => setFilters(NO_FILTERS)
+  const active = Object.values(filters).filter(Boolean).length
+  const selected = players.find((p) => p.id === selectedId) ?? null
+  const cluster = data?.clusters.find((c) => c.id === (selected ? selected.cluster : filters.cluster === '' ? NaN : Number(filters.cluster)))
+  const listed = active > 0 ? shown.slice(0, 8) : []
 
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="sh-label text-info">Exploration · similarité statistique</p>
-          <h1 className="mt-1 text-4xl font-bold">Player Galaxy</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-            Chaque point est un joueur de champ projeté selon ses statistiques par 90 minutes. Deux points proches
-            ont un profil statistique proche : la carte sert à explorer des similarités, pas à classer les joueurs
-            ni à prédire leur niveau ou leur valeur.
-          </p>
-        </div>
-        {data && (
-          <div className="flex flex-wrap gap-2">
-            <Badge className="border-info/40 text-info">UMAP + HDBSCAN</Badge>
-            <Badge>{data.modelVersion}</Badge>
-            <Badge>{data.players.length} joueurs</Badge>
-          </div>
-        )}
-      </header>
+    <>
+      <PageHeader title="Explorer les styles de jeu"
+        lead="Chaque point est un joueur. Plus deux points sont proches, plus les deux joueurs font la même chose sur le terrain." />
 
-      {loading && !data && (
-        <p className="flex items-center gap-3 py-10 text-muted" role="status">
-          <Spinner className="h-5 w-5" /> Chargement de la projection Galaxy…
-        </p>
-      )}
-
-      {error && !data && (
-        <Alert tone="danger">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span>{error}</span>
-            <Button type="button" variant="secondary" size="sm" onClick={() => setReload((value) => value + 1)}>
-              Réessayer
-            </Button>
-          </div>
-        </Alert>
-      )}
-
-      {data && (
+      {error ? <ErrorState onRetry={() => setReload((n) => n + 1)}>{error}</ErrorState> : !data ? <LoadingRows rows={1} className="h-[26rem]" label="Chargement de la carte" /> : (
         <>
-          <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Repères de la projection">
-            <StatCard value={formatCount(data.players.length)} label="Joueurs projetés" detail="joueurs de champ dans la carte" />
-            <StatCard value={formatCount(data.clusters.length)} label="Groupes détectés" detail="zones denses repérées par HDBSCAN" />
-            <StatCard value={formatCount(data.noiseCount)} label="Profils atypiques" detail="hors groupe dense, ni meilleurs ni moins bons" />
-            <StatCard value={`${data.minMinutes} min`} label="Exposition minimale" detail="et 8 statistiques par 90 complètes" />
-          </section>
+          <FilterBar active={active} onReset={reset} summary={`${plural(shown.length, 'joueur')} sur la carte`}
+            search={<label className="block"><span className="sh-label mb-1.5 block">Rechercher</span>
+              <input type="search" className="sh-input" placeholder="Nom ou club" value={filters.query} onChange={(e) => patch({ query: e.target.value })} /></label>}>
+            <Select label="Poste" className="md:w-36" value={filters.position} onChange={(position) => patch({ position })}>
+              <option value="">Tous</option>{POSITION_ORDER.map((p) => <option key={p} value={p}>{positionsLabel(p)}</option>)}
+            </Select>
+            <Select label="Championnat" className="md:w-44" value={filters.league} onChange={(league) => patch({ league })}>
+              <option value="">Tous</option>{leagues.map((l) => <option key={l} value={l}>{leagueLabel(l)}</option>)}
+            </Select>
+            <Select label="Groupe" className="md:w-56" value={filters.cluster} onChange={(c) => patch({ cluster: c })}>
+              <option value="">Tous</option>
+              {data.clusters.map((c) => <option key={c.id} value={c.id}>{clusterName(c.id)} : {clusterSummary(c)}</option>)}
+              {data.noiseCount > 0 && <option value={-1}>Styles à part</option>}
+            </Select>
+          </FilterBar>
 
-          <GalaxyControls
-            data={data}
-            filters={filters}
-            shownCount={filtered.length}
-            searchMatches={searchMatches}
-            onPatch={patchFilters}
-            onReset={resetFilters}
-            onPickPlayer={pickPlayer}
-          />
-
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
-            <div className="min-w-0">
-              <GalaxyMap
-                players={filtered}
-                allPlayers={data.players}
-                selectedId={selectedId}
-                focusRequest={focusRequest}
-                onSelect={selectPlayer}
-                onReset={resetFilters}
-              />
-              <p className="mt-2 text-xs leading-relaxed text-muted">
-                Les axes et les distances sont une approximation pour explorer les profils : ils n’ont pas de
-                signification football et ne mesurent pas la qualité. Les gardiens sont exclus de la projection.
-              </p>
-            </div>
-
-            <aside ref={detailRef} className="grid min-w-0 gap-5">
-              {selectedPlayer ? (
-                <PlayerDetail player={selectedPlayer} clusters={data.clusters} onClose={() => setSelectedId(null)} />
-              ) : selectedCluster ? (
-                <ClusterInfo
-                  cluster={selectedCluster}
-                  count={filtered.length}
-                  onShowAll={() => patchFilters({ cluster: null })}
-                />
-              ) : filters.cluster === -1 ? (
-                <NoiseInfo count={filtered.length} onShowAll={() => patchFilters({ cluster: null })} />
-              ) : (
-                <HowToRead data={data} />
+          <div className="grid items-start gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,1fr)_19rem]">
+            <GalaxyMap players={shown} allPlayers={players} selectedId={selectedId} focusRequest={focus} onSelect={select} onReset={reset} />
+            <div className="grid content-start gap-9">
+              {selected && <PlayerDetail player={selected} cluster={cluster} onClose={() => select(null)} />}
+              {listed.length > 0 && (
+                <Section id="trouves" title="Joueurs affichés">
+                  <ul className="divide-y divide-line/20">
+                    {listed.map((p) => (
+                      <li key={p.id}><button type="button" aria-pressed={p.id === selectedId} onClick={() => select(p, true)} className="block w-full rounded px-1 py-2 text-left hover:bg-mist">
+                        <span className="block truncate font-semibold">{p.name}</span><span className="block truncate text-note text-muted">{p.club}</span>
+                      </button></li>
+                    ))}
+                  </ul>
+                  {shown.length > listed.length && <p className="mt-2 text-note text-muted">Et {num(shown.length - listed.length)} de plus sur la carte.</p>}
+                </Section>
               )}
-            </aside>
+              {!selected && (
+                <Section id="lire" title="Lire la carte">
+                  <ul className="grid gap-3 text-muted">
+                    <li>Touchez un point pour voir le joueur. Glissez pour vous déplacer, zoomez avec la molette ou les boutons.</li>
+                    <li>Haut, bas, gauche ou droite ne veulent rien dire : seule la distance compte. Aucune zone n’est meilleure qu’une autre.</li>
+                    <li>Un groupe réunit des styles très proches. {plural(data.noiseCount, 'joueur')} n’en rejoignent aucun.</li>
+                  </ul>
+                  <details className="mt-4 text-note text-muted">
+                    <summary className="cursor-pointer rounded font-medium text-fg">Comment la carte est calculée</summary>
+                    <p className="mt-2">{num(players.length)} joueurs de champ avec au moins {num(data.minMinutes)} minutes et {data.features.length || 8} statistiques par 90 minutes. Projection UMAP, groupes HDBSCAN, version {data.modelVersion}. La valeur et l’âge n’entrent pas dans le calcul.</p>
+                  </details>
+                </Section>
+              )}
+            </div>
           </div>
         </>
       )}
-    </div>
-  )
-}
-
-function matchesQuery(player: GalaxyPlayer, query: string): boolean {
-  return [
-    player.name,
-    player.club,
-    player.position,
-    positionLabel(player.position),
-    player.subPosition,
-    subPositionLabel(player.subPosition),
-    player.league,
-    leagueLabel(player.league),
-  ].some((value) => value?.toLowerCase().includes(query))
-}
-
-function StatCard({ value, label, detail }: { value: string; label: string; detail: string }) {
-  return (
-    <div className="sh-card p-4">
-      <p className="text-xs uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1.5 font-display text-3xl font-bold tabular-nums">{value}</p>
-      <p className="mt-1 text-xs text-muted">{detail}</p>
-    </div>
-  )
-}
-
-function ClusterInfo({ cluster, count, onShowAll }: { cluster: GalaxyCluster; count: number; onShowAll: () => void }) {
-  const meta = clusterColor(cluster)
-  return (
-    <section className="sh-card p-4 sm:p-5" aria-label="Groupe sélectionné">
-      <p className="sh-label">Groupe HDBSCAN</p>
-      <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold">
-        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: meta.hex }} aria-hidden="true" />
-        {clusterName(cluster.id)}
-      </h2>
-      <p className="mt-1 text-sm text-muted">{clusterSummary(cluster)}</p>
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-lg border border-line/10 bg-bg/40 px-3 py-2">
-          <dt className="text-[11px] uppercase tracking-wide text-muted">Effectif</dt>
-          <dd className="mt-0.5 font-semibold tabular-nums">{formatCount(cluster.size)}</dd>
-        </div>
-        <div className="rounded-lg border border-line/10 bg-bg/40 px-3 py-2">
-          <dt className="text-[11px] uppercase tracking-wide text-muted">Après filtres</dt>
-          <dd className="mt-0.5 font-semibold tabular-nums">{formatCount(count)}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-sm leading-relaxed text-muted">
-        Un groupe est une zone dense de la carte, nommé d’après le poste majoritaire et les deux statistiques
-        les plus marquées de ses membres. Il n’y a ni ordre ni hiérarchie entre les groupes.
-      </p>
-      <button type="button" onClick={onShowAll} className="sh-link mt-3 text-sm">
-        Afficher tous les groupes →
-      </button>
-    </section>
-  )
-}
-
-function NoiseInfo({ count, onShowAll }: { count: number; onShowAll: () => void }) {
-  return (
-    <section className="sh-card p-4 sm:p-5" aria-label="Profils atypiques">
-      <p className="sh-label">Hors groupe dense</p>
-      <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold">
-        <span
-          className="h-3 w-3 rounded-full border"
-          style={{ borderColor: NOISE_META.hex, backgroundColor: `${NOISE_META.hex}44` }}
-          aria-hidden="true"
-        />
-        {NOISE_META.label}
-      </h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
-        HDBSCAN ne rattache pas ces {formatCount(count)} joueur{count > 1 ? 's' : ''} à une zone assez dense.
-        Leur profil est atypique dans la projection, ce qui n’est ni un défaut ni un avantage.
-      </p>
-      <button type="button" onClick={onShowAll} className="sh-link mt-3 text-sm">
-        Afficher tous les groupes →
-      </button>
-    </section>
-  )
-}
-
-function HowToRead({ data }: { data: GalaxyResponse }) {
-  const featureCount = data.features.length || 8
-  return (
-    <section className="sh-card p-4 sm:p-5" aria-label="Comment lire la carte">
-      <p className="sh-label">Lecture</p>
-      <h2 className="mt-1 text-2xl font-bold">Comment lire la carte</h2>
-      <ul className="mt-4 space-y-3 text-sm text-muted">
-        <li className="flex gap-3">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-info/15 text-[11px] font-semibold text-info">1</span>
-          <span>
-            <strong className="text-fg">Proximité = profil proche.</strong> La position rapproche les joueurs dont les
-            {' '}{featureCount} statistiques par 90 minutes se ressemblent : buts, passes décisives, xG, passes
-            progressives, conduites progressives, tacles, interceptions et dribbles réussis.
-          </span>
-        </li>
-        <li className="flex gap-3">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-info/15 text-[11px] font-semibold text-info">2</span>
-          <span>
-            <strong className="text-fg">Les axes ne veulent rien dire.</strong> UMAP projette les profils en deux
-            dimensions et HDBSCAN repère les zones denses. Aucune direction ne signifie « meilleur » ou « plus cher ».
-          </span>
-        </li>
-        <li className="flex gap-3">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-info/15 text-[11px] font-semibold text-info">3</span>
-          <span>
-            <strong className="text-fg">La valeur marchande est un contexte.</strong> Elle est affichée sur un joueur
-            épinglé mais n’entre jamais dans la projection. Aucune note de potentiel, de salaire ou de tendance n’est calculée ici.
-          </span>
-        </li>
-      </ul>
-      <div className="mt-4 space-y-1.5 border-t border-line/10 pt-4 text-xs leading-relaxed text-muted">
-        <p>
-          <span className="font-medium text-fg">Méthode :</span> {data.method} · {data.modelVersion} · log1p puis
-          standardisation · {featureCount} variables.
-        </p>
-        <p>
-          <span className="font-medium text-fg">Périmètre :</span> joueurs de champ avec au moins {data.minMinutes} minutes
-          et des statistiques complètes. Les gardiens sont exclus faute de statistiques spécifiques dans la base.
-        </p>
-        <p>
-          <span className="font-medium text-fg">Groupes :</span> zones denses HDBSCAN. Les profils atypiques restent
-          affichés en retrait ; ils ne sont pas moins bons.
-        </p>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line/10 pt-4 text-[11px] text-muted">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: MUTED_META.hex }} aria-hidden="true" />
-          Sélectionnez un point ou recherchez un joueur
-        </span>
-        <span className="text-muted/80">{positionLabel('Attack')} · {positionLabel('Midfield')} · {positionLabel('Defender')}</span>
-      </div>
-    </section>
+    </>
   )
 }
