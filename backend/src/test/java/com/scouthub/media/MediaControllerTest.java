@@ -13,7 +13,8 @@ import static org.mockito.Mockito.when;
 class MediaControllerTest {
 
     private final PlayerPhotoRepository photos = Mockito.mock(PlayerPhotoRepository.class);
-    private final MediaController controller = new MediaController(photos, "https://crests.example/");
+    private final MediaController controller = new MediaController(photos,
+            "https://images.fotmob.example/", "https://crests.example/");
 
     private static String location(ResponseEntity<Void> response) {
         assertEquals(HttpStatus.FOUND, response.getStatusCode());
@@ -21,18 +22,15 @@ class MediaControllerTest {
     }
 
     @Test
-    void redirectsToTheCommonsThumbnailAndItsPage() {
-        when(photos.findFile(58358L)).thenReturn(Optional.of("Thomas Müller (2026)?.jpg"));
+    void redirectsToTheFotmobHeadshot() {
+        when(photos.findPhotoId(58358L)).thenReturn(Optional.of(116772L));
 
-        assertEquals("https://commons.wikimedia.org/wiki/Special:FilePath/Thomas%20M%C3%BCller%20%282026%29%3F.jpg?width=120",
-                location(controller.photo(58358L, false)));
-        assertEquals("https://commons.wikimedia.org/wiki/File:Thomas%20M%C3%BCller%20%282026%29%3F.jpg",
-                location(controller.credit(58358L)));
+        assertEquals("https://images.fotmob.example/116772.png", location(controller.photo(58358L, false)));
     }
 
     @Test
     void answersNoContentWithoutAPicture() {
-        when(photos.findFile(1L)).thenReturn(Optional.empty());
+        when(photos.findPhotoId(1L)).thenReturn(Optional.empty());
         when(photos.findClubId(1L)).thenReturn(Optional.empty());
 
         assertEquals(HttpStatus.NO_CONTENT, controller.photo(1L, true).getStatusCode());

@@ -135,28 +135,15 @@ components:
     # ── Pictures (owner: Aymen) ─────────────────────────────────────────
   /media/players/{id}:
     get:
-      summary: Player photo (Wikimedia Commons)
+      summary: Player photo (formal headshot from FotMob)
       tags: [Media]
       security: []
       parameters:
         - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
-        - { in: query, name: large, schema: { type: boolean, default: false }, description: 250 px wide instead of 120 }
+        - { in: query, name: large, schema: { type: boolean, default: false }, description: Kept for compatibility; the headshot is always the same square image }
       responses:
         '302':
-          description: Redirect to the picture or page
-        '204':
-          description: No picture
-
-  /media/players/{id}/credit:
-    get:
-      summary: Commons page of the photo, with its author and licence
-      tags: [Media]
-      security: []
-      parameters:
-        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
-      responses:
-        '302':
-          description: Redirect to the picture or page
+          description: Redirect to the headshot
         '204':
           description: No picture
 

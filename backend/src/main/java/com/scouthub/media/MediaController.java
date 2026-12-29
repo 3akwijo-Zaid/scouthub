@@ -12,13 +12,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
 
 /**
- * Pictures for {@code <img>} tags: redirects to the player's photo on Wikimedia Commons or to the
+ * Pictures for {@code <img>} tags: redirects to the player's formal headshot on FotMob or to the
  * club crest. No picture = 204, so the page shows its fallback. Public, because an image tag cannot
  * send the token; it only reveals public pictures.
  */
@@ -26,29 +24,25 @@ import java.util.Optional;
 @Tag(name = "Media", description = "Photos des joueurs et logos des clubs")
 public class MediaController {
 
-    private static final String COMMONS = "https://commons.wikimedia.org/wiki/";
-
     private final PlayerPhotoRepository photos;
+    private final String playerImageUrl;
     private final String crestUrl;
 
     public MediaController(PlayerPhotoRepository photos,
+                           @Value("${scouthub.media.fotmob-image-url:https://images.fotmob.com/image_resources/playerimages/}") String playerImageUrl,
                            @Value("${scouthub.media.club-crest-url:https://tmssl.akamaized.net/images/wappen/head/}") String crestUrl) {
         this.photos = photos;
+        this.playerImageUrl = playerImageUrl;
         this.crestUrl = crestUrl;
     }
 
     @GetMapping("/media/players/{id}")
-    @Operation(summary = "Photo d'un joueur (redirection), 204 s'il n'en a pas")
+    @Operation(summary = "Photo d'un joueur (redirection vers FotMob), 204 s'il n'en a pas")
     public ResponseEntity<Void> photo(@PathVariable("id") long id,
                                       @RequestParam(value = "large", defaultValue = "false") boolean large) {
-        // 120 and 250 are thumbnail sizes Commons keeps ready
-        return redirect(photos.findFile(id).map(f -> COMMONS + "Special:FilePath/" + encode(f) + "?width=" + (large ? 250 : 120)));
-    }
-
-    @GetMapping("/media/players/{id}/credit")
-    @Operation(summary = "Page de la photo sur Wikimedia Commons (auteur et licence), 204 s'il n'y a pas de photo")
-    public ResponseEntity<Void> credit(@PathVariable("id") long id) {
-        return redirect(photos.findFile(id).map(f -> COMMONS + "File:" + encode(f)));
+        return redirect(playerImageUrl.isBlank()
+                ? Optional.empty()
+                : photos.findPhotoId(id).map(fotmobId -> playerImageUrl + fotmobId + ".png"));
     }
 
     @GetMapping("/media/players/{id}/club")
@@ -74,9 +68,5 @@ public class MediaController {
                         .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic()).<Void>build())
                 .orElseGet(() -> ResponseEntity.noContent()
                         .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()).build());
-    }
-
-    private static String encode(String fileName) {
-        return URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20");
     }
 }

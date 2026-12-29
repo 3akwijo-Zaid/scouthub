@@ -55,6 +55,6 @@ Buttons say what happens: "Ajouter à la shortlist", "Supprimer la cohorte". Err
 
 ## Pictures
 
-- Player photos come from Wikimedia Commons, found through Wikidata with the Transfermarkt id. They are freely licensed but need a credit: the player page links to the photo's page, which names the author.
+- Player photos are formal headshots served by FotMob's image CDN. Our ids are Transfermarkt ids, so each player is matched by name through FotMob's public search once and cached as a FotMob id (same club preferred when names collide); a player without a confident match keeps his initials. No credit link is needed.
 - Club crests are trademarks of the clubs, loaded from Transfermarkt by club id. Fine to show in a class project; ask before any public or commercial use. An empty `MEDIA_CLUB_CREST_URL` hides them.
-- Nothing is copied into the repo or the database, only the file name.
+- Nothing is copied into the repo or the database, only the external ids.

@@ -81,7 +81,6 @@ export function PlayerPage() {
           <div className="flex flex-col gap-5 sm:flex-row sm:gap-7">
             <div className="shrink-0">
               <PlayerPhoto id={player.id} name={player.name} size="xl" />
-              <PhotoCredit id={player.id} />
             </div>
             <div className="min-w-0 sm:pt-1">
               <h1 className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">{player.name}</h1>
@@ -127,22 +126,6 @@ export function PlayerPage() {
       </div>
     </>
   )
-}
-
-/** Author and licence are on the photo's page: the licences ask for this link. Hidden when there is no photo. */
-function PhotoCredit({ id }: { id: number }) {
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    let live = true
-    setShown(false)
-    const probe = new Image()
-    probe.referrerPolicy = 'no-referrer'
-    probe.onload = () => live && setShown(true)
-    probe.src = `/api/media/players/${id}?large=true`
-    return () => { live = false }
-  }, [id])
-  if (!shown) return null
-  return <a href={`/api/media/players/${id}/credit`} target="_blank" rel="noreferrer" className="sh-link mt-1.5 inline-block text-note">Photo : Wikimedia Commons</a>
 }
 
 function Performance({ player, players, ready }: { player: Player; players: Player[]; ready: boolean }) {
