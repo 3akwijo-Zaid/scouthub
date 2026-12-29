@@ -72,7 +72,7 @@ void main() {
     await tester.pump();
     expect(find.text('Choisissez votre avis avant d’enregistrer.'), findsOneWidget);
 
-    await tester.scrollTo(find.text('À recruter'), step: -200);
+    await tester.scrollTo(find.text('À recruter'), step: -180);
     await tester.tap(find.text('À recruter'));
     await tester.pump();
     await tester.scrollTo(save);

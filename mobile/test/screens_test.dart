@@ -58,8 +58,6 @@ void main() {
       await t.pump(const Duration(milliseconds: 700));
     }
     await t.scrollTo(find.text('À recruter'));
-    await t.dragFrom(const Offset(6, 500), const Offset(0, -260));
-    await t.settle(1);
     await t.tap(find.text('À recruter'));
     await t.pump(const Duration(milliseconds: 400));
   }));

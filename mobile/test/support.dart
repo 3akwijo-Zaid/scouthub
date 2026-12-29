@@ -117,9 +117,18 @@ extension Phone on WidgetTester {
   }
 
   /// The page itself, not the text fields inside it.
-  Future<void> scrollTo(Finder target, {double step = 260}) async {
-    await scrollUntilVisible(target, step, scrollable: find.byType(Scrollable).first);
-    await pump(const Duration(milliseconds: 300));
+  Future<void> scrollTo(Finder target, {double step = 180}) async {
+    final size = view.physicalSize / view.devicePixelRatio;
+    for (var i = 0; i < 40; i++) {
+      if (target.evaluate().isNotEmpty) {
+        final at = getCenter(target).dy;
+        if (at > 130 && at < size.height - 60) return;
+      }
+      // from the edge: in the middle, the radar and the pitch keep the finger
+      await dragFrom(Offset(6, size.height / 2), Offset(0, -step));
+      await pump(const Duration(milliseconds: 300));
+    }
+    fail('$target never came on the screen');
   }
 
   /// Lets the fake network and the image decoder work, then plays the animations. Posters never rest, so no pumpAndSettle.
