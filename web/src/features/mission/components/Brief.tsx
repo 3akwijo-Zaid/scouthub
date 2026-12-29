@@ -1,5 +1,5 @@
 import type { TwinPlayer } from '@/features/twins/types'
-import { money, num, playerLine } from '@/lib/format'
+import { money, num, playerLine, positionsLabel } from '@/lib/format'
 import { Button, CountUp, Crest, FaceReveal, PhotoCredits } from '@/ui'
 import { Slider } from './Slider'
 import type { Candidate } from '../rank'
@@ -51,7 +51,7 @@ export function Brief({ target, chosen, budget, maxAge, candidates, onBudget, on
             show={budget ? `${money(budget)} maximum` : 'Sans limite'} onChange={(v) => onBudget(v > top ? 0 : v * 1e6)} />
           <Slider label="Âge" min={19} max={36} value={maxAge || 36} show={maxAge ? `${maxAge} ans et moins` : 'Tous les âges'} onChange={(v) => onAge(v >= 36 ? 0 : v)} />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-note text-muted">{num(candidates)} joueurs du même poste comparés, hors de son club.</p>
+            <p className="text-note text-muted">{num(candidates)} {positionsLabel(target.position ?? '').toLowerCase()} comparés, hors de son club.</p>
             <Button variant="ghost" size="sm" className="-mr-3" onClick={onRestart}>Changer de joueur</Button>
           </div>
           <PhotoCredits ids={[target.id, twin?.id].filter((x): x is number => x != null)} />

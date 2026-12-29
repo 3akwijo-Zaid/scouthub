@@ -102,7 +102,7 @@ export function MissionPage() {
 
       {list.length === 0 || !chosen ? (
         <EmptyState title="Personne à ce prix" action={<Button variant="secondary" onClick={() => set({ budget: null, age: null })}>Lever les limites</Button>}>
-          Aucun joueur du même poste ne passe ce budget et cet âge. Augmentez l’un des deux.
+          Aucun joueur de sa ligne ne passe ce budget et cet âge. Augmentez l’un des deux.
         </EmptyState>
       ) : (
         <>
