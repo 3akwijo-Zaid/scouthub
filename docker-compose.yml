@@ -111,7 +111,8 @@ services:
       target: dev
     container_name: scouthub-web
     environment:
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+      # The dev server proxies /api from inside this container, where localhost is the container itself
+      VITE_API_URL: http://backend:8080
     ports:
       - "${WEB_PORT:-5173}:5173"
     volumes:
