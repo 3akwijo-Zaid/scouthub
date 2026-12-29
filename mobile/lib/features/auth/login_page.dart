@@ -91,28 +91,16 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
-  Future<String?> _askPassword() {
-    final typed = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Relier Google'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Vous avez déjà un compte avec cette adresse. Saisissez son mot de passe une fois : ensuite, Google suffira.'),
-            const SizedBox(height: 16),
-            TextField(controller: typed, obscureText: true, autofocus: true, decoration: const InputDecoration(labelText: 'Mot de passe ScoutHub')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-          TextButton(onPressed: () => Navigator.pop(context, typed.text), child: const Text('Relier')),
-        ],
-      ),
-    ).whenComplete(typed.dispose);
-  }
+  Future<String?> _askPassword() => showDialog<String>(
+    context: context,
+    builder: (_) => const _Ask(
+      title: 'Relier Google',
+      text: 'Vous avez déjà un compte avec cette adresse. Saisissez son mot de passe une fois : ensuite, Google suffira.',
+      action: 'Relier',
+      secret: true,
+      decoration: InputDecoration(labelText: 'Mot de passe ScoutHub'),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -214,26 +202,16 @@ class ServerTile extends StatefulWidget {
 class _ServerTileState extends State<ServerTile> {
   Future<void> _change() async {
     final api = Services.of(context).api;
-    final typed = TextEditingController(text: api.serverChosen ? Uri.parse(api.server).authority : '');
     final value = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Adresse du serveur'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Celle de l’ordinateur qui fait tourner ScoutHub, sur le même Wi-Fi que ce téléphone.'),
-            const SizedBox(height: 16),
-            TextField(controller: typed, autofocus: true, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: '192.168.1.20:8080')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-          TextButton(onPressed: () => Navigator.pop(context, typed.text), child: const Text('Utiliser')),
-        ],
+      builder: (_) => _Ask(
+        title: 'Adresse du serveur',
+        text: 'Celle de l’ordinateur qui fait tourner ScoutHub, sur le même Wi-Fi que ce téléphone.',
+        action: 'Utiliser',
+        initial: api.serverChosen ? Uri.parse(api.server).authority : '',
+        decoration: const InputDecoration(hintText: '192.168.1.20:8080'),
       ),
-    ).whenComplete(typed.dispose);
+    );
     if (value == null || !mounted) return;
     try {
       await api.setServer(value);
@@ -257,4 +235,50 @@ class _ServerTileState extends State<ServerTile> {
     }
     return TextButton(onPressed: _change, child: Text('Serveur : ${Uri.parse(api.server).authority}', style: type(14, color: Night.muted)));
   }
+}
+
+/// A dialog that asks for one line of text. It keeps its field until it has finished closing.
+class _Ask extends StatefulWidget {
+  const _Ask({required this.title, required this.text, required this.action, required this.decoration, this.initial = '', this.secret = false});
+
+  final String title, text, action, initial;
+  final InputDecoration decoration;
+  final bool secret;
+
+  @override
+  State<_Ask> createState() => _AskState();
+}
+
+class _AskState extends State<_Ask> {
+  late final _typed = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.pop(context, _typed.text);
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true, // the keyboard leaves little room on a small phone
+    title: Text(widget.title),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.text),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _typed, autofocus: true, autocorrect: false, obscureText: widget.secret, decoration: widget.decoration,
+          keyboardType: widget.secret ? null : TextInputType.url, onSubmitted: (_) => _done(),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+      TextButton(onPressed: _done, child: Text(widget.action)),
+    ],
+  );
 }
