@@ -60,6 +60,12 @@ class MemoryVault implements Vault {
   Future<void> write(String? value) async => this.value = value;
 }
 
+/// A phone lying on a table: tests have no accelerometer.
+class StillTilt extends Tilt {
+  @override
+  void start() {}
+}
+
 const savedSession = '{"token":"t","expiresAt":"2099-01-01T00:00:00Z","user":{"email":"aymen@esi.ac.ma","fullName":"Aymen Benrbib","role":"SCOUT"}}';
 
 /// Everything main.dart builds, on the fake server.
@@ -82,7 +88,7 @@ class Bench {
   final Outbox outbox;
   final Watchlist watchlist;
   final Directory folder;
-  final tilt = Tilt();
+  final tilt = StillTilt();
   late final pictures = Pictures(api);
 
   Widget app({String start = '/'}) => ScoutHubApp(

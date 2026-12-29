@@ -103,6 +103,99 @@ components:
         hasPassword: { type: boolean, description: false for an account opened with Google }
         hasGoogle:   { type: boolean, description: true once the account is linked to Google }
 
+    Talent:
+      type: object
+      properties:
+        id:           { type: integer, format: int64 }
+        name:         { type: string }
+        age:          { type: integer }
+        nationality:  { type: string }
+        position:     { type: string }
+        subPosition:  { type: string }
+        club:         { type: string }
+        clubId:       { type: integer, format: int64 }
+        league:       { type: string }
+        marketValue:  { type: integer, format: int64 }
+        matches:      { type: integer }
+        starts:       { type: integer }
+        minutes:      { type: integer }
+        goals:        { type: integer }
+        assists:      { type: integer }
+        score:        { type: number }
+        production:   { type: number, description: Left out for goalkeepers }
+        playingShare: { type: number, description: "% of the minutes played by his club" }
+        figures:
+          type: array
+          items:
+            type: object
+            properties:
+              key:        { type: string }
+              label:      { type: string }
+              total:      { type: integer }
+              percentile: { type: number }
+        strengths:    { type: array, items: { type: string } }
+        playsLike:
+          type: object
+          description: Established player of the same line whose figures are the closest
+          properties:
+            id:         { type: integer, format: int64 }
+            name:       { type: string }
+            club:       { type: string }
+            clubId:     { type: integer, format: int64 }
+            similarity: { type: number }
+
+    SeasonFigures:
+      type: object
+      properties:
+        season:        { type: string, example: 2026-27 }
+        club:          { type: string }
+        clubId:        { type: integer, format: int64 }
+        league:        { type: string }
+        matches:       { type: integer }
+        starts:        { type: integer }
+        minutes:       { type: integer }
+        goals:         { type: integer }
+        assists:       { type: integer }
+        shots:         { type: integer }
+        tacklesWon:    { type: integer }
+        interceptions: { type: integer }
+        xg:            { type: number, description: Only with PitchAPI }
+        source:        { type: string }
+
+    CreateObservation:
+      type: object
+      required: [clientId, playerName, seenAt, verdict]
+      properties:
+        clientId:   { type: string, format: uuid }
+        playerId:   { type: integer, format: int64, description: Left out when the player is not in the base }
+        playerName: { type: string, maxLength: 150 }
+        matchLabel: { type: string, maxLength: 150 }
+        seenAt:     { type: string, format: date-time }
+        technique:  { type: integer, minimum: 1, maximum: 5 }
+        vision:     { type: integer, minimum: 1, maximum: 5 }
+        physique:   { type: integer, minimum: 1, maximum: 5 }
+        mental:     { type: integer, minimum: 1, maximum: 5 }
+        speed:      { type: integer, minimum: 1, maximum: 5 }
+        verdict:    { type: string, enum: [SIGN, FOLLOW, PASS] }
+        note:       { type: string, maxLength: 5000 }
+        zones:      { type: string, maxLength: 600, example: "62,40;70,30", description: "x,y in % of the pitch, attacking to the right" }
+        place:      { type: string, maxLength: 150 }
+        latitude:   { type: number }
+        longitude:  { type: number }
+        photo:      { type: string, description: "Base64, JPEG or PNG, 3 MB at most" }
+
+    Observation:
+      allOf:
+        - $ref: '#/components/schemas/CreateObservation'
+        - type: object
+          properties:
+            id:        { type: integer, format: int64 }
+            average:   { type: number, description: Mean of the marks given }
+            hasPhoto:  { type: boolean }
+            author:    { type: string }
+            mine:      { type: boolean }
+            createdAt: { type: string, format: date-time }
+
     Player:
       type: object
       properties:
@@ -812,6 +905,119 @@ paths:
         '204': { description: Password changed }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ── Season and young players (owner: Aymen) ───────────────────────
+  /talents:
+    get:
+      tags: [One to watch]
+      summary: Young players of the current season, ranked
+      description: >
+        Mark out of 100: production (50, figures per 90 minutes ranked among the players of his line),
+        playing time (35, share of his club's minutes) and precocity (15).
+      parameters:
+        - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 23, default: 18 } }
+        - { in: query, name: minMinutes, schema: { type: integer, default: 180 } }
+        - { in: query, name: position, schema: { type: string, enum: [Attack, Midfield, Defender, Goalkeeper] } }
+        - { in: query, name: league, schema: { type: string, example: FR1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Best first; season is null while none is loaded (see ml/scripts/update_season.py)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  season:  { type: [string, 'null'], example: 2026-27 }
+                  maxAge:  { type: integer }
+                  talents: { type: array, items: { $ref: '#/components/schemas/Talent' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /players/{id}/seasons:
+    get:
+      tags: [One to watch]
+      summary: Figures of a player, season by season (totals)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Latest season first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statsSeason:   { type: string, description: Season described by the per-90 profile }
+                  currentSeason: { type: [string, 'null'] }
+                  seasons:       { type: array, items: { $ref: '#/components/schemas/SeasonFigures' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown player }
+
+  # ── Observations at the ground, written on the phone (owner: Aymen) ─
+  /observations:
+    get:
+      tags: [Observations]
+      summary: Observations, the latest first
+      parameters:
+        - { in: query, name: playerId, schema: { type: integer, format: int64 } }
+        - { in: query, name: mine, schema: { type: boolean, default: false } }
+        - { in: query, name: page, schema: { type: integer, default: 0 } }
+        - { in: query, name: size, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:    { type: array, items: { $ref: '#/components/schemas/Observation' } }
+                  totalItems: { type: integer }
+                  page:       { type: integer }
+                  pageSize:   { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Observations]
+      summary: Send an observation
+      description: clientId is chosen by the phone. Sending the same one again answers 200 and stores nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateObservation' }
+      responses:
+        '201':
+          description: Stored
+          content: { application/json: { schema: { $ref: '#/components/schemas/Observation' } } }
+        '200':
+          description: Already stored
+          content: { application/json: { schema: { $ref: '#/components/schemas/Observation' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown player }
+
+  /observations/{id}:
+    delete:
+      tags: [Observations]
+      summary: Delete one's own observation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown, or written by somebody else }
+
+  /observations/{id}/photo:
+    get:
+      tags: [Observations]
+      summary: Photo of an observation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: JPEG or PNG, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No photo }
 
   # ── Users (owner: Zaid, ADMIN only) ───────────────────────────────
   /users:
