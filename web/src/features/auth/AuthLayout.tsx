@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PAIRS } from '@/features/home/pairs'
 import { money, num } from '@/lib/format'
-import { Curtain, cx, FaceReveal, Logo, WipeLines } from '@/ui'
+import { Curtain, cx, FaceReveal, Ground, Logo, WipeLines } from '@/ui'
 
 // One screen, two halves: a player who becomes his Statistical Twin under the pointer, and the form.
 // Height tiers (tailwind.config.js): `short:` ≤ 860px, `tiny:` ≤ 700px, so the page fits a laptop window without scrolling.
@@ -36,7 +36,9 @@ export function AuthLayout({ mode, step = 0, title, intro, lead, footer, childre
       <Curtain trigger="auth" />
       <BrandPane mode={mode} step={step} />
 
-      <main className="flex min-h-0 flex-col bg-bg px-5 sm:px-10 md:overflow-y-auto xl:px-16">
+      <div className="relative isolate flex min-h-0 flex-col bg-bg">
+      <Ground className="absolute" />
+      <main className="flex min-h-0 flex-1 flex-col px-5 sm:px-10 md:overflow-y-auto xl:px-16">
         <div className="hidden h-20 shrink-0 items-center justify-end short:h-14 md:flex">
           <Link to="/" className="sh-stretch rounded py-2 font-semibold text-muted hover:text-accent">Accueil</Link>
         </div>
@@ -53,6 +55,7 @@ export function AuthLayout({ mode, step = 0, title, intro, lead, footer, childre
         </div>
         <p className="flex h-14 shrink-0 items-center text-note text-muted short:h-11">Un souci d’accès ? Contactez l’administrateur.</p>
       </main>
+      </div>
     </div>
   )
 }

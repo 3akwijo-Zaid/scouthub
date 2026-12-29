@@ -86,8 +86,12 @@
 .sh-scene { --mx: 0; --my: 0; }
 .sh-depth { translate: calc(var(--mx) * var(--depth, 10px)) calc(var(--my) * var(--depth, 10px)); will-change: translate; }
 
-/* A stadium light that follows the mouse behind every page of the app. */
-.sh-floodlight { position: fixed; inset: 0; z-index: -10; pointer-events: none; background: radial-gradient(38rem 38rem at calc(50% + var(--mx) * 50%) calc(50% + var(--my) * 50%), rgb(var(--sh-accent) / 0.17), transparent 70%); }
+/* The ground behind every page (see <Ground> in motion.tsx): mown stripes, and a stadium light that follows the mouse. */
+.sh-mown { rotate: -13deg; background: repeating-linear-gradient(90deg, rgb(var(--sh-line) / 0.045) 0 7.5rem, transparent 7.5rem 15rem); }
+.sh-floodlight { background: radial-gradient(38rem 38rem at calc(50% + var(--mx) * 50%) calc(50% + var(--my) * 50%), rgb(var(--sh-accent) / 0.15), transparent 70%); }
+.sh-lit { mask-image: radial-gradient(24rem 24rem at calc(50% + var(--mx) * 50%) calc(50% + var(--my) * 50%), #000, transparent 72%); }
+/* no mouse, no light: the lines stay faint */
+@media (hover: none), (prefers-reduced-motion: reduce) { .sh-lit { display: none; } .sh-floodlight { background: radial-gradient(38rem 38rem at 80% 10%, rgb(var(--sh-accent) / 0.1), transparent 70%); } }
 
 /* A line of a headline uncovered by a green bar that slides away. */
 .sh-wipe { position: relative; display: inline-block; clip-path: inset(-0.12em 100% -0.12em 0); }

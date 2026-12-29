@@ -24,7 +24,8 @@ The page answers the mouse. The pieces are in `@/ui` (`motion.tsx`, `FaceReveal.
 | Piece | What it does | Where |
 | --- | --- | --- |
 | `FaceReveal` | The cursor uncovers the Statistical Twin under the player | Landing, login, mission, player page |
-| `Scene` + `depth(n)` | Layers slide with the mouse, each at its own depth | Behind portraits, the map, every page (`sh-floodlight`) |
+| `Scene` + `depth(n)` | Layers slide with the mouse, each at its own depth | Behind portraits, the map |
+| `Ground` | The navy ground is a pitch at night: faint stripes and markings, lit in green around the mouse | Behind every page |
 | `CursorHalo` | A ring that follows the cursor and grows on what can be clicked | Everywhere, mouse only |
 | `Tilt` | A card leans towards the cursor | Player cards |
 | `WipeLines`, `Reveal` | A title or a block uncovered once, when it is first seen | Titles, landing |

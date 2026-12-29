@@ -7,7 +7,7 @@ export { Alert, Delta, EmptyState, ErrorState, LoadingRows, RoleBadge, ROLE_LABE
 export { Checkbox, Field, type CheckboxProps, type FieldProps } from './Field'
 export { FaceReveal, Portrait, Poster, type Face } from './FaceReveal'
 export { FilterBar } from './FilterBar'
-export { CountUp, Curtain, CursorHalo, depth, Marquee, Reveal, Scene, TacticalLines, Tilt, useCalm, useFlip, useScrollProgress, useSeen, WipeLines } from './motion'
+export { CountUp, Curtain, CursorHalo, depth, Ground, Marquee, Reveal, Scene, TacticalLines, Tilt, useCalm, useFlip, useScrollProgress, useSeen, WipeLines } from './motion'
 export { PHONE, useMedia, usePopover } from './hooks'
 export { Icon } from './Icon'
 export { Logo } from './Logo'

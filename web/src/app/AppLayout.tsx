@@ -6,7 +6,7 @@ import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { AlertList } from '@/features/shortlist/AlertList'
 import { useShortlist } from '@/features/shortlist/store'
 import { loadRecent } from '@/lib/recent'
-import { ButtonLink, cx, Icon, Logo, ROLE_LABELS, Scene, Shirt, Toaster, usePopover } from '@/ui'
+import { ButtonLink, cx, Ground, Icon, Logo, ROLE_LABELS, Shirt, Toaster, usePopover } from '@/ui'
 
 interface NavItem {
   to: string
@@ -39,7 +39,8 @@ export function AppLayout() {
 
 function PublicShell() {
   return (
-    <div className="min-h-full overflow-x-clip">
+    <div className="relative isolate min-h-full overflow-x-clip">
+      <Ground />
       <header className="absolute inset-x-0 top-0 z-30 flex h-20 items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
         <Link to="/" aria-label="ScoutHub, accueil" className="rounded"><Logo size="lg" inverse /></Link>
         <ButtonLink to="/login" className="bg-bg/60" variant="secondary">Se connecter</ButtonLink>
@@ -69,7 +70,7 @@ function Workspace({ user }: { user: User }) {
   const wide = location.pathname === '/galaxy'
   return (
     <div className="relative isolate flex min-h-full flex-col overflow-x-clip pb-16 md:pb-0">
-      <Scene className="sh-floodlight" />
+      <Ground />
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-control focus:bg-action focus:px-4 focus:py-2 focus:text-bg">
         Aller au contenu
       </a>

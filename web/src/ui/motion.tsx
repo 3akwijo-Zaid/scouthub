@@ -207,6 +207,39 @@ export function Scene({ children, className, as: Tag = 'div', ...rest }: { child
   return <Tag ref={ref} className={cx('sh-scene', className)} {...rest}>{children}</Tag>
 }
 
+/** Markings of a pitch larger than the screen, seen at an angle. */
+function Markings({ className }: { className: string }) {
+  const area = 'M0 240h165v400H0M0 335h55v210H0M165 370a92 92 0 0 1 0 140M1700 240h-165v400h165M1700 335h-55v210h55M1535 370a92 92 0 0 0 0 140'
+  const corners = 'M0 22a22 22 0 0 0 22-22M1678 0a22 22 0 0 0 22 22M22 880a22 22 0 0 0-22-22M1700 858a22 22 0 0 0-22 22'
+  return (
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" strokeWidth="2" className={cx('absolute -inset-16 h-[calc(100%+8rem)] w-[calc(100%+8rem)]', className)}>
+      <g transform="rotate(-13 720 450) translate(240 -150)">
+        <path d={`M0 0h1700v880H0zM850 0v880${area}${corners}`} />
+        <circle cx="850" cy="440" r="190" />
+      </g>
+    </svg>
+  )
+}
+
+/**
+ * The ground of the app: a pitch at night. Its mown stripes and lines are barely there, and light up in green
+ * around the mouse. Goes first in a `relative isolate` parent.
+ */
+export function Ground({ className = 'fixed' }: { className?: string }) {
+  return (
+    <Scene className={cx('pointer-events-none inset-0 -z-10 overflow-hidden', className)}>
+      <span aria-hidden="true">
+        <span className="sh-depth absolute inset-0" style={depth(-26)}>
+          <span className="sh-mown absolute -inset-[30%]" />
+          <Markings className="text-line/[0.2]" />
+        </span>
+        <span className="sh-floodlight absolute inset-0" />
+        <span className="sh-lit absolute inset-0"><span className="sh-depth absolute inset-0" style={depth(-26)}><Markings className="text-accent/[0.38]" /></span></span>
+      </span>
+    </Scene>
+  )
+}
+
 /** How far a layer moves with the mouse, in pixels. */
 export const depth = (px: number) => ({ '--depth': `${px}px` }) as CSSProperties
 

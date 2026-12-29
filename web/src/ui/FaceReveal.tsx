@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { initials } from './Shirt'
 import { cx } from './cx'
+import { photoUrl } from './Picture'
 import { depth, Scene, useCalm } from './motion'
 
 export interface Face {
@@ -18,7 +19,7 @@ export function Portrait({ id, name, className, alt = '', grain = false }: Face 
   return (
     <span className={cx('absolute inset-0 grid place-items-center overflow-hidden bg-[radial-gradient(90%_70%_at_50%_35%,#34487a,#18233f)]', className)}>
       {!shown && <Initials name={name} />}
-      {shown && <img key={id} src={`/api/media/players/${id}?large=true`} alt={alt} draggable={false} decoding="async" referrerPolicy="no-referrer"
+      {shown && <img key={id} src={photoUrl(id)} alt={alt} draggable={false} decoding="async" referrerPolicy="no-referrer"
         onError={() => setFailed(id)} className={cx('absolute left-1/2 aspect-square max-w-none -translate-x-1/2 select-none', grain ? 'bottom-0 h-[92%]' : 'top-[1%] w-[88%]')} />}
       {shown && grain && <span className="sh-grain absolute inset-0" />}
     </span>
@@ -38,7 +39,7 @@ export function Poster({ id, name, tone, alt = '', className }: Face & { tone: '
   return (
     <span className={cx('sh-print absolute inset-0 overflow-hidden', className)} data-tone={tone}>
       <span className="sh-print-ink">
-        <img key={id} src={`/api/media/players/${id}?large=true`} alt={alt} draggable={false} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(id)} />
+        <img key={id} src={photoUrl(id)} alt={alt} draggable={false} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(id)} />
         <span className="sh-print-dots" />
       </span>
       <span className="sh-print-paper" />

@@ -12,7 +12,7 @@ import { ElevenBoard } from '@/features/shortlist/ElevenBoard'
 import { useShortlist } from '@/features/shortlist/store'
 import { monthYear, plural } from '@/lib/format'
 import { useRecent, type RecentKind } from '@/lib/recent'
-import { ButtonLink, depth, ErrorState, Marquee, Scene, Section, TacticalLines, WipeLines } from '@/ui'
+import { ButtonLink, depth, ErrorState, Marquee, Scene, Section, WipeLines } from '@/ui'
 import { Landing } from './Landing'
 
 /** "/": presentation for visitors, the workspace for signed-in users. */
@@ -44,7 +44,6 @@ function Workspace({ user }: { user: User }) {
   return (
     <>
       <Scene as="header" className="relative isolate">
-        <span className="sh-depth absolute -inset-x-40 -inset-y-24 -z-10" style={depth(30)}><TacticalLines className="text-line/15" /></span>
         <p className="text-lg text-muted">{firstName ? `Bonjour ${firstName}. ` : 'Bonjour. '}{summary(items.length, unread)}</p>
         <h1 style={depth(10)} className="sh-depth is-in mt-3 font-black leading-[0.85] tracking-[-0.05em]">
           <span className="block text-[clamp(2.5rem,8.4vw,8.5rem)] [font-stretch:116%]"><WipeLines lines={['Qui devez-vous']} /></span>

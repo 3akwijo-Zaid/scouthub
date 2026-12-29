@@ -13,6 +13,8 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Three people add migrations named by date: one merged late may be older than the last one applied
+    out-of-order: true
   data:
     redis:
       host: ${SPRING_REDIS_HOST:localhost}
