@@ -124,7 +124,7 @@ export function round(value: number, digits = 2): number {
 const numberFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
 
 export function formatNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return '—'
+  if (value === null || value === undefined || Number.isNaN(value)) return '–'
   return numberFormat.format(value)
 }
 

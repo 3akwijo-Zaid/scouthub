@@ -1,43 +1,34 @@
-import { cx } from '@/ui'
-import { money, score, subtitle, valueVerdict } from '../format'
+import { DataTable, Button, cx } from '@/ui'
+import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
+import { money, subtitle, valueVerdict } from '../format'
 import type { TwinMatch } from '../types'
 
-/** The other twins, best first. Clicking one puts it on the card. */
+/** All the matches, closest first. "Comparer" puts one face to face with the target. */
 export function TwinList({ twins, selected, onSelect }: {
   twins: TwinMatch[]
   selected: number
   onSelect: (index: number) => void
 }) {
   return (
-    <ol className="divide-y divide-line/10 overflow-hidden rounded-xl border border-line/15 bg-surface">
-      {twins.map((t, i) => {
-        const verdict = valueVerdict(t.valueRatio)
-        return (
-          <li key={t.player.id ?? i}>
-            <button type="button" onClick={() => onSelect(i)} aria-current={i === selected || undefined}
-              className={cx('grid w-full grid-cols-[2rem_1fr_auto] items-center gap-4 px-4 py-3 text-left transition',
-                i === selected ? 'bg-raised' : 'hover:bg-raised/60')}>
-              <span className="font-display text-lg font-semibold tabular-nums text-muted">{i + 1}</span>
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{t.player.name}</span>
-                <span className="block truncate text-xs text-muted">{subtitle(t.player)}</span>
-              </span>
-              <span className="flex items-center gap-4 text-right">
-                <span className="hidden text-xs tabular-nums sm:block">
-                  <span className="block">{money(t.player.marketValue) ?? '–'}</span>
-                  {verdict && <span className={verdict.cheaper ? 'text-accent' : 'text-warn'}>{verdict.text}</span>}
-                </span>
-                <span className="w-16">
-                  <span className="block font-display text-xl font-bold tabular-nums">{score(t.score, 1)} %</span>
-                  <span className="mt-1 block h-1 rounded-full bg-line/15">
-                    <span className="block h-1 rounded-full bg-info" style={{ width: `${t.score}%` }} />
-                  </span>
-                </span>
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ol>
+    <DataTable label="Joueurs similaires" rows={twins} rowKey={(t) => t.player.id ?? t.player.name} isSelected={(t) => twins[selected] === t}
+      columns={[
+        { key: 'name', label: 'Joueur', card: 'title', render: (t) => (
+          <>
+            <span className="font-semibold">{t.player.name}</span>
+            <span className="block text-note text-muted">{subtitle(t.player)}</span>
+          </>
+        ) },
+        { key: 'score', label: 'Profil commun', numeric: true, render: (t) => <span className="font-semibold">{Math.round(t.score)} %</span> },
+        { key: 'value', label: 'Valeur', numeric: true, render: (t) => money(t.player.marketValue) },
+        { key: 'verdict', label: 'Face à la cible', render: (t) => {
+          const v = valueVerdict(t.valueRatio)
+          return v ? <span className={cx('font-medium', v.cheaper ? 'text-up' : 'text-warn')}>{v.text}</span> : <span className="text-muted">{t.valueRatio ? 'valeur proche' : '–'}</span>
+        } },
+        { key: 'compare', label: 'Face-à-face', render: (t) => {
+          const on = twins[selected] === t
+          return <Button size="sm" variant="secondary" disabled={on} aria-label={`Comparer avec ${t.player.name}`} onClick={() => onSelect(twins.indexOf(t))}>{on ? 'Affiché' : 'Comparer'}</Button>
+        } },
+        { key: 'shortlist', label: 'Shortlist', numeric: true, card: 'action', render: (t) => t.player.id != null && <ShortlistButton compact player={{ id: t.player.id, name: t.player.name }} /> },
+      ]} />
   )
 }

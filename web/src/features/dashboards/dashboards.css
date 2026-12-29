@@ -1,80 +1,22 @@
-/* Club and league dashboards: the league "market strip" is the one bold element. */
-.sh-dash-strip {
-  display: flex;
-  gap: 2px;                       /* surface gap between segments */
-  border-radius: 14px;
-  overflow: hidden;
-  min-height: 7rem;
-}
-.sh-dash-seg {
-  flex-basis: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.125rem;
-  padding: 0.875rem 1rem;
-  text-align: left;
-  background: rgb(var(--sh-raised));
-  color: rgb(var(--sh-fg));
-  transition: background-color 150ms;
-}
-.sh-dash-seg:hover { background: rgb(var(--sh-raised) / 0.7); }
-.sh-dash-seg-on, .sh-dash-seg-on:hover { background: rgb(var(--sh-action)); }
-.sh-dash-seg-name {
-  font-family: 'Barlow Condensed', Barlow, sans-serif;
-  font-weight: 600;
-  font-size: 1.125rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sh-dash-seg-val {
-  font-family: 'Barlow Condensed', Barlow, sans-serif;
-  font-weight: 700;
-  font-size: 1.75rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.sh-dash-seg-share { font-size: 0.8125rem; color: rgb(var(--sh-muted)); font-variant-numeric: tabular-nums; }
-.sh-dash-seg-on .sh-dash-seg-share { color: rgb(255 255 255 / 0.8); }
-
-.sh-dash-bar:hover, .sh-dash-bar:focus-visible { background: rgb(var(--sh-raised) / 0.6); }
-
-@media (max-width: 760px) {
-  .sh-dash-strip { flex-direction: column; min-height: 0; }
-  .sh-dash-seg {
-    flex: none !important;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: 0.75rem 1rem;
-  }
-  .sh-dash-seg-val { font-size: 1.375rem; margin-left: auto; }
-  .sh-dash-seg-share { width: 3rem; text-align: right; }
-}
-
-/* Club report print: only the club panel, black on white, rows not split across pages.
-   Everything that is neither the panel, inside it, nor one of its parents is removed. */
-.sh-print-only { display: none; }
+/* Club report on paper: only the club, black on white, rows not split across pages.
+   Everything that is neither the report, inside it, nor one of its parents is removed. */
 @media print {
-  :root { color-scheme: light !important; }
   html, body, #root { background: #fff !important; }
   body *:not(:has(.sh-club-report)):not(.sh-club-report):not(.sh-club-report *) { display: none !important; }
   body *:has(.sh-club-report) {
+    display: block !important;
     margin: 0 !important; padding: 0 !important; border: 0 !important;
-    background: transparent !important; box-shadow: none !important;
-    max-width: none !important; min-height: 0 !important; position: static !important; overflow: visible !important;
+    background: transparent !important; max-width: none !important; min-height: 0 !important;
+    position: static !important; overflow: visible !important;
   }
-  .sh-club-report { border: 0 !important; padding: 0 !important; background: #fff !important; color: #111 !important; }
-  .sh-club-report * { color: #111 !important; background: transparent !important; border-color: #bbb !important; box-shadow: none !important; }
-  .sh-club-report .bg-info { background: #444 !important; }
+  .sh-club-report * { color: #111 !important; border-color: #bbb !important; }
+  .sh-club-report .bg-blue { background: #444 !important; print-color-adjust: exact; }
   .sh-club-report .text-warn { font-weight: 700; text-decoration: underline; }
   .sh-club-report .overflow-x-auto { overflow: visible !important; }
-  .sh-club-report table { min-width: 0 !important; font-size: 10pt; }
+  .sh-club-report table { font-size: 10pt; }
+  .sh-club-report th, .sh-club-report td { padding-top: 5px !important; padding-bottom: 5px !important; }
   .sh-club-report tr { break-inside: avoid; }
-  .sh-no-print { display: none !important; }
+  .sh-club-report header a, .sh-club-report th:last-child, .sh-no-print { display: none !important; }
   .sh-print-only { display: block; }
   @page { margin: 14mm; }
 }

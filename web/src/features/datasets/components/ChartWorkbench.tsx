@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import {
-  Bar, BarChart, CartesianGrid, ResponsiveContainer, Scatter,
-  ScatterChart, Tooltip, XAxis, YAxis, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart,
-  Legend, ReferenceLine,
-} from 'recharts'
+import { CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
+import { spotFor } from '@/features/players/roles'
+import { inline, leagueLabel, num, plural, positionsLabel, roleLabel } from '@/lib/format'
+import { EmptyState, Segmented, Select, cx } from '@/ui'
+import { AXIS, GRID, SERIES, SHAPES, TOOLTIP } from '../chartStyle'
 import { formatNumber, toNumber } from '../chartData'
 import type { ColumnInfo, Row } from '../types'
 
@@ -11,17 +11,17 @@ type View = 'ranking' | 'comparison' | 'profile' | 'relationship'
 type Aggregate = 'median' | 'count'
 
 const FIELD_LABELS: Record<string, string> = {
-  age: 'Âge', assists: 'Passes décisives', assists_p90: 'Passes décisives / 90 min', birth_date: 'Date de naissance',
+  age: 'Âge', assists: 'Passes décisives', assists_p90: 'Passes décisives par 90 min', birth_date: 'Date de naissance',
   contract_expiration: 'Fin de contrat', current_club: 'Club actuel', current_league: 'Championnat actuel',
-  dribbles_p90: 'Dribbles réussis / 90 min', height_cm: 'Taille (cm)', nationality: 'Nationalité',
-  exposure_eligible: 'Au moins 450 min', foot: 'Pied préféré', goals: 'Buts', goals_p90: 'Buts / 90 min',
-  interceptions: 'Interceptions', interceptions_p90: 'Interceptions / 90 min', leagues: 'Championnats',
+  dribbles_p90: 'Dribbles réussis par 90 min', height_cm: 'Taille (cm)', nationality: 'Nationalité',
+  exposure_eligible: 'Au moins 450 min', foot: 'Pied préféré', goals: 'Buts', goals_p90: 'Buts par 90 min',
+  interceptions: 'Interceptions', interceptions_p90: 'Interceptions par 90 min', leagues: 'Championnats',
   league: 'Championnat', market_value_eur: 'Valeur de marché (€)',
-  minutes: 'Minutes jouées', position: 'Poste', positions: 'Postes', prog_carries_p90: 'Conduites progressives / 90 min',
-  prog_passes_p90: 'Passes progressives / 90 min', progressive_carries: 'Conduites progressives',
+  minutes: 'Minutes jouées', position: 'Poste', positions: 'Postes', prog_carries_p90: 'Conduites progressives par 90 min',
+  prog_passes_p90: 'Passes progressives par 90 min', progressive_carries: 'Conduites progressives',
   progressive_passes: 'Passes progressives', season: 'Saison', sub_position: 'Rôle détaillé',
-  successful_dribbles: 'Dribbles réussis', tackles: 'Tacles', tackles_p90: 'Tacles / 90 min',
-  xg: 'xG', xg_p90: 'xG / 90 min',
+  successful_dribbles: 'Dribbles réussis', tackles: 'Tacles', tackles_p90: 'Tacles par 90 min',
+  xg: 'xG', xg_p90: 'xG par 90 min',
 }
 
 function labelFor(name: string): string {
@@ -53,10 +53,10 @@ function playerName(row: Row, index: number): string {
   return key ? String(row[key]) : `Joueur ${index + 1}`
 }
 
-const COLORS = ['#42d392', '#82b7ff', '#e9b44c', '#e1786a', '#b59af4', '#55c6d6', '#ed83b5']
 const compactMoney = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1 })
-const axis = { stroke: 'rgba(213,224,236,.55)', tick: { fill: 'rgba(213,224,236,.78)', fontSize: 11 } }
-const grid = { stroke: 'rgba(213,224,236,.12)', strokeDasharray: '3 5' }
+
+/** Roles, positions and league codes in French; anything else as written in the file. */
+const show = (value: string) => leagueLabel(roleLabel(value))
 
 interface Props { rows: Row[]; columns: ColumnInfo[]; totalRows: number; complete: boolean }
 
@@ -83,6 +83,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
   const defaultRelationshipY = numeric.find((column) => column.name.toLowerCase() === 'market_value_eur')?.name ?? numeric[1]?.name ?? numeric[0]?.name ?? ''
 
   const [view, setView] = useState<View>('ranking')
+  const [profiled, setProfiled] = useState<number | null>(null)
   const [measure, setMeasure] = useState(defaultMeasure)
   const [rankingMeasure, setRankingMeasure] = useState(defaultMeasure)
   const [rankingPreset, setRankingPreset] = useState<string>('finishing')
@@ -127,7 +128,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
       .slice(0, 10)
     const leader = result[0] ?? null
     const runnerUp = result[1] ?? null
-    return { result, leader, runnerUp, gap: leader && runnerUp ? leader.value - runnerUp.value : 0 }
+    return { result, leader, runnerUp }
   }, [filtered, rankingMeasure])
 
   const grouped = useMemo(() => {
@@ -154,9 +155,8 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
     const domainMin = aggregate === 'count' ? 0 : Math.min(...result.map((entry) => entry.p10))
     const domainMax = aggregate === 'count' ? Math.max(...result.map((entry) => entry.value)) : Math.max(...result.map((entry) => entry.p90))
     const domainWidth = domainMax - domainMin || 1
-    return { result, leader, low, gap: leader && low ? leader.value - low.value : 0,
-      domainMin, domainMax, domainWidth,
-      insight: leader ? `${leader.name} est le groupe en tête (${formatNumber(leader.value)} ; n=${leader.n}).${low && low.name !== leader.name ? ` ${low.name} est le plus bas (${formatNumber(low.value)} ; n=${low.n}).` : ''}` : 'Aucun groupe exploitable.' }
+    return { result, leader, low,
+      domainMin, domainMax, domainWidth }
   }, [filtered, group, measure, aggregate])
 
   const points = useMemo(() => filtered.flatMap((row, index) => {
@@ -165,17 +165,17 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
     const x = logX ? Math.log10(rawX) : rawX
     const y = logY ? Math.log10(rawY) : rawY
     const role = String(row.sub_position ?? row.position ?? row.positions ?? 'Rôle non renseigné').trim() || 'Rôle non renseigné'
-    return [{ x, y, rawX, rawY, name: playerName(row, index), role, club: row.club ? String(row.club) : row.current_club ? String(row.current_club) : '' }]
+    const line = spotFor(role)?.line ?? (row.position ? String(row.position) : role)
+    return [{ x, y, rawX, rawY, name: playerName(row, index), role, line, club: row.club ? String(row.club) : row.current_club ? String(row.current_club) : '' }]
   }), [filtered, xMetric, yMetric, logX, logY])
 
+  // four lines of play at most: more colours could not be told apart
   const scatterSeries = useMemo(() => {
-    const roleCounts = new Map<string, number>()
-    points.forEach((point) => roleCounts.set(point.role, (roleCounts.get(point.role) ?? 0) + 1))
-    const roles = [...roleCounts].sort((a, b) => b[1] - a[1]).slice(0, COLORS.length - 1).map(([role]) => role)
-    return [
-      ...roles.map((role, index) => ({ role, data: points.filter((point) => point.role === role), color: COLORS[index] })),
-      { role: 'Autres rôles', data: points.filter((point) => !roles.includes(point.role)), color: COLORS[COLORS.length - 1] },
-    ].filter((series) => series.data.length > 0)
+    const names = [...new Set(points.map((p) => p.line))].sort((a, b) => points.filter((p) => p.line === b).length - points.filter((p) => p.line === a).length)
+    const kept = names.length > SERIES.length ? names.slice(0, SERIES.length - 1) : names
+    const series = kept.map((line, i) => ({ name: positionsLabel(line), data: points.filter((p) => p.line === line), color: SERIES[i], shape: SHAPES[i] }))
+    const rest = points.filter((p) => !kept.includes(p.line))
+    return rest.length ? [...series, { name: 'Autres', data: rest, color: SERIES[SERIES.length - 1], shape: SHAPES[SERIES.length - 1] }] : series
   }, [points])
 
   const xLogScale = useMemo(() => logX ? logDomain(points.map((point) => point.x)) : null, [logX, points])
@@ -190,7 +190,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
     const dx = points.reduce((sum, point) => sum + (point.x - mx) ** 2, 0)
     const dy = points.reduce((sum, point) => sum + (point.y - my) ** 2, 0)
     const r = dx && dy ? numerator / Math.sqrt(dx * dy) : null
-    const direction = r === null ? 'Corrélation indéfinie' : Math.abs(r) < 0.3 ? 'Association faible' : Math.abs(r) < 0.6 ? 'Association modérée' : 'Association forte'
+    const direction = r === null ? 'pas de lien mesurable' : Math.abs(r) < 0.3 ? 'peu de lien' : Math.abs(r) < 0.6 ? 'un lien modéré' : 'un lien fort'
     const slope = dx ? numerator / dx : 0
     const intercept = my - slope * mx
     const standout = r === null ? null : points.map((point) => ({ ...point, residual: point.y - (slope * point.x + intercept) })).sort((a, b) => a.residual - b.residual)[0] ?? null
@@ -200,167 +200,223 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
   }, [points])
 
   const profile = useMemo(() => {
-    if (!ranking.leader) return { name: null, role: null, data: [], peerCount: 0 }
-    const leaderRow = filtered[ranking.leader.index]
-    if (!leaderRow) return { name: ranking.leader.name, role: null, data: [], peerCount: 0 }
+    const chosen = ranking.result.find((r) => r.index === profiled) ?? ranking.leader
+    const row = chosen && filtered[chosen.index]
+    if (!chosen || !row) return { index: -1, name: null, role: null, data: [], peerCount: 0 }
     const roleOf = (row: Row) => String(row.sub_position ?? row.position ?? row.positions ?? '').trim()
-    const role = roleOf(leaderRow)
-    const peers = role ? filtered.filter((row) => roleOf(row) === role) : filtered
+    const role = roleOf(row)
+    const peers = role ? filtered.filter((r) => roleOf(r) === role) : filtered
     const metrics = [
-      ['goals_p90', 'Finition'], ['assists_p90', 'Création'], ['prog_passes_p90', 'Progression'],
-      ['dribbles_p90', 'Déséquilibre'], ['tackles_p90', 'Tacles'], ['interceptions_p90', 'Interceptions'],
+      ['goals_p90', 'Buts'], ['assists_p90', 'Passes décisives'], ['prog_passes_p90', 'Passes progressives'],
+      ['dribbles_p90', 'Dribbles réussis'], ['tackles_p90', 'Tacles'], ['interceptions_p90', 'Interceptions'],
     ] as const
     const data = metrics.flatMap(([key, label]) => {
-      const value = toNumber(leaderRow[key])
+      const value = toNumber(row[key])
       if (value === null) return []
-      const peerValues = peers.map((row) => toNumber(row[key])).filter((item): item is number => item !== null)
+      const peerValues = peers.map((r) => toNumber(r[key])).filter((item): item is number => item !== null)
       if (peerValues.length < 2) return []
       const below = peerValues.filter((item) => item < value).length
       const tied = peerValues.filter((item) => item === value).length
       const percentile = Math.round(((below + (tied + 1) / 2) / (peerValues.length + 1)) * 100)
       return [{ metric: label, percentile: Math.max(1, Math.min(99, percentile)), value }]
     })
-    return { name: ranking.leader.name, role: role || null, data, peerCount: peers.length }
-  }, [filtered, ranking.leader])
+    return { index: chosen.index, name: chosen.name, role: role || null, data, peerCount: peers.length }
+  }, [filtered, ranking, profiled])
+
+  if (!numeric.length) {
+    return <EmptyState title="Rien à calculer dans ce fichier">Il ne contient aucune colonne de nombres. Vous pouvez parcourir ses lignes dans l’onglet Lignes.</EmptyState>
+  }
+
+  const names = (columns: ColumnInfo[]) => columns.map((c) => <option key={c.name} value={c.name}>{labelFor(c.name)}</option>)
+  const measured = inline(labelFor(rankingMeasure))
+  const amount = (value: number, metric: string) => (metric.toLowerCase() === 'market_value_eur' ? compactMoney.format(value) : /_p90$/i.test(metric) ? num(value, 2) : formatNumber(value))
+
+  const finding = view === 'ranking'
+    ? (ranking.leader ? `${ranking.leader.name} est premier en ${measured}` : 'Aucun joueur à classer')
+    : view === 'comparison'
+      ? (grouped.leader ? (aggregate === 'count'
+        ? `${show(grouped.leader.name)} est le groupe le plus nombreux`
+        : `${show(grouped.leader.name)} a la médiane la plus haute en ${inline(labelFor(measure))}`) : 'Aucun groupe assez grand')
+      : view === 'profile'
+        ? (profile.name ? `Profil de ${profile.name}` : 'Aucun profil à afficher')
+        : `${labelFor(xMetric)} et ${inline(labelFor(yMetric))} : ${relationship.direction}`
 
   return (
-    <section className="rounded-xl border border-line/15 bg-surface p-4 sm:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div><p className="sh-label">Atelier d’analyse</p><h2 className="mt-1 text-2xl font-bold">Explorer cette cohorte</h2><p className="mt-1 max-w-2xl text-sm text-muted">Repérez les leaders d’une aptitude, comparez les rôles et examinez le profil ou le contexte de valeur.</p></div>
-        <span className="rounded-full bg-raised px-3 py-1 text-xs text-muted">{filtered.length.toLocaleString('fr-FR')} joueurs affichés / {totalRows.toLocaleString('fr-FR')}{complete ? '' : ' · extrait'}</span>
-      </header>
+    <div>
+      <Segmented label="Type d’analyse" value={view} onChange={setView} options={[
+        { value: 'ranking', label: 'Classer les joueurs' },
+        { value: 'comparison', label: 'Comparer les groupes' },
+        { value: 'profile', label: 'Lire un profil' },
+        { value: 'relationship', label: 'Relier deux mesures' },
+      ]} />
 
-      <div className="mt-5 grid gap-2 md:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Choisir un graphique">
-        {(['ranking', 'comparison', 'profile', 'relationship'] as View[]).map((value) => {
-          const copy = { ranking: ['Classement des joueurs', 'Qui mène une aptitude précise ?'], comparison: ['Benchmarks par rôle', 'Quels rôles produisent le plus ?'], profile: ['Profil joueur', 'Lire les forces du leader par rôle'], relationship: ['Valeur vs production', 'La valeur de marché suit-elle la production ?'] }[value]
-          return <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)} className={`rounded-xl border p-4 text-left transition ${view === value ? 'border-accent bg-accent/10' : 'border-line/15 bg-raised/25 hover:border-line/35'}`}>
-            <span className={`block font-semibold ${view === value ? 'text-accent' : ''}`}>{copy[0]}</span>
-            <span className="mt-1 block text-xs leading-relaxed text-muted">{copy[1]}</span>
-          </button>
-        })}
-      </div>
-
-      <div className="mt-4 grid gap-3 rounded-xl border border-line/10 bg-raised/20 p-4 sm:grid-cols-2 xl:grid-cols-4">
-        {view === 'ranking' && (
-          <div className="sm:col-span-2 xl:col-span-4"><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{RANKING_PRESETS.map((preset) => { const available = preset.metrics.filter((name) => numeric.some((column) => column.name.toLowerCase() === name)); return <button key={preset.key} type="button" disabled={!available.length} onClick={() => { setRankingPreset(preset.key); const match = available[0]; if (match) setRankingMeasure(numeric.find((column) => column.name.toLowerCase() === match)?.name ?? rankingMeasure) }} aria-pressed={rankingPreset === preset.key} className={`rounded-lg border p-3 text-left ${rankingPreset === preset.key ? 'border-accent/50 bg-accent/10' : 'border-line/10 bg-raised/20'} disabled:opacity-40`}><span className="block text-sm font-semibold">{preset.label}</span><span className="mt-1 block text-xs text-muted">{preset.description}</span></button> })}</div><div className="mt-3 max-w-sm"><Select label="Aptitude à classer" value={rankingMeasure} onChange={(value) => { setRankingMeasure(value); setRankingPreset(RANKING_PRESETS.find((preset) => preset.metrics.some((metric) => metric === value.toLowerCase()))?.key ?? 'custom') }} items={numeric.map((column) => column.name)} /></div></div>
+      <div className="mt-5 flex flex-wrap items-end gap-4">
+        {(view === 'ranking' || view === 'profile') && (
+          <>
+            <Segmented label="Aptitude" showLabel value={rankingPreset} onChange={(key) => {
+              setRankingPreset(key)
+              const metric = RANKING_PRESETS.find((r) => r.key === key)?.metrics.map((m) => numeric.find((c) => c.name.toLowerCase() === m)?.name).find(Boolean)
+              if (metric) setRankingMeasure(metric)
+            }} options={RANKING_PRESETS.filter((r) => r.metrics.some((m) => numeric.some((c) => c.name.toLowerCase() === m))).map((r) => ({ value: r.key as string, label: r.label }))} />
+            <Select label="Mesure" className="w-full sm:w-64" value={rankingMeasure} onChange={(value) => {
+              setRankingMeasure(value)
+              setRankingPreset(RANKING_PRESETS.find((r) => r.metrics.some((m) => m === value.toLowerCase()))?.key ?? '')
+            }}>{names(numeric)}</Select>
+          </>
         )}
-        {view === 'comparison' && <><Select label="Benchmarker par" value={group} onChange={setGroup} items={categorical.map((column) => column.name)} />{aggregate === 'median' && <Select label="Aptitude du benchmark" value={measure} onChange={setMeasure} items={numeric.map((column) => column.name)} />}<label className="text-xs text-muted">Calcul<select className="sh-input mt-1" value={aggregate} onChange={(event) => setAggregate(event.target.value as Aggregate)}><option value="median">Valeur médiane</option><option value="count">Nombre de joueurs</option></select></label></>}
-        {view === 'relationship' && <><Select label="Production observable (X)" value={xMetric} onChange={setXMetric} items={numeric.map((column) => column.name)} /><Select label="Valeur ou mesure marché (Y)" value={yMetric} onChange={setYMetric} items={numeric.map((column) => column.name)} /></>}
+        {view === 'profile' && ranking.result.length > 0 && (
+          <Select label="Joueur, parmi les dix premiers" className="w-full sm:w-64" value={profile.index} onChange={(v) => setProfiled(Number(v))}>
+            {ranking.result.map((r) => <option key={r.index} value={r.index}>{r.name}</option>)}
+          </Select>
+        )}
+        {view === 'comparison' && (
+          <>
+            <Select label="Groupes" className="w-full sm:w-52" value={group} onChange={setGroup}>{names(categorical)}</Select>
+            <Select label="Calcul" className="w-full sm:w-52" value={aggregate} onChange={(v) => setAggregate(v as Aggregate)}>
+              <option value="median">Valeur médiane</option>
+              <option value="count">Nombre de joueurs</option>
+            </Select>
+            {aggregate === 'median' && <Select label="Mesure" className="w-full sm:w-64" value={measure} onChange={setMeasure}>{names(numeric)}</Select>}
+          </>
+        )}
+        {view === 'relationship' && (
+          <>
+            <Select label="Axe horizontal" className="w-full sm:w-64" value={xMetric} onChange={setXMetric}>{names(numeric)}</Select>
+            <Select label="Axe vertical" className="w-full sm:w-64" value={yMetric} onChange={setYMetric}>{names(numeric)}</Select>
+          </>
+        )}
       </div>
 
-      <details className="mt-3 rounded-xl border border-line/10 bg-raised/15 px-4 py-3">
-        <summary className="cursor-pointer text-sm font-medium">Affiner les joueurs inclus{filterColumn || thresholdColumn ? ' · filtres actifs' : ''}</summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="text-xs text-muted">Garder une catégorie<select className="sh-input mt-1" value={filterColumn} onChange={(event) => { setFilterColumn(event.target.value); setFilterValue('') }}><option value="">Toutes les catégories</option>{categorical.map((column) => <option key={column.name} value={column.name}>{labelFor(column.name)}</option>)}</select></label>
-          {filterColumn && <label className="text-xs text-muted">Valeur<select className="sh-input mt-1" value={filterValue} onChange={(event) => setFilterValue(event.target.value)}><option value="">Toutes</option>{filterOptions.map((value) => <option key={value}>{value}</option>)}</select></label>}
-          {numeric.length > 0 && <label className="text-xs text-muted">Valeur minimum<select className="sh-input mt-1" value={thresholdColumn} onChange={(event) => { setThresholdColumn(event.target.value); setMinimumValue('') }}><option value="">Aucun seuil</option>{numeric.map((column) => <option key={column.name} value={column.name}>{labelFor(column.name)}</option>)}</select></label>}
-          {thresholdColumn && <label className="text-xs text-muted">Minimum<input className="sh-input mt-1" type="number" value={minimumValue} onChange={(event) => setMinimumValue(event.target.value)} /></label>}
+      <details className="mt-4 rounded-panel bg-mist px-4 py-3">
+        <summary className="cursor-pointer rounded font-medium">
+          Joueurs pris en compte : {num(filtered.length)} sur {num(totalRows)}
+          {thresholdColumn && minimumValue !== '' && `, ${inline(labelFor(thresholdColumn))} à partir de ${minimumValue}`}
+        </summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Select label="Garder une catégorie" value={filterColumn} onChange={(v) => { setFilterColumn(v); setFilterValue('') }}>
+            <option value="">Toutes</option>{names(categorical)}
+          </Select>
+          {filterColumn && (
+            <Select label={labelFor(filterColumn)} value={filterValue} onChange={setFilterValue}>
+              <option value="">Toutes les valeurs</option>{filterOptions.map((v) => <option key={v} value={v}>{show(v)}</option>)}
+            </Select>
+          )}
+          <Select label="Exiger un minimum de" value={thresholdColumn} onChange={(v) => { setThresholdColumn(v); setMinimumValue('') }}>
+            <option value="">Aucun minimum</option>{names(numeric)}
+          </Select>
+          {thresholdColumn && <label className="grid gap-1.5"><span className="sh-label">Minimum</span><input className="sh-input" type="number" value={minimumValue} onChange={(e) => setMinimumValue(e.target.value)} /></label>}
         </div>
+        {!complete && <p className="mt-3 text-note text-muted">Fichier très long : l’analyse porte sur les {num(rows.length)} premières lignes.</p>}
       </details>
 
-      {!numeric.length ? <p className="mt-6 rounded-lg bg-raised/50 p-5 text-muted">Aucune colonne numérique n’est disponible.</p> : view === 'ranking' ? (
-        <>
-          {ranking.result.length ? <>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <InsightCard label="Leader" value={ranking.leader?.name ?? '—'} detail={`${formatNumber(ranking.leader?.value)} · ${labelFor(rankingMeasure)}`} accent />
-              <InsightCard label="Deuxième" value={ranking.runnerUp?.name ?? '—'} detail={ranking.runnerUp ? `${formatNumber(ranking.runnerUp.value)} · ${ranking.runnerUp.club || 'club inconnu'}` : 'Non disponible'} />
-              <InsightCard label="Écart sur la tête" value={formatNumber(ranking.gap)} detail="leader moins dauphin" />
-            </div>
-            <div className="mt-3 h-[420px]"><ResponsiveContainer><BarChart data={[...ranking.result].reverse()} layout="vertical" margin={{ left: 8, right: 28 }}><CartesianGrid {...grid} horizontal={false} /><XAxis type="number" {...axis} /><YAxis type="category" dataKey="name" width={150} {...axis} tick={{ fill: 'rgba(213,224,236,.78)', fontSize: 11 }} /><Tooltip contentStyle={{ background: '#0b1120', border: '1px solid rgba(213,224,236,.2)', borderRadius: 10 }} formatter={(value: number, _name, item) => [`${formatNumber(value)} · ${item.payload.minutes == null ? 'minutes inconnues' : `${item.payload.minutes.toLocaleString('fr-FR')} min`} · ${item.payload.club || 'club inconnu'}`, labelFor(rankingMeasure)]} /><Bar dataKey="value" fill={COLORS[0]} radius={[0, 5, 5, 0]} maxBarSize={24} /></BarChart></ResponsiveContainer></div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">{ranking.result.map((player, index) => <div key={`${player.name}-${index}`} className="rounded-lg border border-line/10 bg-raised/20 px-3 py-2"><p className="text-xs text-muted">#{index + 1} · {player.position || 'Poste inconnu'}</p><p className="mt-1 truncate font-semibold" title={player.name}>{player.name}</p><p className="mt-1 text-xs text-muted">{formatNumber(player.value)} · {player.minutes == null ? 'minutes inconnues' : `${player.minutes.toLocaleString('fr-FR')} min`}</p></div>)}</div>
-          </> : <p className="mt-6 rounded-lg bg-raised/50 p-5 text-muted">Aucun joueur ne possède une valeur exploitable pour cette aptitude et ces filtres.</p>}
-        </>
-      ) : view === 'comparison' ? (
-        !categorical.length ? <p className="mt-6 text-muted">Ce fichier ne contient pas de colonne catégorielle pour établir des benchmarks.</p> : !grouped.result.length ? <p className="mt-6 text-muted">Aucun groupe ne contient assez de valeurs. Pour un benchmark de médiane, il faut au moins 8 joueurs par groupe.</p> : <>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <InsightCard label="Groupe de tête" value={grouped.leader?.name ?? '—'} detail={grouped.leader ? `${formatNumber(grouped.leader.value)} · n=${grouped.leader.n}` : '—'} accent />
-            <InsightCard label="Groupe le plus bas" value={grouped.low?.name ?? '—'} detail={grouped.low ? `${formatNumber(grouped.low.value)} · n=${grouped.low.n}` : '—'} />
-            <InsightCard label="Écart entre médianes" value={formatNumber(grouped.gap)} detail={labelFor(measure)} />
-          </div>
-          <div className="mt-4 rounded-xl border border-line/10 bg-raised/15 p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-              <span>{aggregate === 'median' ? `Médiane et dispersion centrale · ${labelFor(measure)}` : 'Effectif de chaque groupe'}</span>
-              <span>n affiché{aggregate === 'count' ? '' : ' · groupes de moins de 8 exclus'}{positionGroup ? ' · postes multiples comptés dans chaque rôle' : ''}</span>
-            </div>
-            <div className="space-y-4">
-              {grouped.result.map((entry) => {
-                const start = (entry.p10 - grouped.domainMin) / grouped.domainWidth * 100
-                const end = (entry.p90 - grouped.domainMin) / grouped.domainWidth * 100
-                const q1 = (entry.q1 - grouped.domainMin) / grouped.domainWidth * 100
-                const q3 = (entry.q3 - grouped.domainMin) / grouped.domainWidth * 100
-                const median = (entry.value - grouped.domainMin) / grouped.domainWidth * 100
-                const width = aggregate === 'count' ? entry.value / grouped.domainMax * 100 : Math.max(end - start, 1)
-                return <div key={entry.name} className="grid grid-cols-[minmax(82px,130px)_1fr_auto] items-center gap-3" aria-label={`${entry.name}: ${formatNumber(entry.value)}, effectif ${entry.n}`}>
-                  <span className="truncate text-xs font-medium" title={entry.name}>{entry.name}</span>
-                  <div className="relative h-8 rounded bg-raised/40" aria-hidden="true">
-                    {aggregate === 'count' ? <span className="absolute inset-y-1 left-0 rounded bg-accent/65" style={{ width: `${width}%` }} /> : <>
-                      <span className="absolute top-1/2 h-px -translate-y-1/2 bg-accent/70" style={{ left: `${start}%`, width: `${Math.max(end - start, 1)}%` }} />
-                      <span className="absolute top-1/2 h-4 -translate-y-1/2 rounded-sm bg-accent/35" style={{ left: `${q1}%`, width: `${Math.max(q3 - q1, 1)}%` }} />
-                      <span className="absolute top-1/2 h-6 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-accent" style={{ left: `${median}%` }} />
-                    </>}
-                  </div>
-                  <span className="w-24 text-right text-xs tabular-nums">{formatNumber(entry.value)} <span className="text-muted">· n={entry.n}</span></span>
-                </div>
+      <h2 className="mt-9 text-section" aria-live="polite">{finding}</h2>
+
+      {view === 'ranking' && (ranking.result.length === 0 ? <Nothing>Personne n’a de valeur pour cette mesure avec ces filtres.</Nothing> : (
+        <ol className="mt-4 grid gap-1">
+          {ranking.result.map((r, i) => (
+            <li key={r.index} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-1.5 sm:grid-cols-[1.5rem_16rem_minmax(0,1fr)_4.5rem]">
+              <span className="text-right text-muted">{i + 1}</span>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{r.name}</span>
+                <span className="block truncate text-note text-muted">{[show(r.position), r.club, r.minutes == null ? '' : `${num(r.minutes)} min`].filter(Boolean).join(', ')}</span>
+              </span>
+              <span className="order-last col-span-3 h-3 bg-raised sm:order-none sm:col-span-1" aria-hidden="true">
+                <span className={cx('block h-full', i === 0 ? 'bg-claret' : 'bg-blue')} style={{ width: `${Math.max(1, (r.value / (ranking.leader?.value || 1)) * 100)}%` }} />
+              </span>
+              <span className="text-right font-semibold">{amount(r.value, rankingMeasure)}</span>
+            </li>
+          ))}
+        </ol>
+      ))}
+
+      {view === 'comparison' && (grouped.result.length === 0
+        ? <Nothing>{categorical.length ? 'Il faut au moins 8 joueurs par groupe pour comparer des médianes.' : 'Ce fichier n’a pas de colonne qui permette de former des groupes.'}</Nothing> : (
+          <>
+            <ul className="mt-4 grid gap-2.5">
+              {grouped.result.map((g) => {
+                const at = (v: number) => ((v - grouped.domainMin) / grouped.domainWidth) * 100
+                return (
+                  <li key={g.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[12rem_minmax(0,1fr)_8rem]">
+                    <span className="truncate font-medium">{show(g.name)}</span>
+                    <span className="relative order-last col-span-2 h-7 bg-mist sm:order-none sm:col-span-1" aria-hidden="true">
+                      {aggregate === 'count' ? <span className="absolute inset-y-1.5 left-0 bg-blue" style={{ width: `${(g.value / grouped.domainMax) * 100}%` }} /> : (
+                        <>
+                          <span className="absolute top-1/2 h-px bg-blue" style={{ left: `${at(g.p10)}%`, width: `${Math.max(at(g.p90) - at(g.p10), 1)}%` }} />
+                          <span className="absolute inset-y-1.5 bg-sky" style={{ left: `${at(g.q1)}%`, width: `${Math.max(at(g.q3) - at(g.q1), 0.8)}%` }} />
+                          <span className="absolute inset-y-0.5 w-1 -translate-x-1/2 bg-claret" style={{ left: `${at(g.value)}%` }} />
+                        </>
+                      )}
+                    </span>
+                    <span className="text-right"><strong className="font-semibold">{aggregate === 'count' ? num(g.value) : amount(g.value, measure)}</strong>{aggregate === 'median' && <span className="ml-2 text-note text-muted">{plural(g.n, 'joueur')}</span>}</span>
+                  </li>
+                )
               })}
-            </div>
-            {aggregate === 'median' && <div className="mt-4 grid grid-cols-[minmax(82px,130px)_1fr_auto] gap-3 text-[10px] text-muted"><span /><span className="flex justify-between"><span>{formatNumber(grouped.domainMin)} · P10</span><span>P90 · {formatNumber(grouped.domainMax)}</span></span><span /></div>}
-          </div>
-          <p className="mt-3 text-xs text-muted">La ligne fine couvre P10–P90; le segment épais couvre Q1–Q3; le trait marque la médiane. Un taux élevé décrit le volume observé, pas à lui seul la qualité ou l’efficacité.</p>
-        </>
-      ) : view === 'profile' ? (
-        !profile.data.length ? <p className="mt-6 rounded-lg bg-raised/50 p-5 text-muted">{profile.role && profile.peerCount < 2 ? `Pas assez de joueurs du même rôle (${profile.role}) dans la cohorte filtrée pour calculer des percentiles fiables.` : 'Aucun profil exploitable pour le joueur en tête.'}</p> : <>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <InsightCard label="Joueur" value={profile.name ?? '—'} detail={profile.role ? `Rôle : ${profile.role}` : 'Rôle non renseigné'} accent />
-            <InsightCard label="Axes observés" value={String(profile.data.length)} detail="mesures disponibles" />
-            <InsightCard label="Référence" value={profile.role ?? 'Cohorte filtrée'} detail={`percentiles du même rôle · n=${profile.peerCount}`} />
-          </div>
-          <div className="mt-3 h-[420px]"><ResponsiveContainer><RadarChart data={profile.data} outerRadius="72%"><PolarGrid stroke="rgba(213,224,236,.18)" /><PolarAngleAxis dataKey="metric" tick={{ fill: 'rgba(213,224,236,.82)', fontSize: 12 }} /><PolarRadiusAxis domain={[0, 100]} tick={{ fill: 'rgba(213,224,236,.55)', fontSize: 10 }} /><Tooltip contentStyle={{ background: '#0b1120', border: '1px solid rgba(213,224,236,.2)', borderRadius: 10 }} formatter={(value: number, _name, item) => [`P${value} · ${formatNumber(item.payload.value)}`, 'Profil']} /><Radar name="Profil" dataKey="percentile" stroke="#42d392" fill="#42d392" fillOpacity={0.28} /></RadarChart></ResponsiveContainer></div>
-        </>
-      ) : (
-        <>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <InsightCard label="Corrélation linéaire" value={relationship.r === null ? '—' : relationship.r.toFixed(2)} detail={logX || logY ? 'valeur marché en log · non causale' : 'cohortes mélangées · non causale'} accent />
-            <InsightCard label="Joueurs comparés" value={points.length.toLocaleString('fr-FR')} detail="avec les deux mesures disponibles" />
-            <InsightCard label="Association observée" value={relationship.direction} detail="dans cette cohorte filtrée" />
-            <InsightCard label="Valeur sous la tendance" value={relationship.standout?.name ?? '—'} detail={relationship.standout ? `résidu le plus bas · ${relationship.standout.club || 'club inconnu'}` : 'dispersion insuffisante'} />
-          </div>
-          {points.length < 2 ? <p className="mt-4 rounded-lg border border-line/10 bg-raised/30 p-5 text-sm text-muted">{relationship.direction} Vérifiez les colonnes choisies, les filtres et les données manquantes.</p> : <>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"><span>X : {labelFor(xMetric)} · Y : {labelFor(yMetric)}</span><span>Pointillés : médianes · Couleurs : rôles principaux</span></div>
-            <div className="mt-1 h-[400px] min-w-0">
+            </ul>
+            <p className="mt-4 max-w-[72ch] text-note text-muted">
+              {aggregate === 'median' && 'Trait bordeaux : médiane. Bande bleue : la moitié centrale des joueurs. Ligne fine : 80 % des joueurs. Groupes de moins de 8 joueurs exclus. '}
+              {positionGroup && 'Un joueur à plusieurs postes compte dans chacun.'}
+            </p>
+          </>
+        ))}
+
+      {view === 'profile' && (profile.data.length === 0
+        ? <Nothing>{profile.role ? `Il n’y a pas assez de joueurs au poste « ${inline(show(profile.role))} » pour comparer.` : 'Ce fichier n’a pas les statistiques par 90 minutes nécessaires.'}</Nothing> : (
+          <>
+            <p className="mt-1 text-note text-muted">Comparé à {plural(profile.peerCount, 'joueur')}{profile.role ? ` au poste « ${inline(show(profile.role))} »` : ''}.</p>
+            <ul className="mt-4 grid max-w-3xl gap-3">
+              {profile.data.map((d) => (
+                <li key={d.metric} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[12rem_minmax(0,1fr)_9rem]">
+                  <span className="font-medium">{d.metric}</span>
+                  <span className="relative order-last col-span-2 h-3 bg-raised sm:order-none sm:col-span-1" aria-hidden="true">
+                    <span className="block h-full bg-claret" style={{ width: `${d.percentile}%` }} />
+                    <span className="absolute -inset-y-1 left-1/2 border-l border-dashed border-fg/60" />
+                  </span>
+                  <span className="text-right"><strong className="font-semibold">{num(d.value, 2)}</strong><span className="ml-2 text-note text-muted">devant {d.percentile} %</span></span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))}
+
+      {view === 'relationship' && (points.length < 2
+        ? <Nothing>Il faut au moins deux joueurs avec les deux mesures. Vérifiez les colonnes et les filtres.</Nothing> : (
+          <>
+            <p className="mt-1 max-w-[72ch] text-note text-muted">
+              {plural(points.length, 'joueur')}{relationship.r !== null && `, corrélation de ${num(relationship.r, 2)}`}. Deux mesures liées ne veut pas dire que l’une cause l’autre.
+              {relationship.standout && ` Le plus loin sous la tendance : ${relationship.standout.name}${relationship.standout.club ? ` (${relationship.standout.club})` : ''}.`}
+            </p>
+            <div className="mt-4 h-[26rem] min-w-0">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={300}>
-                <ScatterChart margin={{ top: 14, right: 24, bottom: 24, left: 12 }}>
-                  <CartesianGrid {...grid} />
-                  <XAxis type="number" dataKey="x" name={labelFor(xMetric)} {...axis} domain={xLogScale?.domain} ticks={xLogScale?.ticks} tickFormatter={(value: number) => axisLabel(value, logX)} label={{ value: labelFor(xMetric), position: 'insideBottom', offset: -12, fill: 'rgba(213,224,236,.7)', fontSize: 11 }} />
-                  <YAxis type="number" dataKey="y" name={labelFor(yMetric)} {...axis} width={78} domain={yLogScale?.domain} ticks={yLogScale?.ticks} tickFormatter={(value: number) => axisLabel(value, logY)} />
-                  {relationship.xMedian !== null && <ReferenceLine x={relationship.xMedian} stroke="rgba(213,224,236,.42)" strokeDasharray="4 4" />}
-                  {relationship.yMedian !== null && <ReferenceLine y={relationship.yMedian} stroke="rgba(213,224,236,.42)" strokeDasharray="4 4" />}
-                  <Tooltip contentStyle={{ background: '#0b1120', border: '1px solid rgba(213,224,236,.2)', borderRadius: 10 }} formatter={(_value: number, name: string, item) => {
-                    const isX = name === labelFor(xMetric)
-                    const metric = isX ? xMetric : yMetric
-                    const rawValue = isX ? item.payload.rawX : item.payload.rawY
-                    const formatted = metric.toLowerCase() === 'market_value_eur' ? compactMoney.format(rawValue) : formatNumber(rawValue)
-                    return [`${formatted} · ${item.payload.name}${item.payload.club ? ` · ${item.payload.club}` : ''} · ${item.payload.role}`, labelFor(metric)]
+                <ScatterChart margin={{ top: 8, right: 16, bottom: 24, left: 4 }}>
+                  <CartesianGrid {...GRID} />
+                  <XAxis type="number" dataKey="x" name={labelFor(xMetric)} {...AXIS} domain={xLogScale?.domain} ticks={xLogScale?.ticks} tickFormatter={(v: number) => axisLabel(v, logX)}
+                    label={{ value: labelFor(xMetric), position: 'insideBottom', offset: -14, fill: '#61545c', fontSize: 12 }} />
+                  <YAxis type="number" dataKey="y" name={labelFor(yMetric)} {...AXIS} width={72} domain={yLogScale?.domain} ticks={yLogScale?.ticks} tickFormatter={(v: number) => axisLabel(v, logY)} />
+                  {relationship.xMedian !== null && <ReferenceLine x={relationship.xMedian} stroke="#61545c" strokeDasharray="4 4" />}
+                  {relationship.yMedian !== null && <ReferenceLine y={relationship.yMedian} stroke="#61545c" strokeDasharray="4 4" />}
+                  <Tooltip cursor={TOOLTIP.cursor} content={({ payload }) => {
+                    const p = payload?.[0]?.payload as (typeof points)[number] | undefined
+                    return p ? (
+                      <div className="rounded-control border border-line/35 bg-surface px-3 py-2 text-note">
+                        <p className="font-semibold">{p.name}</p>
+                        <p className="text-muted">{[show(p.role), p.club].filter(Boolean).join(', ')}</p>
+                        <p>{labelFor(xMetric)} : {amount(p.rawX, xMetric)}</p>
+                        <p>{labelFor(yMetric)} : {amount(p.rawY, yMetric)}</p>
+                      </div>
+                    ) : null
                   }} />
-                  <Legend verticalAlign="top" height={32} wrapperStyle={{ fontSize: 11 }} />
-                  {scatterSeries.map((series) => <Scatter key={series.role} name={series.role} data={series.data} fill={series.color} fillOpacity={0.68} shape="circle" isAnimationActive={false} />)}
+                  <Legend verticalAlign="top" align="left" height={34} wrapperStyle={{ fontSize: 13 }} formatter={(v: string) => <span className="text-fg">{v}</span>} />
+                  {scatterSeries.map((s) => <Scatter key={s.name} name={s.name} data={s.data} fill={s.color} fillOpacity={0.6} shape={s.shape} legendType={s.shape} isAnimationActive={false} />)}
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
-          </>}
-          <p className="mt-2 text-xs text-muted">{logX || logY ? 'La valeur de marché est affichée en échelle logarithmique; les valeurs nulles ou négatives ne figurent pas sur cet axe.' : ''} « Sous la tendance » compare uniquement aux joueurs présents dans cette vue; ce n’est pas une estimation de juste valeur ni une recommandation de transfert. Le classement par rôle aide à repérer les groupes confondants.</p>
-        </>
-      )}
-
-      <p className="mt-4 rounded-lg border-l-2 border-accent bg-raised/35 px-4 py-3 text-sm" aria-live="polite"><span className="font-semibold">Résultat · </span>{view === 'ranking' ? ranking.leader ? `${ranking.leader.name} est en tête sur ${labelFor(rankingMeasure)} (${formatNumber(ranking.leader.value)}) dans la cohorte filtrée.${ranking.runnerUp ? ` Écart avec ${ranking.runnerUp.name} : ${formatNumber(ranking.gap)}.` : ''}` : 'Aucun joueur ne peut être classé.' : view === 'comparison' ? grouped.insight : view === 'profile' ? profile.name ? `${profile.name} présente un profil relatif${profile.role ? ` au rôle ${profile.role}` : ' à la cohorte'}. Les axes sont des percentiles, pas une note globale.` : 'Aucun profil joueur exploitable.' : `${relationship.direction}${relationship.r === null ? '' : ` (r = ${relationship.r.toFixed(2)}, n = ${points.length})`}. Une association ne montre pas une cause.`}</p>
-      <p className="mt-2 text-xs text-muted">Les classements dépendent du rôle, des minutes et du championnat. Les valeurs manquantes sont ignorées. Aucun score global n’est inventé.</p>
-    </section>
+            <p className="mt-2 text-note text-muted">Pointillés : médianes.{(logX || logY) && ' La valeur est sur une échelle où chaque graduation multiplie par dix.'}</p>
+          </>
+        ))}
+    </div>
   )
 }
 
-function InsightCard({ label, value, detail, accent = false }: { label: string; value: string; detail: string; accent?: boolean }) {
-  return <div className={`rounded-xl border px-4 py-3 ${accent ? 'border-accent/40 bg-accent/10' : 'border-line/10 bg-raised/20'}`}><p className="text-xs text-muted">{label}</p><p className="mt-1 break-words font-display text-xl font-bold">{value}</p><p className="mt-1 text-xs text-muted">{detail}</p></div>
-}
-
-function Select({ label, value, onChange, items }: { label: string; value: string; onChange: (value: string) => void; items: string[] }) {
-  return <label className="text-xs text-muted">{label}<select className="sh-input mt-1" value={value} onChange={(event) => onChange(event.target.value)}>{items.map((item) => <option key={item} value={item}>{labelFor(item)}</option>)}</select></label>
+function Nothing({ children }: { children: string }) {
+  return <p className="mt-3 text-muted">{children}</p>
 }

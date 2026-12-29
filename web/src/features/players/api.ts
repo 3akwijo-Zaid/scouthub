@@ -84,3 +84,16 @@ async function mapWithConcurrency<T, R>(
   await Promise.all(workers)
   return results
 }
+
+/** Minimal player used by the search box. */
+export type PlayerHit = Pick<Player, 'id' | 'name' | 'position' | 'subPosition' | 'club' | 'league' | 'age' | 'marketValue'>
+
+export async function searchPlayers(q: string): Promise<PlayerHit[]> {
+  const { data } = await api.get<PlayerPage>('/players', { params: { q, size: 8, sort: 'marketValue', direction: 'desc' } })
+  return data.content
+}
+
+export async function getPlayer(id: number): Promise<Player> {
+  const { data } = await api.get<Player>(`/players/${id}`)
+  return data
+}

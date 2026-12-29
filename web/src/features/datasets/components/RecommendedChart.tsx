@@ -2,12 +2,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Legend,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Scatter,
   ScatterChart,
@@ -15,19 +11,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { leagueLabel, roleLabel } from '@/lib/format'
+import { AXIS, BAR_COLOR, GRID, SERIES, TOOLTIP } from '../chartStyle'
 import { countByCategory, formatNumber, histogram, meanByCategory, points, timeSeries } from '../chartData'
 import type { ColumnInfo, Row, VizRecommendation } from '../types'
-
-// Floodlight amber, sky, chalk, red card, mint, bronze, silver
-const COLORS = ['#f4b740', '#7cc4e8', '#eef2ea', '#e5484d', '#7fd8a6', '#c98a55', '#c9d1c7']
-const AXIS = { stroke: 'rgba(238,242,234,0.35)', tick: { fill: 'rgba(238,242,234,0.7)', fontSize: 11 } }
-const GRID = { stroke: 'rgba(238,242,234,0.08)', strokeDasharray: '4 4' }
-const TOOLTIP = {
-  contentStyle: { background: '#07170f', border: '1px solid rgba(244,183,64,0.4)', borderRadius: 12, color: '#eef2ea' },
-  itemStyle: { color: '#eef2ea' },
-  labelStyle: { color: '#f4b740', fontWeight: 600 },
-  cursor: { fill: 'rgba(244,183,64,0.08)', stroke: 'rgba(244,183,64,0.4)' },
-}
 
 interface Props {
   recommendation: VizRecommendation
@@ -41,10 +28,10 @@ export function RecommendedChart({ recommendation, rows, columns }: Props) {
   const chart = renderChart(recommendation, rows, columns, first, second)
 
   return (
-    <figure className="sh-panel sh-chart-card p-5">
+    <figure>
       <figcaption className="mb-4">
-        <p className="font-display text-xl font-semibold">{recommendation.title}</p>
-        <p className="text-sm text-[var(--chalk-dim)]">{recommendation.reason}</p>
+        <p className="font-semibold">{recommendation.title}</p>
+        <p className="text-note text-muted">{recommendation.reason}</p>
       </figcaption>
       <div className="h-64">{chart ?? <Empty />}</div>
     </figure>
@@ -63,11 +50,12 @@ function renderChart(rec: VizRecommendation, rows: Row[], columns: ColumnInfo[],
             <XAxis dataKey="label" {...AXIS} interval="preserveStartEnd" />
             <YAxis allowDecimals={false} {...AXIS} />
             <Tooltip {...TOOLTIP} />
-            <Bar dataKey="count" name="Lignes" fill={COLORS[0]} radius={[6, 6, 0, 0]} />
+            <Bar dataKey="count" name="Lignes" fill={BAR_COLOR} />
           </BarChart>
         </ResponsiveContainer>
       )
     }
+    case 'PIE': // shares are easier to compare as bars
     case 'BAR': {
       const data = second ? meanByCategory(rows, first, second) : countByCategory(rows, first)
       if (data.length === 0) return null
@@ -76,28 +64,10 @@ function renderChart(rec: VizRecommendation, rows: Row[], columns: ColumnInfo[],
           <BarChart data={data} layout="vertical" margin={{ left: 8, right: 12 }}>
             <CartesianGrid {...GRID} horizontal={false} />
             <XAxis type="number" {...AXIS} />
-            <YAxis type="category" dataKey="name" width={110} {...AXIS} />
+            <YAxis type="category" dataKey="name" width={130} {...AXIS} tickFormatter={(v: string) => leagueLabel(roleLabel(v))} />
             <Tooltip {...TOOLTIP} formatter={(v: number) => formatNumber(v)} />
-            <Bar dataKey="value" name={second ? `Moyenne de ${second}` : 'Lignes'} fill={COLORS[1]} radius={[0, 6, 6, 0]} />
+            <Bar dataKey="value" name={second ? `Moyenne de ${second}` : 'Lignes'} fill={BAR_COLOR} />
           </BarChart>
-        </ResponsiveContainer>
-      )
-    }
-    case 'PIE': {
-      const data = countByCategory(rows, first, 6)
-      if (data.length === 0) return null
-      return (
-        <ResponsiveContainer>
-          <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius="45%" outerRadius="72%" paddingAngle={2}
-              stroke="#13392e" strokeWidth={2} label={{ fill: '#eef2ea', fontSize: 12 }}>
-              {data.map((entry, i) => (
-                <Cell key={entry.name} fill={COLORS[i % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip {...TOOLTIP} />
-            <Legend wrapperStyle={{ color: '#eef2ea', fontSize: 12 }} />
-          </PieChart>
         </ResponsiveContainer>
       )
     }
@@ -112,8 +82,7 @@ function renderChart(rec: VizRecommendation, rows: Row[], columns: ColumnInfo[],
             <XAxis dataKey="date" {...AXIS} />
             <YAxis {...AXIS} />
             <Tooltip {...TOOLTIP} formatter={(v: number) => formatNumber(v)} />
-            <Line type="monotone" dataKey="value" name={second} stroke={COLORS[0]} strokeWidth={2.5} dot={false}
-              activeDot={{ r: 6, fill: COLORS[0], stroke: '#07170f', strokeWidth: 2 }} />
+            <Line type="monotone" dataKey="value" name={second} stroke={SERIES[0]} strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       )
@@ -132,7 +101,7 @@ function renderChart(rec: VizRecommendation, rows: Row[], columns: ColumnInfo[],
             <XAxis type="number" dataKey="x" name={xCol} domain={['auto', 'auto']} {...AXIS} />
             <YAxis type="number" dataKey="y" name={yCol} domain={['auto', 'auto']} {...AXIS} />
             <Tooltip {...TOOLTIP} />
-            <Scatter data={data} fill={rec.chart === 'MAP' ? COLORS[4] : COLORS[0]} fillOpacity={0.85} />
+            <Scatter data={data} fill={BAR_COLOR} fillOpacity={0.5} />
           </ScatterChart>
         </ResponsiveContainer>
       )
@@ -164,20 +133,25 @@ function BoxPlot({ min, q1, median, q3, max }: BoxProps) {
   const x = (v: number) => 20 + ((v - min) / span) * 360
   return (
     <svg viewBox="0 0 400 140" className="h-full w-full" role="img" aria-label={`Médiane ${formatNumber(median)}, de ${formatNumber(min)} à ${formatNumber(max)}`}>
-      <line x1={x(low)} x2={x(high)} y1={60} y2={60} stroke="rgba(238,242,234,0.5)" />
-      <line x1={x(low)} x2={x(low)} y1={45} y2={75} stroke="rgba(238,242,234,0.5)" />
-      <line x1={x(high)} x2={x(high)} y1={45} y2={75} stroke="rgba(238,242,234,0.5)" />
-      <rect x={x(q1)} y={35} width={Math.max(x(q3) - x(q1), 1)} height={50} rx={6} fill="rgba(244,183,64,0.18)" stroke="#f4b740" />
-      <line x1={x(median)} x2={x(median)} y1={35} y2={85} stroke="#f4b740" strokeWidth={3} />
-      {min < low && <circle cx={x(min)} cy={60} r={4} fill="#e5484d" />}
-      {max > high && <circle cx={x(max)} cy={60} r={4} fill="#e5484d" />}
-      <text x={x(min)} y={115} fontSize={11} textAnchor="start" fill="rgba(238,242,234,0.7)">{formatNumber(min)}</text>
-      <text x={x(median)} y={115} fontSize={11} textAnchor="middle" fill="#f4b740">médiane {formatNumber(median)}</text>
-      <text x={x(max)} y={115} fontSize={11} textAnchor="end" fill="rgba(238,242,234,0.7)">{formatNumber(max)}</text>
+      <line x1={x(low)} x2={x(high)} y1={60} y2={60} stroke="rgb(var(--sh-muted))" />
+      <line x1={x(low)} x2={x(low)} y1={45} y2={75} stroke="rgb(var(--sh-muted))" />
+      <line x1={x(high)} x2={x(high)} y1={45} y2={75} stroke="rgb(var(--sh-muted))" />
+      <rect x={x(q1)} y={35} width={Math.max(x(q3) - x(q1), 1)} height={50} fill="rgb(var(--sh-sky) / 0.5)" stroke="rgb(var(--sh-blue))" />
+      <line x1={x(median)} x2={x(median)} y1={35} y2={85} stroke="rgb(var(--sh-claret))" strokeWidth={3} />
+      {min < low && <circle cx={x(min)} cy={60} r={4} fill="rgb(var(--sh-muted))" />}
+      {max > high && <circle cx={x(max)} cy={60} r={4} fill="rgb(var(--sh-muted))" />}
+      {/* the median is written above the box and the ends below, so close values never overlap */}
+      <text x={x(median)} y={24} fontSize={12} fontWeight={600} textAnchor={anchor(x(median))} fill="rgb(var(--sh-fg))">médiane {short(median)}</text>
+      <text x={x(min)} y={108} fontSize={12} textAnchor="start" fill="rgb(var(--sh-muted))">{short(min)}</text>
+      <text x={x(max)} y={108} fontSize={12} textAnchor="end" fill="rgb(var(--sh-muted))">{short(max)}</text>
     </svg>
   )
 }
 
+const compact = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 2 })
+const short = (v: number) => (Math.abs(v) >= 10_000 ? compact.format(v) : formatNumber(v))
+const anchor = (x: number) => (x < 80 ? 'start' : x > 320 ? 'end' : 'middle')
+
 function Empty() {
-  return <p className="flex h-full items-center justify-center text-sm text-[var(--chalk-dim)]">Pas assez de valeurs pour ce graphique.</p>
+  return <p className="flex h-full items-center justify-center text-muted">Pas assez de valeurs pour ce graphique.</p>
 }

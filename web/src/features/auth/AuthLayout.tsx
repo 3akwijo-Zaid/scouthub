@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Logo, cx } from '@/ui'
-import { LoginShowcase, TacticsSketch } from './LoginShowcase'
+import { LoginShowcase, TeamSketch } from './LoginShowcase'
 
 /*
  * Auth shell — one grid, three aligned bands.
@@ -58,9 +58,9 @@ export function AuthLayout({ mode, step = 0, title, intro, lead, footer, childre
 
       <main className={cx(BANDS, GUTTER, 'bg-bg md:col-span-5')}>
         {/* phones: logo + home link form the header; from md the logo lives in the brand pane */}
-        <div className="flex items-center justify-between border-b border-line/10 md:border-0">
+        <div className="flex items-center justify-between">
           <Link to="/" className="md:invisible" aria-label="Accueil ScoutHub"><Logo /></Link>
-          <Link to="/" className="rounded-md py-2 text-sm text-muted transition-colors hover:text-fg">
+          <Link to="/" className="rounded-md py-2 text-note font-medium text-muted transition-colors hover:text-fg">
             <span className="sm:hidden">Accueil</span>
             <span className="hidden sm:inline">Retour à l’accueil</span>
           </Link>
@@ -69,22 +69,18 @@ export function AuthLayout({ mode, step = 0, title, intro, lead, footer, childre
         {/* phones: the form starts right under the header; from md it is centred in the pane */}
         <div className="flex items-start justify-center pb-10 pt-8 md:items-center md:py-8 short:pt-6 short:md:py-4">
           <div className={cx('w-full', mode === 'register' ? 'max-w-[460px]' : 'max-w-[400px]')}>
-            {/* phones: the login sketch sits above the form, like an app welcome screen */}
-            {mode === 'login' && (
-              <div className="mb-6 flex justify-center md:hidden" aria-hidden="true">
-                <TacticsSketch className="h-[min(170px,22dvh)] w-auto max-w-full" />
-              </div>
-            )}
+            {/* phones: the team sits above the form, like an app welcome screen */}
+            {mode === 'login' && <div className="mb-7 md:hidden" aria-hidden="true"><TeamSketch className="mx-auto w-full max-w-[17rem]" /></div>}
             {lead && <div className="mb-8 short:mb-4">{lead}</div>}
             <h1 ref={titleRef} tabIndex={-1}
-              className="text-center text-3xl font-bold focus:outline-none sm:text-4xl md:text-left lg:text-5xl short:text-3xl short:lg:text-4xl">{title}</h1>
-            <p className="mt-3 text-center text-muted md:text-left short:mt-1 short:text-sm">{intro}</p>
+              className="text-[1.75rem] leading-tight focus:outline-none sm:text-title">{title}</h1>
+            <p className="mt-2 text-muted short:mt-1">{intro}</p>
             <div className="mt-8 short:mt-5">{children}</div>
-            {footer && <p className="mt-6 text-center text-muted md:text-left short:mt-4 short:text-sm">{footer}</p>}
+            {footer && <p className="mt-6 text-muted short:mt-4">{footer}</p>}
           </div>
         </div>
 
-        <p className="flex items-center justify-center border-t border-line/10 text-sm text-muted md:justify-start">
+        <p className="flex items-center text-note text-muted">
           Un souci d’accès ? Contactez l’administrateur.
         </p>
       </main>
@@ -106,15 +102,15 @@ export function AuthSwitchLink({ to, children, className = 'sh-link' }: {
 function BrandPane({ mode, step }: { mode: Mode; step: number }) {
   return (
     // sticky: when the form scrolls on a short screen, the brand pane stays in place
-    <aside className={cx(BANDS, GUTTER, 'hidden border-r border-line/10 bg-surface md:sticky md:top-0 md:col-span-7 md:grid md:h-dvh md:min-h-0')}>
+    <aside className={cx(BANDS, GUTTER, 'hidden bg-claret-deep text-white md:sticky md:top-0 md:col-span-7 md:grid md:h-dvh md:min-h-0')}>
       <div className="flex items-center">
-        <Link to="/" aria-label="Accueil ScoutHub" className="rounded-lg"><Logo size="lg" /></Link>
+        <Link to="/" aria-label="Accueil ScoutHub" className="rounded-lg"><Logo size="lg" inverse /></Link>
       </div>
 
       {mode === 'register' ? <OnboardingPanel step={step} /> : <LoginShowcase />}
 
-      <p className="flex items-center border-t border-line/10 text-sm text-muted">
-        Modèles et Copilot hébergés chez nous, sans IA externe.
+      <p className="flex items-center text-note text-white/80">
+        Vos rapports et vos données restent sur nos serveurs.
       </p>
     </aside>
   )
@@ -136,7 +132,7 @@ function OnboardingPanel({ step }: { step: number }) {
           <span className="block">Votre compte,</span>
           <span className="block">en trois étapes.</span>
         </p>
-        <p className="mt-5 max-w-[38ch] text-lg text-muted short:mt-3 short:text-base tiny:hidden">
+        <p className="mt-5 max-w-[38ch] text-lg text-white/80 short:mt-3 short:text-base tiny:hidden">
           Une minute pour vous inscrire, puis nous vous montrons par où commencer.
         </p>
       </div>
@@ -150,23 +146,23 @@ function OnboardingPanel({ step }: { step: number }) {
               <div className="flex flex-col items-center">
                 <span className={cx(
                   'grid h-10 w-10 shrink-0 place-items-center rounded-full border font-display text-lg font-bold transition-colors',
-                  state === 'current' && 'border-accent bg-accent text-accent-fg',
-                  state === 'done' && 'border-accent/60 text-accent',
-                  state === 'todo' && 'border-line/30 text-muted',
+                  state === 'current' && 'border-sky bg-sky text-claret-deep',
+                  state === 'done' && 'border-sky text-sky',
+                  state === 'todo' && 'border-white/50 text-white/85',
                 )}>
                   {state === 'done' ? (
                     <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4"
                       strokeLinecap="round" strokeLinejoin="round" aria-label="terminée"><path d="M3.5 8.5l3 3 6-7" /></svg>
                   ) : i + 1}
                 </span>
-                {!last && <span aria-hidden="true" className={cx('my-2 w-px flex-1', i < step ? 'bg-accent/60' : 'bg-line/20')} />}
+                {!last && <span aria-hidden="true" className={cx('my-2 w-px flex-1', i < step ? 'bg-sky' : 'bg-white/30')} />}
               </div>
               <div className={cx(!last && 'pb-8 short:pb-4')}>
-                <p className={cx('mt-2 font-semibold', state === 'todo' ? 'text-fg/70' : 'text-fg')}>
+                <p className={cx('mt-2 font-semibold', state === 'todo' ? 'text-white/85' : 'text-white')}>
                   {item.title}
-                  {state === 'current' && <span className="ml-2 text-sm font-normal text-accent">en cours</span>}
+                  {state === 'current' && <span className="ml-2 text-sm font-normal text-sky">en cours</span>}
                 </p>
-                <p className="mt-1 text-muted">{item.text}</p>
+                <p className="mt-1 text-white/80">{item.text}</p>
               </div>
             </li>
           )

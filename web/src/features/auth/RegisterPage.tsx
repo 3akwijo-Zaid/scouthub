@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { toApiError } from '@/lib/api'
-import { Alert, Badge, Button, Field, ROLE_LABELS, RoleBadge, cx } from '@/ui'
+import { Alert, Button, Field, ROLE_LABELS, RoleBadge, cx } from '@/ui'
 import { AuthLayout, AuthSwitchLink, ONBOARDING_STEPS } from './AuthLayout'
 import { safeNext } from './guards'
 import { useSession } from './session'
@@ -19,7 +19,7 @@ type Mission = Extract<Role, 'SCOUT' | 'RECRUITER' | 'ANALYST'>
 const MISSIONS: { value: Mission; title: string; text: string }[] = [
   { value: 'SCOUT', title: 'Repérer sur le terrain', text: 'Observer des matchs et rédiger des rapports depuis le stade.' },
   { value: 'RECRUITER', title: 'Recruter des joueurs', text: 'Suivre des cibles, comparer des profils, estimer leur juste valeur.' },
-  { value: 'ANALYST', title: 'Analyser des données', text: 'Importer des datasets, construire des tableaux de bord.' },
+  { value: 'ANALYST', title: 'Analyser des données', text: 'Importer des fichiers, comparer les joueurs et les clubs.' },
 ]
 
 type AccountKey = 'email' | 'password' | 'confirm'
@@ -159,7 +159,7 @@ function AccountStep({ values, errors, onChange, onErrors, onNext }: {
         <Field ref={inputs.password} id="register-password" label="Mot de passe" type="password" autoComplete="new-password"
           maxLength={PASSWORD_MAX} value={values.password} onChange={set('password')} error={errors.password}
           hint={
-            <span className={cx('inline-flex items-center gap-1.5 transition-colors', longEnough && 'text-accent')}>
+            <span className={cx('inline-flex items-center gap-1.5 transition-colors', longEnough && 'text-up')}>
               <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2"
                 strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {longEnough ? <path d="M3.5 8.5l3 3 6-7" /> : <circle cx="8" cy="8" r="5.5" />}
@@ -219,16 +219,16 @@ function ProfileStep({ values, errors, formError, submitting, onChange, onErrors
               <input ref={i === 0 ? firstMission : undefined} type="radio" name="mission" value={m.value}
                 checked={values.mission === m.value} onChange={() => onChange({ mission: m.value })} className="peer sr-only" />
               <span className={cx(
-                'grid grid-cols-[1.25rem_1fr] gap-3 rounded-lg border bg-raised/60 px-4 py-3 short:py-1.5 transition-colors',
-                'peer-checked:border-accent peer-checked:bg-accent/[0.07] hover:border-line/40',
-                'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
-                errors.mission ? 'border-danger/60' : 'border-line/15',
+                'grid grid-cols-[1.25rem_1fr] gap-3 rounded-control border bg-surface px-4 py-3 short:py-1.5 transition-colors',
+                'peer-checked:border-claret peer-checked:bg-claret/[0.06] hover:border-line/80',
+                'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue',
+                errors.mission ? 'border-down' : 'border-line/40',
               )}>
                 <span aria-hidden="true" className={cx(
                   'mt-0.5 grid h-5 w-5 place-items-center rounded-full border',
-                  values.mission === m.value ? 'border-accent' : 'border-line/40',
+                  values.mission === m.value ? 'border-claret' : 'border-line/70',
                 )}>
-                  {values.mission === m.value && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}
+                  {values.mission === m.value && <span className="h-2.5 w-2.5 rounded-full bg-claret" />}
                 </span>
                 <span>
                   <span className="block font-semibold">{m.title}</span>
@@ -238,13 +238,13 @@ function ProfileStep({ values, errors, formError, submitting, onChange, onErrors
             </label>
           ))}
         </div>
-        {errors.mission && <p id="mission-error" className="mt-2 text-xs text-danger">{errors.mission}</p>}
+        {errors.mission && <p id="mission-error" className="mt-2 text-xs text-down">{errors.mission}</p>}
       </fieldset>
 
       <div className="mt-1 grid grid-cols-[auto_1fr] gap-3">
         <Button type="button" variant="secondary" size="lg" onClick={onBack} disabled={submitting}>Retour</Button>
         <Button type="submit" size="lg" loading={submitting}>
-          {submitting ? 'Création du compte…' : 'Créer mon compte'}
+          {submitting ? 'Création du compte' : 'Créer mon compte'}
         </Button>
       </div>
     </form>
@@ -253,27 +253,18 @@ function ProfileStep({ values, errors, formError, submitting, onChange, onErrors
 
 // ── step 2 ───────────────────────────────────────────────────────────────
 
-const START: Record<Mission, { title: string; text: string; to?: string }[]> = {
+const START: Record<Mission, { title: string; text: string; to: string }[]> = {
   SCOUT: [
-    { title: 'Cohortes & analyses', text: 'Parcourez les fichiers importés par les analystes.', to: '/datasets' },
-    { title: 'Application mobile', text: 'Rédigez vos rapports au stade, avec photo et position.' },
-    { title: 'Jumeau statistique', text: 'Comparez un joueur scouté aux profils par 90 minutes de la base.', to: '/twins' },
-    { title: 'Player Galaxy', text: 'Repérez les joueurs au profil proche de vos cibles.' },
-    { title: 'Scout Copilot', text: 'Interrogez les rapports indexés et ouvrez les sources.', to: '/copilot' },
+    { title: 'Écrire un rapport', text: 'Notez une observation, Copilot saura la retrouver.', to: '/copilot?ecrire=1' },
+    { title: 'Trouver des joueurs similaires', text: 'Situez un joueur observé parmi ceux de la base.', to: '/twins' },
   ],
   RECRUITER: [
-    { title: 'Cohortes & analyses', text: 'Parcourez les données disponibles sur les joueurs.', to: '/datasets' },
-    { title: 'Joueurs', text: 'Comparez les profils à leurs pairs par rôle et exposition.', to: '/players' },
-    { title: 'Jumeau statistique', text: 'Trouvez des remplaçants au profil proche et comparez les coûts.', to: '/twins' },
-    { title: 'Clubs et ligues', text: 'Lisez les indicateurs et effectifs par championnat et par club.', to: '/dashboards' },
-    { title: 'Scout Copilot', text: 'Interrogez les rapports indexés et ouvrez les sources.', to: '/copilot' },
+    { title: 'Trouver un joueur', text: 'Par poste, âge, championnat et temps de jeu.', to: '/players' },
+    { title: 'Comparer les effectifs', text: 'Valeur, âge et contrats, club par club.', to: '/dashboards' },
   ],
   ANALYST: [
-    { title: 'Cohortes & analyses', text: 'Parcourez les datasets ; l’import s’ouvre avec le rôle Analyste.', to: '/datasets' },
-    { title: 'Joueurs', text: 'Comparez les profils à leurs pairs par rôle et exposition.', to: '/players' },
-    { title: 'Clubs et ligues', text: 'Lisez les indicateurs et effectifs par championnat et par club.', to: '/dashboards' },
-    { title: 'Player Galaxy', text: 'La carte des profils de jeu calculée par nos modèles.' },
-    { title: 'Scout Copilot', text: 'Vérifiez les observations et les extraits indexés.', to: '/copilot' },
+    { title: 'Explorer une cohorte', text: 'Classez les joueurs et contrôlez un fichier importé.', to: '/datasets' },
+    { title: 'Comparer les effectifs', text: 'Valeur, âge et contrats, club par club.', to: '/dashboards' },
   ],
 }
 
@@ -285,7 +276,7 @@ function WelcomeStep({ mission, next }: { mission: Mission; next: string | null 
 
   return (
       <div className="flex flex-col gap-6 short:gap-4 tiny:gap-3">
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-line/15 bg-surface px-4 py-3 short:py-2">
+        <div className="flex items-center justify-between gap-4 rounded-control bg-mist px-4 py-3 short:py-2">
           <span className="text-sm text-muted">Votre rôle</span>
           <RoleBadge role={role} />
         </div>
@@ -298,23 +289,20 @@ function WelcomeStep({ mission, next }: { mission: Mission; next: string | null 
 
         <section aria-labelledby="start-title">
           <h2 id="start-title" className="font-sans text-sm font-semibold">Par où commencer</h2>
-          <ul className="mt-3 divide-y divide-line/10 rounded-lg border border-line/15">
+          <ul className="mt-3 divide-y divide-line/20 rounded-control border border-line/25">
             {START[mission].map((item) => (
               <li key={item.title} className="flex items-start justify-between gap-4 px-4 py-3 short:py-2">
                 <div>
-                  {item.to
-                    ? <Link to={item.to} className="sh-link">{item.title}</Link>
-                    : <span className="font-medium">{item.title}</span>}
+                  <Link to={item.to} className="sh-link">{item.title}</Link>
                   <p className="text-sm text-muted tiny:hidden">{item.text}</p>
                 </div>
-                {!item.to && <Badge className="mt-0.5 shrink-0">Bientôt</Badge>}
               </li>
             ))}
           </ul>
         </section>
 
         <Button size="lg" className="w-full" onClick={() => navigate(safeNext(next), { replace: true })}>
-          Accéder au tableau de bord
+          Ouvrir ScoutHub
         </Button>
       </div>
   )
@@ -332,7 +320,7 @@ function OnboardingProgress({ step }: { step: number }) {
         role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1}
         aria-valuetext={`Étape ${step + 1} sur ${total} : ${ONBOARDING_STEPS[step].title}`}>
         {ONBOARDING_STEPS.map((s, i) => (
-          <span key={s.title} className={cx('h-1.5 rounded-full transition-colors', i <= step ? 'bg-accent' : 'bg-line/20')} />
+          <span key={s.title} className={cx('h-1.5 rounded-full transition-colors', i <= step ? 'bg-claret' : 'bg-raised')} />
         ))}
       </div>
     </div>

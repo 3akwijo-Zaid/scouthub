@@ -1,95 +1,63 @@
-import { cx } from '@/ui'
+import { Link } from 'react-router-dom'
+import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
+import { Button, DataTable, PageHeader, Section, StatRow, cx, type Column } from '@/ui'
 import { clubReportCsv, downloadCsv, reportFileName } from '../clubReport'
 import { money, monthYear, num, positionLabel, positionsLabel } from '../format'
-import type { ClubDashboard } from '../types'
+import type { ClubDashboard, PlayerRow } from '../types'
 import { BarList } from './BarList'
-import { KpiGrid } from './KpiGrid'
 
 /**
- * One club: headline numbers, age bands, positions and the whole squad.
- * The report can be downloaded as CSV or printed (the print stylesheet keeps only this panel,
- * so "Enregistrer en PDF" in the print dialog gives a clean PDF).
+ * One club: headline numbers, age, positions and the whole squad. The report can be downloaded as
+ * CSV or printed: the print stylesheet keeps only this panel, so "Enregistrer en PDF" gives a clean PDF.
  */
-export function ClubPanel({ data, onClose }: { data: ClubDashboard; onClose: () => void }) {
+export function ClubPanel({ data, back }: { data: ClubDashboard; back: { to: string; label: string } }) {
   const { club } = data
-  const expiring = (iso?: string) => !!iso && iso <= data.expiringBefore && iso >= new Date().toISOString().slice(0, 10)
+  const today = new Date().toISOString().slice(0, 10)
+  const expiring = (iso?: string) => !!iso && iso <= data.expiringBefore && iso >= today
+
+  const columns: Column<PlayerRow>[] = [
+    { key: 'name', label: 'Joueur', card: 'title', render: (p) => <Link to={`/players/${p.id}`} className="font-semibold hover:underline">{p.name}</Link> },
+    { key: 'position', label: 'Poste', render: (p) => positionLabel(p.subPosition ?? p.position) || '–' },
+    { key: 'age', label: 'Âge', numeric: true, render: (p) => p.age ?? '–' },
+    { key: 'value', label: 'Valeur', numeric: true, render: (p) => money(p.marketValue) },
+    { key: 'minutes', label: 'Minutes', numeric: true, render: (p) => num(p.minutes) },
+    { key: 'contract', label: 'Contrat', numeric: true, render: (p) => (
+      <span className={cx(expiring(p.contractExpiration) && 'font-semibold text-warn')}>
+        {monthYear(p.contractExpiration)}{expiring(p.contractExpiration) && <span className="sr-only"> (se termine bientôt)</span>}
+      </span>
+    ) },
+    { key: 'shortlist', label: 'Shortlist', numeric: true, card: 'action', className: 'sh-no-print', render: (p) => <ShortlistButton compact player={p} /> },
+  ]
 
   return (
-    <section aria-labelledby="club-title" className="sh-club-report rounded-xl border border-line/15 bg-bg p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="club-title" className="font-display text-3xl font-bold">{club.name}</h2>
-          <p className="text-sm text-muted">{[club.leagueName, club.country].filter(Boolean).join(', ')}</p>
-        </div>
-        <div className="sh-no-print flex flex-wrap gap-2">
-          <button type="button" onClick={() => downloadCsv(clubReportCsv(data), reportFileName(club.name))}
-            className="rounded-lg border border-line/25 px-3 py-1.5 text-sm font-semibold text-fg hover:border-line/50">
-            Exporter en CSV
-          </button>
-          <button type="button" onClick={() => window.print()}
-            className="rounded-lg border border-line/25 px-3 py-1.5 text-sm font-semibold text-fg hover:border-line/50">
-            Imprimer ou PDF
-          </button>
-          <button type="button" onClick={onClose}
-            className="rounded-lg border border-line/25 px-3 py-1.5 text-sm font-semibold text-muted hover:text-fg">
-            Fermer le club
-          </button>
-        </div>
-      </div>
-      <p className="sh-print-only mt-1 text-xs">Rapport généré le {new Date().toLocaleDateString('fr-FR')} sur ScoutHub.</p>
+    <article className="sh-club-report">
+      <PageHeader title={club.name} back={back} lead={[club.leagueName, club.country].filter(Boolean).join(', ')}
+        actions={<div className="sh-no-print flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => downloadCsv(clubReportCsv(data), reportFileName(club.name))}>Exporter en CSV</Button>
+          <Button variant="secondary" onClick={() => window.print()}>Imprimer ou PDF</Button>
+        </div>} />
+      <p className="sh-print-only mb-4 text-note">Rapport généré le {new Date().toLocaleDateString('fr-FR')} sur ScoutHub.</p>
 
-      <div className="mt-5">
-        <KpiGrid items={[
-          { label: 'Valeur de l’effectif', value: money(club.squadValue) },
-          { label: 'Rang en valeur', value: club.valueRank ? `${club.valueRank}e` : '–',
-            note: club.leagueClubs ? `sur ${club.leagueClubs} clubs` : undefined },
-          { label: 'Joueurs', value: club.players },
-          { label: 'Âge moyen', value: num(club.averageAge, 1) },
-          { label: 'Moins de 23 ans', value: club.under23 },
-          { label: 'Fins de contrat', value: club.expiringContracts, note: `avant ${monthYear(data.expiringBefore)}` },
-        ]} />
+      <StatRow items={[
+        { label: 'Valeur de l’effectif', value: money(club.squadValue), note: club.valueRank ? `${club.valueRank === 1 ? '1er' : `${club.valueRank}e`} sur ${club.leagueClubs} clubs` : undefined },
+        { label: 'Âge moyen', value: num(club.averageAge, 1), note: `${club.under23} joueurs de moins de 23 ans` },
+        { label: 'Fins de contrat', value: club.expiringContracts, note: `avant ${monthYear(data.expiringBefore)}` },
+      ]} />
+
+      <div className="mt-9 grid gap-x-12 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
+        <BarList caption="Valeur par poste" bars={data.positions.map((p) => ({
+          label: positionsLabel(p.label), value: p.marketValue ?? 0, display: money(p.marketValue),
+          detail: `${positionsLabel(p.label)} : ${p.players} joueurs, ${money(p.marketValue)}`,
+        }))} />
+        <BarList caption="Joueurs par âge" bars={data.ageBands.map((b) => ({
+          label: b.label, value: b.players, display: String(b.players), detail: `${b.label} : ${b.players} joueurs, ${money(b.marketValue)}`,
+        }))} />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <BarList caption="Joueurs par tranche d’âge"
-          bars={data.ageBands.map((b) => ({ label: b.label, value: b.players, display: String(b.players),
-            detail: `${b.label} : ${b.players} joueurs, ${money(b.marketValue)}` }))} />
-        <BarList caption="Valeur par poste"
-          bars={data.positions.map((p) => ({ label: positionsLabel(p.label), value: p.marketValue ?? 0,
-            display: money(p.marketValue), detail: `${positionsLabel(p.label)} : ${p.players} joueurs, ${money(p.marketValue)}` }))} />
-      </div>
-
-      <h3 className="mt-8 font-display text-xl font-semibold">Effectif</h3>
-      <div className="mt-3 overflow-x-auto rounded-xl border border-line/15 bg-surface">
-        <table className="w-full min-w-[600px] text-sm">
-          <thead>
-            <tr className="border-b border-line/10 text-left text-muted">
-              <th scope="col" className="px-3 py-2.5 font-medium">Joueur</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Poste</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Âge</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Valeur</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Minutes</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Contrat</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.squad.map((p) => (
-              <tr key={p.id} className="border-b border-line/5 last:border-0">
-                <td className="px-3 py-2 font-semibold">{p.name}</td>
-                <td className="px-3 py-2 text-muted">{positionLabel(p.position) ?? '–'}</td>
-                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{p.age ?? '–'}</td>
-                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{money(p.marketValue)}</td>
-                <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{num(p.minutes)}</td>
-                <td className={cx('px-3 py-2 text-right tabular-nums whitespace-nowrap', expiring(p.contractExpiration) && 'font-semibold text-warn')}>
-                  {monthYear(p.contractExpiration)}
-                  {expiring(p.contractExpiration) && <span className="sr-only"> (fin de contrat proche)</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-2 text-xs text-muted">En orange (souligné à l’impression) : contrat qui se termine avant {monthYear(data.expiringBefore)}.</p>
-    </section>
+      <Section id="effectif" title={`Effectif, ${club.players} joueurs`} className="mt-10"
+        note={`En orange, et souligné à l’impression : le contrat se termine avant ${monthYear(data.expiringBefore)}.`}>
+        <DataTable label={`Effectif de ${club.name}`} columns={columns} rows={data.squad} rowKey={(p) => p.id} />
+      </Section>
+    </article>
   )
 }

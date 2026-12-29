@@ -1,428 +1,229 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getPlayer } from '@/features/players/api'
+import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { toApiError } from '@/lib/api'
-import { Alert, Button, Spinner, cx } from '@/ui'
-import {
-  askCopilot,
-  createReport,
-  getReport,
-  listReports,
-  type CopilotAnswer,
-  type ReportDetail,
-  type ReportSummary,
-} from './api'
+import { day, num, plural } from '@/lib/format'
+import { Alert, Button, Dialog, EmptyState, ErrorState, LoadingRows, PageHeader, Section, showToast } from '@/ui'
+import { askCopilot, createReport, getReport, listReports, type CopilotAnswer, type ReportDetail, type ReportSummary } from './api'
 
-const SUGGESTIONS = [
-  'Quels rapports décrivent le potentiel de progression ?',
-  'Quelles forces et limites reviennent dans les observations ?',
-  'Quels joueurs ont été observés dans plusieurs rapports ?',
+const EXAMPLES = [
+  'Quels joueurs sont décrits comme en progression ?',
+  'Quelles limites reviennent le plus souvent ?',
+  'Quels joueurs ont été vus plusieurs fois ?',
 ]
 
 function errorText(error: unknown, fallback: string): string {
   const { status, message } = toApiError(error)
-  if (status === null) return 'Serveur injoignable. Vérifiez votre connexion.'
-  if (status === 503) {
-    const detail = message === 'Une erreur inattendue est survenue.' ? '' : `${message} `
-    return `${detail}Vérifiez que le service Ollama est démarré et que les modèles requis sont disponibles.`
-  }
-  return message === 'Une erreur inattendue est survenue.' ? fallback : message
+  if (status === null) return 'Le serveur est injoignable. Vérifiez votre connexion.'
+  const known = message === 'Une erreur inattendue est survenue.' ? '' : message
+  if (status === 503) return `${known || fallback} Le service de rédaction (Ollama) est peut-être arrêté : prévenez l’administrateur.`
+  return known || fallback
 }
 
-function reportDate(date: string): string {
-  const parsed = new Date(date)
-  return Number.isNaN(parsed.getTime()) ? 'Date inconnue' : parsed.toLocaleDateString('fr-FR')
-}
-
+/**
+ * Questions over the scouting reports. The URL can open a report (?rapport=3) or the form
+ * (?ecrire=1&player=12), so other pages can link straight to them.
+ */
 export function CopilotPage() {
-  const [reports, setReports] = useState<ReportSummary[]>([])
+  const [params, setParams] = useSearchParams()
+  const [reports, setReports] = useState<ReportSummary[] | null>(null)
   const [total, setTotal] = useState(0)
-  const [reportsLoading, setReportsLoading] = useState(true)
   const [reportsError, setReportsError] = useState('')
-
   const [question, setQuestion] = useState('')
-  const [askedQuestion, setAskedQuestion] = useState('')
+  const [asked, setAsked] = useState('')
   const [answer, setAnswer] = useState<CopilotAnswer | null>(null)
   const [asking, setAsking] = useState(false)
   const [askError, setAskError] = useState('')
 
-  const [reportTitle, setReportTitle] = useState('')
-  const [reportBody, setReportBody] = useState('')
-  const [reportPlayerId, setReportPlayerId] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [reportFormError, setReportFormError] = useState('')
-  const [notice, setNotice] = useState('')
-
-  const [openReport, setOpenReport] = useState<ReportDetail | null>(null)
-  const [reportLoadingId, setReportLoadingId] = useState<number | null>(null)
-  const [reportDetailError, setReportDetailError] = useState('')
-
-  async function refreshReports() {
-    setReportsLoading(true)
+  const refresh = useCallback(async () => {
     setReportsError('')
     try {
       const page = await listReports()
       setReports(page.content)
       setTotal(page.totalItems)
-    } catch (error) {
-      setReportsError(errorText(error, 'Impossible de charger les rapports.'))
-    } finally {
-      setReportsLoading(false)
+    } catch (e) {
+      setReportsError(errorText(e, 'Les rapports n’ont pas pu être chargés.'))
     }
-  }
-
-  useEffect(() => {
-    void refreshReports()
   }, [])
+  useEffect(() => { void refresh() }, [refresh])
 
-  async function submitQuestion(event: FormEvent) {
-    event.preventDefault()
-    const trimmed = question.trim()
-    if (!trimmed || asking) return
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const text = question.trim()
+    if (!text || asking) return
     setAsking(true)
     setAskError('')
     setAnswer(null)
-    setAskedQuestion(trimmed)
+    setAsked(text)
     try {
-      setAnswer(await askCopilot(trimmed))
-    } catch (error) {
-      setAskError(errorText(error, 'Le Copilot n’a pas pu répondre.'))
+      setAnswer(await askCopilot(text))
+    } catch (err) {
+      setAskError(errorText(err, 'La question n’a pas pu être traitée.'))
     } finally {
       setAsking(false)
     }
   }
 
-  async function submitReport(event: FormEvent) {
-    event.preventDefault()
-    if (saving) return
-    const title = reportTitle.trim()
-    const body = reportBody.trim()
-    const playerIdText = reportPlayerId.trim()
-    setReportFormError('')
-    setNotice('')
-    if (!title || !body) {
-      setReportFormError('Le titre et le contenu du rapport sont obligatoires.')
+  const reading = Number(params.get('rapport')) || null
+  const writing = params.has('ecrire')
+  const close = () => setParams({}, { replace: true })
+  const empty = reports !== null && total === 0 && !reportsError
+
+  return (
+    <>
+      <PageHeader title="Interroger les rapports"
+        lead="Posez une question : Copilot répond uniquement avec ce que vos scouts ont écrit, et montre les passages utilisés."
+        actions={<Button onClick={() => setParams({ ecrire: '1' })} variant="secondary">Écrire un rapport</Button>} />
+
+      <div className="grid items-start gap-x-12 gap-y-11 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0">
+          {empty ? (
+            <EmptyState title="Aucun rapport à interroger" action={<Button onClick={() => setParams({ ecrire: '1' })}>Écrire un rapport</Button>}>
+              Écrivez une première observation, Copilot pourra ensuite y répondre.
+            </EmptyState>
+          ) : (
+            <form onSubmit={submit}>
+              <label htmlFor="question" className="sh-label mb-1.5 block">Votre question</label>
+              <textarea id="question" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} rows={3} className="sh-input resize-y !text-base"
+                onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit() }} />
+              <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+                <div className="text-note">
+                  <span className="text-muted">Par exemple :</span>
+                  <ul>{EXAMPLES.map((t) => <li key={t}><button type="button" className="sh-link py-1 text-left" onClick={() => setQuestion(t)}>{t}</button></li>)}</ul>
+                </div>
+                <Button type="submit" loading={asking} disabled={!question.trim()}>{asking ? 'Lecture des rapports' : 'Poser la question'}</Button>
+              </div>
+            </form>
+          )}
+
+          <div className="mt-9" aria-live="polite" aria-busy={asking}>
+            {askError && <Alert tone="danger">{askError}</Alert>}
+            {asking && <LoadingRows rows={3} label="Recherche des passages et rédaction de la réponse" className="h-6" />}
+            {answer && !asking && (
+              <article>
+                <h2 className="text-section">{asked}</h2>
+                <p className="mt-3 max-w-[70ch] whitespace-pre-wrap text-[1.0625rem] leading-relaxed">{answer.answer}</p>
+                {answer.sources.length > 0 ? (
+                  <>
+                    <h3 className="mt-7 font-sans text-body font-semibold">{plural(answer.sources.length, 'passage utilisé', 'passages utilisés')}</h3>
+                    <ol className="mt-2 divide-y divide-line/20">
+                      {answer.sources.map((s) => (
+                        <li key={`${s.reportId}-${s.rank}`} className="grid grid-cols-[2rem_minmax(0,1fr)] py-3">
+                          <span className="font-semibold text-claret">[{s.rank}]</span>
+                          <div>
+                            <button type="button" className="sh-link text-left" onClick={() => setParams({ rapport: String(s.reportId) })}>{s.title}</button>
+                            <blockquote className="mt-1 max-w-[70ch] text-muted">« {s.excerpt} »</blockquote>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                ) : <p className="mt-4 text-muted">Aucun rapport ne parle de ce sujet. Reformulez la question, ou écrivez une observation.</p>}
+              </article>
+            )}
+          </div>
+        </div>
+
+        <Section id="rapports" title={total ? `Rapports (${num(total)})` : 'Rapports'}>
+          {reportsError ? <ErrorState onRetry={() => void refresh()}>{reportsError}</ErrorState>
+            : reports === null ? <LoadingRows rows={4} label="Chargement des rapports" />
+              : reports.length === 0 ? <p className="text-note text-muted">Rien pour l’instant.</p> : (
+                <ul className="divide-y divide-line/20">
+                  {reports.map((r) => (
+                    <li key={r.id}>
+                      <button type="button" onClick={() => setParams({ rapport: String(r.id) })} className="block w-full rounded px-1 py-2.5 text-left hover:bg-mist">
+                        <span className="block font-semibold">{r.title}</span>
+                        <span className="text-note text-muted">{day(r.createdAt)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+          {reports !== null && total > reports.length && <p className="mt-2 text-note text-muted">Les {reports.length} plus récents.</p>}
+        </Section>
+      </div>
+
+      {reading !== null && !writing && <ReportDialog key={reading} id={reading} onClose={close} />}
+      {writing && <WriteDialog playerId={Number(params.get('player')) || null} onClose={close} onSaved={() => { close(); void refresh() }} />}
+    </>
+  )
+}
+
+function ReportDialog({ id, onClose }: { id: number; onClose: () => void }) {
+  const [report, setReport] = useState<ReportDetail | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    getReport(id).then((r) => live && setReport(r)).catch((e) => live && setError(errorText(e, 'Ce rapport n’a pas pu être ouvert.')))
+    return () => { live = false }
+  }, [id])
+  return (
+    <Dialog title={report?.title ?? 'Rapport'} onClose={onClose}>
+      {error ? <Alert tone="danger">{error}</Alert> : !report ? <LoadingRows rows={4} label="Chargement du rapport" className="h-6" /> : (
+        <>
+          <p className="text-note text-muted">
+            {day(report.createdAt)}{report.playerId ? <>, <Link className="sh-link" to={`/players/${report.playerId}`}>voir la fiche du joueur</Link></> : null}
+          </p>
+          <p className="mt-4 whitespace-pre-wrap leading-relaxed">{report.body}</p>
+        </>
+      )}
+    </Dialog>
+  )
+}
+
+function WriteDialog({ playerId, onClose, onSaved }: { playerId: number | null; onClose: () => void; onSaved: () => void }) {
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [player, setPlayer] = useState<{ id: number; name: string } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!playerId) return
+    let live = true
+    getPlayer(playerId).then((p) => live && setPlayer({ id: p.id, name: p.name })).catch(() => undefined)
+    return () => { live = false }
+  }, [playerId])
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!title.trim() || !body.trim()) {
+      setError('Donnez un titre et écrivez votre observation.')
       return
     }
-
-    let playerId: number | undefined
-    if (playerIdText) {
-      const parsed = Number(playerIdText)
-      if (!Number.isInteger(parsed) || parsed <= 0) {
-        setReportFormError('L’identifiant du joueur doit être un entier strictement positif.')
-        return
-      }
-      playerId = parsed
-    }
-
     setSaving(true)
+    setError('')
     try {
-      const created = await createReport(title, body, playerId)
-      setReportTitle('')
-      setReportBody('')
-      setReportPlayerId('')
-      setNotice(
-        `Rapport « ${created.title} » enregistré et indexé en ${created.chunks} extrait${created.chunks === 1 ? '' : 's'}. Le Copilot peut maintenant le citer.`,
-      )
-      await refreshReports()
-    } catch (error) {
-      setReportFormError(errorText(error, 'Impossible d’indexer le rapport.'))
-    } finally {
+      await createReport(title.trim(), body.trim(), player?.id)
+      showToast('Rapport enregistré. Copilot peut maintenant le citer.')
+      onSaved()
+    } catch (err) {
+      setError(errorText(err, 'Le rapport n’a pas pu être enregistré.'))
       setSaving(false)
     }
   }
 
-  async function toggleReport(id: number) {
-    if (reportLoadingId !== null) return
-    if (openReport?.id === id) {
-      setOpenReport(null)
-      return
-    }
-    setReportDetailError('')
-    setReportLoadingId(id)
-    try {
-      setOpenReport(await getReport(id))
-    } catch (error) {
-      setReportDetailError(errorText(error, 'Impossible de lire ce rapport.'))
-    } finally {
-      setReportLoadingId(null)
-    }
-  }
-
-  const noReports = !reportsLoading && !reportsError && total === 0
-
   return (
-    <div className="mx-auto max-w-7xl space-y-7">
-      <header>
-        <p className="sh-label">Rapports · recherche avec sources</p>
-        <h1 className="mt-1 text-4xl font-bold sm:text-5xl">Scout Copilot</h1>
-        <p className="mt-2 max-w-3xl text-muted">
-          Interrogez les observations indexées. La réponse doit s’appuyer sur les extraits affichés ; zéro source
-          pertinente signifie zéro conclusion.
-        </p>
-      </header>
-
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.65fr)]">
-        <section className="sh-card p-5 sm:p-6" aria-labelledby="copilot-ask-title">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="copilot-ask-title" className="text-xl font-semibold">Poser une question</h2>
-            <span className="text-sm text-muted">
-              {reportsLoading
-                ? 'Chargement…'
-                : reportsError
-                  ? '—'
-                  : `${total.toLocaleString('fr-FR')} rapport${total === 1 ? '' : 's'} indexé${total === 1 ? '' : 's'}`}
-            </span>
-          </div>
-
-          {noReports && (
-            <p className="mt-4 rounded-lg border border-warn/20 bg-warn/5 p-3 text-sm">
-              Aucun rapport n’est indexé. Ajoutez une observation avant de demander une synthèse.
-            </p>
-          )}
-
-          <form onSubmit={submitQuestion} className="mt-4 space-y-3">
-            <label htmlFor="copilot-question" className="sr-only">Question au Copilot</label>
-            <textarea
-              id="copilot-question"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              maxLength={2000}
-              rows={3}
-              placeholder="Ex. Quels éléments soutiennent le potentiel de progression de ce joueur ?"
-              aria-describedby="copilot-question-hint"
-              className="sh-input resize-y"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span id="copilot-question-hint" className="text-xs text-muted">
-                Réponse fondée uniquement sur les rapports indexés · {question.length.toLocaleString('fr-FR')} / 2 000
-              </span>
-              <Button
-                type="submit"
-                loading={asking}
-                disabled={!question.trim() || noReports}
-              >
-                {asking ? 'Recherche des sources…' : 'Chercher dans les rapports'}
-              </Button>
-            </div>
-          </form>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {SUGGESTIONS.map((text) => (
-              <button
-                key={text}
-                type="button"
-                onClick={() => setQuestion(text)}
-                className="rounded-full border border-line/15 px-3 py-1.5 text-left text-xs text-muted hover:border-accent/40 hover:text-fg"
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-
-          {askError && <Alert tone="danger" className="mt-4">{askError}</Alert>}
-
-          {asking && (
-            <div className="mt-6 flex items-center gap-3 border-t border-line/10 pt-5 text-sm text-muted" role="status">
-              <Spinner className="h-4 w-4" />
-              Recherche des extraits pertinents et rédaction de la réponse…
-            </div>
-          )}
-
-          {answer && !asking && (
-            <article
-              className="mt-6 border-t border-line/10 pt-5"
-              aria-labelledby="copilot-answer-title"
-              aria-live="polite"
-            >
-              <p className="sh-label">Question</p>
-              <p className="mt-1 text-sm text-muted">{askedQuestion}</p>
-              <h3 id="copilot-answer-title" className="mt-4 text-xs font-semibold uppercase tracking-wider text-accent">
-                Synthèse
-              </h3>
-              <p className="mt-3 whitespace-pre-wrap leading-relaxed">{answer.answer}</p>
-              <div className="mt-5">
-                <h4 className="text-sm font-semibold">Sources utilisées ({answer.sources.length})</h4>
-                {answer.sources.length > 0 ? (
-                  <ol className="mt-2 space-y-2">
-                    {answer.sources.map((source) => (
-                      <li
-                        key={`${source.reportId}-${source.rank}`}
-                        className="rounded-lg border border-line/10 bg-raised/40 p-3"
-                      >
-                        <div className="flex flex-wrap justify-between gap-2">
-                          <span className="font-medium">[{source.rank}] {source.title}</span>
-                          <span
-                            className="text-xs tabular-nums text-muted"
-                            title="Similarité cosinus entre la question et l’extrait"
-                          >
-                            Similarité {(source.score * 100).toFixed(0)} %
-                          </span>
-                        </div>
-                        <p className="mt-2 text-sm text-muted">{source.excerpt}</p>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="mt-2 text-sm text-muted">
-                    Aucun rapport assez pertinent n’a été trouvé. Reformulez ou ajoutez une observation.
-                  </p>
-                )}
-              </div>
-            </article>
-          )}
-        </section>
-
-        <div className="space-y-5">
-          <section className="sh-card p-5" aria-labelledby="copilot-report-title">
-            <h2 id="copilot-report-title" className="text-xl font-semibold">Ajouter un rapport</h2>
-            <p className="mt-1 text-sm text-muted">
-              Les observations qualitatives complètent les statistiques et alimentent la recherche sémantique.
-            </p>
-            <form onSubmit={submitReport} noValidate className="mt-4 space-y-3">
-              <label className="block text-xs text-muted">
-                Titre
-                <input
-                  className="sh-input mt-1"
-                  value={reportTitle}
-                  maxLength={200}
-                  onChange={(event) => setReportTitle(event.target.value)}
-                  placeholder="Observation · joueur · match"
-                />
-              </label>
-              <label className="block text-xs text-muted">
-                ID Transfermarkt du joueur (optionnel)
-                <input
-                  className="sh-input mt-1"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={reportPlayerId}
-                  onChange={(event) => setReportPlayerId(event.target.value)}
-                  placeholder="Ex. 123456"
-                />
-              </label>
-              <label className="block text-xs text-muted">
-                <span className="flex items-baseline justify-between gap-2">
-                  <span>Contenu du rapport</span>
-                  <span className="text-[10px]">{reportBody.length.toLocaleString('fr-FR')} / 50 000</span>
-                </span>
-                <textarea
-                  className="sh-input mt-1 min-h-40 resize-y"
-                  value={reportBody}
-                  maxLength={50000}
-                  onChange={(event) => setReportBody(event.target.value)}
-                  placeholder="Contexte du match, rôle, actions observées, points forts, limites et questions à vérifier…"
-                />
-              </label>
-              <Button
-                type="submit"
-                variant="secondary"
-                className="w-full"
-                loading={saving}
-                disabled={!reportTitle.trim() || !reportBody.trim()}
-              >
-                {saving ? 'Indexation…' : 'Enregistrer et indexer'}
-              </Button>
-              {reportFormError && <Alert tone="danger">{reportFormError}</Alert>}
-              {notice && <Alert tone="success">{notice}</Alert>}
-            </form>
-          </section>
-
-          <section className="sh-card p-5" aria-labelledby="copilot-recent-title">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 id="copilot-recent-title" className="text-lg font-semibold">Rapports récents</h2>
-              <span className="text-xs text-muted">
-                {reportsLoading ? '…' : reportsError ? '—' : `${total.toLocaleString('fr-FR')} au total`}
-              </span>
-            </div>
-
-            {reportsLoading && (
-              <p className="mt-3 flex items-center gap-2 text-sm text-muted" role="status">
-                <Spinner className="h-4 w-4" />
-                Chargement des rapports…
-              </p>
-            )}
-
-            {!reportsLoading && reportsError && (
-              <Alert tone="danger" className="mt-3">
-                <p>{reportsError}</p>
-                <button
-                  type="button"
-                  onClick={() => void refreshReports()}
-                  className="mt-2 text-xs font-medium underline underline-offset-4"
-                >
-                  Réessayer
-                </button>
-              </Alert>
-            )}
-
-            {!reportsLoading && !reportsError && reports.length === 0 && (
-              <p className="mt-3 text-sm text-muted">Pas encore de rapport.</p>
-            )}
-
-            {!reportsLoading && !reportsError && reports.length > 0 && (
-              <>
-                <ul className="mt-3 divide-y divide-line/10">
-                  {reports.map((report) => {
-                    const isOpen = openReport?.id === report.id
-                    const isLoading = reportLoadingId === report.id
-                    return (
-                      <li key={report.id} className="py-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="break-words font-medium">{report.title}</p>
-                            <p className="mt-1 text-xs text-muted">
-                              {reportDate(report.createdAt)} · {report.chunks} extrait{report.chunks === 1 ? '' : 's'} indexé{report.chunks === 1 ? '' : 's'}
-                              {report.playerId ? ` · joueur #${report.playerId}` : ''}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void toggleReport(report.id)}
-                            aria-expanded={isOpen}
-                            disabled={reportLoadingId !== null}
-                            className={cx(
-                              'shrink-0 text-xs font-medium text-accent hover:underline disabled:opacity-50',
-                            )}
-                          >
-                            {isLoading ? 'Chargement…' : isOpen ? 'Fermer' : 'Lire'}
-                          </button>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-                {total > reports.length && (
-                  <p className="mt-2 text-xs text-muted">
-                    {reports.length} rapports les plus récents affichés sur {total.toLocaleString('fr-FR')}.
-                  </p>
-                )}
-                {reportDetailError && <Alert tone="danger" className="mt-3">{reportDetailError}</Alert>}
-                {openReport && (
-                  <article className="mt-3 rounded-lg border border-line/10 bg-raised/30 p-3" aria-label={`Rapport ${openReport.title}`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="break-words font-sans text-sm font-semibold">{openReport.title}</h3>
-                      <button
-                        type="button"
-                        onClick={() => setOpenReport(null)}
-                        className="shrink-0 text-xs font-medium text-muted hover:text-fg"
-                      >
-                        Fermer
-                      </button>
-                    </div>
-                    <p className="mt-1 text-xs text-muted">
-                      {reportDate(openReport.createdAt)} · {openReport.chunks} extrait{openReport.chunks === 1 ? '' : 's'} indexé{openReport.chunks === 1 ? '' : 's'}
-                      {openReport.playerId ? ` · joueur #${openReport.playerId}` : ''}
-                    </p>
-                    <p className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap text-sm leading-relaxed">
-                      {openReport.body}
-                    </p>
-                  </article>
-                )}
-              </>
-            )}
-          </section>
+    <Dialog title="Écrire un rapport" onClose={onClose} locked={saving}>
+      <form onSubmit={submit} noValidate className="grid gap-4">
+        {player ? (
+          <p className="flex items-center justify-between gap-3 rounded-control bg-mist px-3 py-2">
+            <span>Joueur : <strong className="font-semibold">{player.name}</strong></span>
+            <button type="button" className="sh-link text-note" onClick={() => setPlayer(null)}>Changer</button>
+          </p>
+        ) : <PlayerSearch label="Joueur observé (facultatif)" onPick={(p) => setPlayer({ id: p.id, name: p.name })} />}
+        <label className="grid gap-1.5"><span className="sh-label">Titre</span>
+          <input className="sh-input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="ex. Match à domicile, 17e journée" /></label>
+        <label className="grid gap-1.5"><span className="sh-label">Observation</span>
+          <textarea className="sh-input min-h-44 resize-y" value={body} maxLength={50000} onChange={(e) => setBody(e.target.value)}
+            placeholder="Le contexte du match, ce que le joueur a fait, ses points forts, ses limites, ce qu’il faut revoir." /></label>
+        {error && <Alert tone="danger">{error}</Alert>}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Annuler</Button>
+          <Button type="submit" loading={saving}>Enregistrer le rapport</Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   )
 }

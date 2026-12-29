@@ -1,153 +1,130 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { hasRole, useSession } from '@/features/auth/session'
+import { useSession } from '@/features/auth/session'
 import type { User } from '@/features/auth/types'
-import { Badge, RoleBadge, cx } from '@/ui'
-import { allPlayers, type Player } from '@/features/players/api'
+import { ELEVEN } from '@/features/players/roles'
+import { usePlayers } from '@/features/players/store'
+import { AlertList } from '@/features/shortlist/AlertList'
+import { ElevenBoard } from '@/features/shortlist/ElevenBoard'
+import { useShortlist } from '@/features/shortlist/store'
+import { plural } from '@/lib/format'
+import { useRecent, type RecentKind } from '@/lib/recent'
+import { ButtonLink, ErrorState, PHONE, PageHeader, Pitch, Section, Shirt, spot, useMedia } from '@/ui'
 
-/** "/" — presentation for visitors, a starting point for logged-in users. */
+/** "/": presentation for visitors, the workspace for signed-in users. */
 export function HomePage() {
   const user = useSession((s) => s.user)
-  return user ? <Dashboard user={user} /> : <Landing />
+  return user ? <Workspace user={user} /> : <Landing />
 }
 
-const FEATURES = [
-  { title: 'Construire une shortlist', text: 'Filtrer par poste, championnat et minutes; garder les joueurs à examiner dans une liste de travail.', bar: 'bg-info' },
-  { title: 'Lire les comparaisons', text: 'Voir les valeurs observées face à des pairs comparables, avec l’exposition et la taille du groupe.', bar: 'bg-accent' },
-  { title: 'Explorer les données', text: 'Parcourir les fichiers importés, leur score de qualité et les relations entre colonnes.', bar: 'bg-warn' },
-] as const
+const KIND: Record<RecentKind, string> = {
+  search: 'Recherche',
+  player: 'Fiche joueur',
+  twins: 'Jumeaux',
+  club: 'Club',
+  cohort: 'Cohorte',
+}
+
+function Workspace({ user }: { user: User }) {
+  const firstName = user.fullName?.split(' ')[0]
+  const { items, status, error, alerts, unread, load } = useShortlist()
+  const recent = useRecent()
+  const loadPlayers = usePlayers((s) => s.load)
+  // detailed roles come with the players: needed to place the shirts
+  useEffect(() => { if (items.length > 0) loadPlayers() }, [items.length, loadPlayers])
+
+  const latest = alerts.slice(0, 4)
+
+  return (
+    <>
+      <PageHeader title={firstName ? `Bonjour ${firstName}` : 'Bonjour'} lead={summary(items.length, unread)}
+        actions={<ButtonLink to="/players">Chercher un joueur</ButtonLink>} />
+
+      {status === 'error' && <div className="mb-6"><ErrorState onRetry={() => void load()}>La shortlist n’a pas pu être chargée. {error}</ErrorState></div>}
+
+      <div className="grid gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Section id="onze" title="Votre onze"
+          actions={items.length > 0 && <Link to="/shortlist" className="sh-link text-note">Voir la shortlist</Link>}>
+          <ElevenBoard items={items} />
+          <p className="mt-3 text-note text-muted">
+            {items.length === 0
+              ? 'Votre shortlist se place ici, poste par poste. Touchez un maillot vide pour chercher un joueur à ce poste.'
+              : 'Le pourcentage donne l’évolution de la valeur depuis l’ajout. Un maillot vide ouvre la recherche à ce poste.'}
+          </p>
+        </Section>
+
+        <div className="grid content-start gap-9 md:grid-cols-2 xl:grid-cols-1">
+          <Section id="alertes" title="Ce qui a bougé"
+            actions={alerts.length > 0 && <Link to="/shortlist?vue=alertes" className="sh-link text-note">Toutes les alertes</Link>}>
+            {latest.length > 0 ? <AlertList alerts={latest} /> : (
+              <p className="text-note text-muted">Aucune alerte. Elles apparaissent quand la valeur ou le rendement d’un joueur de la shortlist change nettement.</p>
+            )}
+          </Section>
+
+          <Section id="reprendre" title="Reprendre">
+            {recent.length > 0 ? (
+              <ul className="divide-y divide-line/20">
+                {recent.slice(0, 5).map((r) => (
+                  <li key={r.to}>
+                    <Link to={r.to} className="block rounded px-1 py-2.5 hover:bg-mist">
+                      <span className="block truncate font-semibold">{r.label}</span>
+                      <span className="block truncate text-note text-muted">{[KIND[r.kind], r.detail].filter(Boolean).join(', ')}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-note text-muted">Vos dernières recherches, fiches et cohortes s’afficheront ici.</p>
+            )}
+          </Section>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function summary(players: number, unread: number): string {
+  if (players === 0) return 'Commencez par un besoin : un poste, un âge, un championnat.'
+  const list = `${plural(players, 'joueur')} dans la shortlist`
+  return unread ? `${list}, ${plural(unread, 'alerte non lue', 'alertes non lues')}.` : `${list}, aucune nouvelle alerte.`
+}
+
+/** Positions already covered in the illustration; the others are to be filled. */
+const DEMO: Record<string, string> = { gb: 'GB', dc1: 'DC', dd: 'DD', mdf: 'MDF', mc: 'MC', ag: 'AG', bu: 'BU' }
 
 function Landing() {
+  const portrait = useMedia(PHONE)
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-12 py-6 sm:py-12">
-      <section className="max-w-3xl">
-        <p className="sh-label text-accent">Plateforme de scouting</p>
-        <h1 className="mt-3 text-5xl font-bold leading-[0.95] sm:text-6xl">Réduire la liste. Garder le contexte.</h1>
-        <p className="mt-5 max-w-2xl text-lg text-muted">
-          ScoutHub relie recherche de joueurs, comparaisons de cohorte et observation terrain. Chaque statistique garde son rôle, son volume d’exposition et les limites des données visibles.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/register" className="inline-flex h-11 items-center rounded-lg bg-action px-5 font-semibold text-white hover:brightness-110">
-            Créer un compte
-          </Link>
-          <Link to="/login" className="inline-flex h-11 items-center rounded-lg border border-line/25 px-5 font-semibold hover:border-line/45">
-            Se connecter
-          </Link>
-        </div>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-3" aria-label="Fonctionnalités">
-        {FEATURES.map((f) => (
-          <article key={f.title} className="sh-card p-5">
-            <span className={cx('block h-1 w-10 rounded-full', f.bar)} aria-hidden="true" />
-            <h2 className="mt-4 text-2xl font-bold">{f.title}</h2>
-            <p className="mt-2 text-muted">{f.text}</p>
-          </article>
-        ))}
-      </section>
-    </div>
-  )
-}
-
-interface Shortcut {
-  to: string
-  title: string
-  text: string
-  ready: boolean
-}
-
-function shortcutsFor(user: User): Shortcut[] {
-  const list: Shortcut[] = [
-    { to: '/players', title: 'Recherche joueurs', text: 'Définir un profil cible, comparer les pairs et constituer une shortlist.', ready: true },
-    { to: '/twins', title: 'Jumeau statistique', text: 'Retrouver les joueurs au profil par 90 minutes proche d’une cible ou d’un joueur scouté.', ready: true },
-    { to: '/dashboards', title: 'Clubs et ligues', text: 'Lire les indicateurs, effectifs et valeurs des cinq championnats et de leurs clubs.', ready: true },
-    { to: '/datasets', title: 'Analyse de cohorte', text: 'Explorer distributions, différences entre rôles et relations entre mesures.', ready: true },
-    { to: '/galaxy', title: 'Player Galaxy', text: 'La carte des profils de jeu.', ready: false },
-    { to: '/copilot', title: 'Scout Copilot', text: 'Interrogez les rapports indexés et vérifiez les extraits cités.', ready: true },
-  ]
-  if (hasRole(user, 'ADMIN')) list.unshift({ to: '/admin/users', title: 'Utilisateurs', text: 'Gérer les comptes et les rôles.', ready: true })
-  return list
-}
-
-function Dashboard({ user }: { user: User }) {
-  const firstName = user.fullName?.split(' ')[0]
-  const [players, setPlayers] = useState<Player[] | null>(null)
-  const [loadError, setLoadError] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    allPlayers(controller.signal)
-      .then((data) => { if (!controller.signal.aborted) setPlayers(data) })
-      .catch(() => { if (!controller.signal.aborted) setLoadError(true) })
-    return () => controller.abort()
-  }, [])
-
-  const leagueCount = players ? new Set(players.map((player) => player.league).filter(Boolean)).size : null
-  const roleCount = players ? new Set(players.map((player) => player.subPosition ?? player.position).filter(Boolean)).size : null
-  const exposedCount = players?.filter((player) => (player.minutes ?? 0) >= 450).length ?? null
-  const midfielderCount = players?.filter((player) => /midfield|milieu/i.test(`${player.position ?? ''} ${player.subPosition ?? ''}`)).length ?? null
-
-  return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="sh-label">Espace recrutement · saison 2024–25</p>
-          <h1 className="mt-1 text-4xl font-bold">Bonjour{firstName ? `, ${firstName}` : ''}. Où chercher ensuite ?</h1>
-          <p className="mt-2 max-w-3xl text-sm text-muted">Passez d’un besoin de recrutement à des profils comparables, puis vérifiez les indicateurs et leur contexte avant de décider quoi observer.</p>
-        </div>
-        <RoleBadge role={user.role} />
-      </header>
-
-      <section className="sh-card overflow-hidden p-5 sm:p-7" aria-labelledby="cohort-title">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(300px,.85fr)] lg:items-center">
-          <div>
-            <p className="sh-label">Brief de recrutement · à instruire</p>
-            <h2 id="cohort-title" className="mt-2 max-w-2xl text-3xl font-bold">Quels milieux U23 font progresser le ballon ?</h2>
-            <p className="mt-2 max-w-2xl text-sm text-muted">Exemple de question pour démarrer. Choisissez le rôle, l’exposition et les championnats à comparer; les résultats restent des signaux à vérifier en vidéo et dans les rapports.</p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs"><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Rôle · Milieu</span><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Âge · U23</span><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Exposition · ≥ 450 min</span><span className="rounded-md border border-line/15 bg-raised/35 px-2.5 py-1.5">Période · 2024–25</span></div>
-            <div className="mt-5 flex flex-wrap gap-3"><Link to="/players" className="inline-flex h-10 items-center rounded-lg bg-action px-4 font-semibold text-white hover:brightness-110">Ouvrir la recherche →</Link><Link to="/datasets" className="inline-flex h-10 items-center rounded-lg border border-line/20 px-4 font-medium hover:bg-raised">Explorer la cohorte</Link></div>
+    <div className="py-6 sm:py-10">
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        <section>
+          <h1 className="text-[2.25rem] leading-[1.08] sm:text-[3.25rem]">Il vous manque un latéral gauche. Trouvons-le.</h1>
+          <p className="mt-5 max-w-[46ch] text-lg text-muted">
+            ScoutHub réunit la recherche de joueurs, leurs statistiques, la valeur estimée et les rapports de vos scouts, pour passer d’un poste à pourvoir à une liste courte.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink to="/register" size="lg">Créer un compte</ButtonLink>
+            <ButtonLink to="/login" size="lg" variant="secondary">Se connecter</ButtonLink>
           </div>
-          <div className="rounded-xl border border-line/10 bg-raised/25 p-4"><p className="text-xs font-semibold">Cadre d’interprétation</p><ol className="mt-3 space-y-3 text-xs text-muted">
-            <li className="flex gap-3"><span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-accent/10 text-accent">1</span><span><strong className="text-fg">Comparer des rôles proches.</strong> Un percentile change selon le groupe de pairs.</span></li>
-            <li className="flex gap-3"><span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-accent/10 text-accent">2</span><span><strong className="text-fg">Lire le taux avec les minutes.</strong> Un /90 ne donne pas à lui seul la stabilité de la production.</span></li>
-            <li className="flex gap-3"><span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-accent/10 text-accent">3</span><span><strong className="text-fg">Vérifier la fonction en vidéo.</strong> Les agrégats n’expliquent pas le système tactique ni les actions sans ballon.</span></li>
-          </ol></div>
-        </div>
-      </section>
+        </section>
+        <Pitch portrait={portrait}>
+          {ELEVEN.map((s) => (
+            <span key={s.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={spot(s.x, s.y, portrait)}>
+              <Shirt kit={DEMO[s.id] ? 'pitch' : 'empty'} label={DEMO[s.id]} className="h-11 w-12 sm:h-14 sm:w-[3.75rem]" />
+            </span>
+          ))}
+        </Pitch>
+      </div>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Périmètre de la cohorte">
-        <CohortStat label="Profils joueurs" value={players ? players.length.toLocaleString('fr-FR') : loadError ? 'Indisponible' : '…'} detail="dans le référentiel chargé" />
-        <CohortStat label="Milieux identifiés" value={midfielderCount === null ? (loadError ? '—' : '…') : midfielderCount.toLocaleString('fr-FR')} detail="selon les libellés de poste" />
-        <CohortStat label="Exposition ≥ 450 min" value={exposedCount === null ? (loadError ? '—' : '…') : exposedCount.toLocaleString('fr-FR')} detail="repère de volume, pas un seuil de qualité" />
-        <CohortStat label="Championnats · rôles" value={players ? `${leagueCount ?? 0} · ${roleCount ?? 0}` : loadError ? '—' : '…'} detail="valeurs renseignées dans le snapshot" />
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Raccourcis">
-        {shortcutsFor(user).map((s) => (
-          <Link key={s.to} to={s.to}
-            className="sh-card group flex min-h-32 flex-col gap-2 p-5 transition hover:border-accent/50">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xl font-bold group-hover:text-accent">{s.title}</h2>
-              {!s.ready && <Badge>Bientôt</Badge>}
-            </div>
-            <p className="text-muted">{s.text}</p>
-            <span className="mt-auto pt-2 text-xs font-semibold text-accent">Ouvrir →</span>
-          </Link>
+      <dl className="mt-14 grid gap-x-10 gap-y-7 md:grid-cols-3">
+        {[
+          ['Chercher et comparer', 'Filtrez par poste, âge, championnat et temps de jeu. Chaque statistique est située parmi les joueurs du même poste.'],
+          ['Trouver un remplaçant', 'Un joueur part ? Cherchez ceux qui ont le même profil par 90 minutes, dans votre budget.'],
+          ['Suivre et vérifier', 'Gardez une shortlist, recevez une alerte quand une valeur bouge, et retrouvez ce que disent les rapports.'],
+        ].map(([t, d]) => (
+          <div key={t}><dt className="font-display text-section font-semibold">{t}</dt><dd className="mt-1.5 text-muted">{d}</dd></div>
         ))}
-      </section>
-
-      {loadError && <p role="status" className="text-sm text-muted">Les données joueurs ne sont pas joignables pour le moment. Réessayez depuis la recherche joueurs.</p>}
-      {user.role === 'SCOUT' && <p className="sh-card p-4 text-sm text-muted">Les rapports de scouting sont le contrepoint qualitatif aux statistiques agrégées. Le Copilot les cite dès qu’ils sont indexés et affiche les extraits sources.</p>}
-    </div>
-  )
-}
-
-function CohortStat({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <div className="rounded-xl border border-line/15 bg-raised/35 p-4">
-      <p className="text-xs uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-2 text-3xl font-bold tabular-nums">{value}</p>
-      <p className="mt-1 text-xs text-muted">{detail}</p>
+      </dl>
     </div>
   )
 }

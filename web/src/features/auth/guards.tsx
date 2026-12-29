@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { PageSpinner } from '@/ui'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { ButtonLink, EmptyState, PageSpinner } from '@/ui'
 import { hasRole, useSession } from './session'
 import type { Role } from './types'
 
@@ -21,11 +21,10 @@ export function RequireRole({ roles, children }: { roles: Role[]; children?: Rea
   const user = useSession((s) => s.user)
   if (!hasRole(user, ...roles)) {
     return (
-      <div className="mx-auto max-w-lg py-16 text-center">
-        <p className="sh-label">Erreur 403</p>
-        <h1 className="mt-2 text-4xl font-bold">Accès réservé</h1>
-        <p className="mt-3 text-muted">Votre rôle ne permet pas d’ouvrir cette page. Un administrateur peut modifier votre rôle.</p>
-        <Link to="/" className="mt-6 inline-block text-accent hover:underline">Retour à l’accueil</Link>
+      <div className="mx-auto max-w-2xl py-12">
+        <EmptyState title="Cette page est réservée" action={<ButtonLink to="/">Revenir à l’accueil</ButtonLink>}>
+          Votre rôle ne permet pas de l’ouvrir. Un administrateur peut le modifier.
+        </EmptyState>
       </div>
     )
   }
