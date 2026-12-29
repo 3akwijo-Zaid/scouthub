@@ -62,7 +62,7 @@ function shortcutsFor(user: User): Shortcut[] {
     { to: '/twins', title: 'Jumeau statistique', text: 'Retrouver les joueurs au profil par 90 minutes proche d’une cible ou d’un joueur scouté.', ready: true },
     { to: '/dashboards', title: 'Clubs et ligues', text: 'Lire les indicateurs, effectifs et valeurs des cinq championnats et de leurs clubs.', ready: true },
     { to: '/datasets', title: 'Analyse de cohorte', text: 'Explorer distributions, différences entre rôles et relations entre mesures.', ready: true },
-    { to: '/galaxy', title: 'Player Galaxy', text: 'La carte des profils de jeu.', ready: false },
+    { to: '/galaxy', title: 'Player Galaxy', text: 'Explorer la carte de similarité des profils par 90 minutes, par poste et par groupe.', ready: true },
     { to: '/copilot', title: 'Scout Copilot', text: 'Interrogez les rapports indexés et vérifiez les extraits cités.', ready: true },
   ]
   if (hasRole(user, 'ADMIN')) list.unshift({ to: '/admin/users', title: 'Utilisateurs', text: 'Gérer les comptes et les rôles.', ready: true })

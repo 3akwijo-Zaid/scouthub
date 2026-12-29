@@ -2,21 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { hasRole, useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
-import { Badge, Logo, ROLE_LABELS, cx } from '@/ui'
+import { Logo, ROLE_LABELS, cx } from '@/ui'
 
 interface NavItem {
   to: string
   label: string
   /** Roles allowed to see it; undefined = every logged-in user. */
   roles?: Role[]
-  soon?: boolean
 }
 
 const NAV: NavItem[] = [
   { to: '/', label: 'Tableau de bord' },
   { to: '/players', label: 'Joueurs' },
   { to: '/twins', label: 'Jumeau statistique' },
-  { to: '/galaxy', label: 'Player Galaxy', soon: true },
+  { to: '/galaxy', label: 'Player Galaxy' },
   { to: '/copilot', label: 'Scout Copilot' },
   { to: '/datasets', label: 'Cohortes & analyses' },
   { to: '/dashboards', label: 'Clubs et ligues' },
@@ -92,7 +91,6 @@ function SideLink({ item }: { item: NavItem }) {
       )}
     >
       {item.label}
-      {item.soon && <Badge className="text-[10px]">Bientôt</Badge>}
     </NavLink>
   )
 }

@@ -1,0 +1,15 @@
+/* Player Galaxy: subtle star-field backdrop behind the transparent deck.gl canvas. */
+.sh-galaxy-map {
+  background-color: #070d1b;
+  background-image:
+    radial-gradient(ellipse at 18% 22%, rgb(59 111 216 / 0.2), transparent 46%),
+    radial-gradient(ellipse at 82% 78%, rgb(34 197 94 / 0.1), transparent 44%),
+    radial-gradient(circle at 68% 24%, rgb(245 179 66 / 0.07), transparent 28%),
+    linear-gradient(rgb(120 140 184 / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(120 140 184 / 0.055) 1px, transparent 1px);
+  background-size: auto, auto, auto, 36px 36px, 36px 36px;
+}
+
+.sh-galaxy-map canvas {
+  outline: none;
+}

@@ -196,6 +196,62 @@ components:
         interceptionsP90: { type: number, minimum: 0, maximum: 30 }
         dribblesP90:      { type: number, minimum: 0, maximum: 30 }
 
+    # ── Player Galaxy (owner: Zaid) ───────────────────────────────────
+    GalaxyCluster:
+      type: object
+      description: One HDBSCAN density group of the 2D similarity map.
+      required: [id, size, topFeatures]
+      properties:
+        id:              { type: integer, minimum: 0, description: "HDBSCAN group id" }
+        size:            { type: integer, minimum: 1, description: "Number of returned players in the group" }
+        dominantPosition: { type: [string, 'null'], example: Attack, description: "Most frequent position in the group, when known" }
+        topFeatures:
+          type: array
+          description: "The three per-90 features with the highest standardised mean in the group"
+          items:
+            type: string
+            enum: [goalsP90, assistsP90, xgP90, progPassesP90, progCarriesP90, tacklesP90, interceptionsP90, dribblesP90]
+    GalaxyPlayer:
+      type: object
+      description: |
+        One projected outfield player with his current database context. `x` and `y` are UMAP
+        coordinates in arbitrary units: distance encodes statistical similarity, not quality,
+        and no direction or axis has a football meaning. `cluster: -1` means density noise
+        (an atypical profile that HDBSCAN did not attach to a group).
+      required: [id, name, x, y, cluster]
+      properties:
+        id:          { type: integer, format: int64, description: "Transfermarkt player_id" }
+        name:        { type: string }
+        position:    { type: string, example: Attack }
+        subPosition: { type: [string, 'null'], example: Centre-Forward }
+        club:        { type: [string, 'null'] }
+        league:      { type: [string, 'null'], example: FR1 }
+        age:         { type: [integer, 'null'] }
+        marketValue: { type: [integer, 'null'], format: int64, description: "Current Transfermarkt value in €" }
+        minutes:     { type: [integer, 'null'], description: "FBref minutes played" }
+        x:           { type: number, description: "UMAP coordinate (similarity only)" }
+        y:           { type: number, description: "UMAP coordinate (similarity only)" }
+        cluster:     { type: integer, minimum: -1, description: "Group id, or -1 for noise" }
+        goalsP90:         { type: [number, 'null'] }
+        assistsP90:       { type: [number, 'null'] }
+        xgP90:            { type: [number, 'null'] }
+        progPassesP90:    { type: [number, 'null'] }
+        progCarriesP90:   { type: [number, 'null'] }
+        tacklesP90:       { type: [number, 'null'] }
+        interceptionsP90: { type: [number, 'null'] }
+        dribblesP90:      { type: [number, 'null'] }
+    GalaxyResponse:
+      type: object
+      required: [modelVersion, method, minMinutes, features, noiseCount, clusters, players]
+      properties:
+        modelVersion: { type: string, example: galaxy-v1 }
+        method:       { type: string, example: umap+hdbscan }
+        minMinutes:   { type: integer, example: 450, description: "Minimum minutes of exposure to be projected" }
+        features:     { type: array, items: { type: string }, example: [goalsP90, assistsP90, xgP90, progPassesP90, progCarriesP90, tacklesP90, interceptionsP90, dribblesP90] }
+        noiseCount:   { type: integer, description: "Returned players with cluster -1" }
+        clusters:     { type: array, items: { $ref: '#/components/schemas/GalaxyCluster' } }
+        players:      { type: array, items: { $ref: '#/components/schemas/GalaxyPlayer' } }
+
     # ── Datasets (owner: Aymen) ───────────────────────────────────────
     Problem:
       type: object
@@ -744,6 +800,32 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: Unknown player id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ── Player Galaxy (owner: Zaid) ─────────────────────────────────────
+  /galaxy:
+    get:
+      summary: Player Galaxy projection (UMAP + HDBSCAN similarity map)
+      tags: [Galaxy]
+      description: |
+        Returns the deterministic `galaxy-v1` projection: outfield players with at least
+        450 minutes and all eight per-90 statistics, embedded in 2D by UMAP then grouped by
+        HDBSCAN. The map is a similarity view, not a quality ranking. Goalkeepers are excluded
+        because the base has no goalkeeper-specific statistics. Points are joined with the
+        current player rows; players no longer in the database are omitted and cluster sizes
+        reflect the returned points.
+      responses:
+        '200':
+          description: Projection metadata, density groups and player points with context
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GalaxyResponse' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: ML service or projection artifact unavailable (or no projected player matches the database)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
