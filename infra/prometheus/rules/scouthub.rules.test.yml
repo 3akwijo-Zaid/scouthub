@@ -1,0 +1,81 @@
+# promtool test rules scouthub.rules.test.yml
+rule_files:
+  - scouthub.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: backend down fires after 1 minute, not before
+    interval: 1m
+    input_series:
+      - series: 'up{job="scouthub-backend", instance="backend:8080"}'
+        values: '1 1 0 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ScoutHubBackendDown
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ScoutHubBackendDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: scouthub-backend, instance: "backend:8080" }
+            exp_annotations:
+              summary: "Backend Spring Boot injoignable"
+              description: "Prometheus n'arrive plus à lire /api/actuator/prometheus depuis 1 minute."
+
+  - name: error rate needs both a high share of 5xx and real traffic
+    interval: 1m
+    input_series:
+      # 60 requests/min, 10 of them 5xx (about 17 %)
+      - series: 'http_server_requests_seconds_count{job="scouthub-backend", uri="/players", status="200"}'
+        values: '0+50x15'
+      - series: 'http_server_requests_seconds_count{job="scouthub-backend", uri="/players", status="500"}'
+        values: '0+10x15'
+      # a quiet service: 1 request in 15 minutes, and it failed
+      - series: 'http_server_requests_seconds_count{job="other", uri="/x", status="500"}'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: ScoutHubBackendErrorRate
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "Plus de 5 % d'erreurs 5xx sur l'API"
+              description: "16.67% des requêtes de l'API échouent depuis 5 minutes."
+
+  - name: outbox stuck only after 15 minutes of pending alerts
+    interval: 1m
+    input_series:
+      - series: 'scouthub_alerts_pending{job="scouthub-backend"}'
+        values: '0 3x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ScoutHubAlertsNotDelivered
+        exp_alerts: []
+      - eval_time: 18m
+        alertname: ScoutHubAlertsNotDelivered
+        exp_alerts:
+          - exp_labels: { severity: warning, job: scouthub-backend }
+            exp_annotations:
+              summary: "Alertes watchlist en attente d'envoi"
+              description: "3 alerte(s) ne sont pas parties vers Redis depuis 15 minutes : vérifier Redis."
+
+  - name: slow API is measured on the p95, not the average
+    interval: 1m
+    input_series:
+      # 100 requests/min: 90 under 0.1 s, 10 between 2.5 s and 5 s, so the p95 is above 1 s
+      - series: 'http_server_requests_seconds_bucket{job="scouthub-backend", uri="/twins/players/{id}", le="0.1"}'
+        values: '0+90x20'
+      - series: 'http_server_requests_seconds_bucket{job="scouthub-backend", uri="/twins/players/{id}", le="2.5"}'
+        values: '0+90x20'
+      - series: 'http_server_requests_seconds_bucket{job="scouthub-backend", uri="/twins/players/{id}", le="5"}'
+        values: '0+100x20'
+      - series: 'http_server_requests_seconds_bucket{job="scouthub-backend", uri="/twins/players/{id}", le="+Inf"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: ScoutHubBackendSlow
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "API lente : p95 au-dessus d'1 seconde"
+              description: "95 % des requêtes répondent en moins de 3.75s depuis 10 minutes."

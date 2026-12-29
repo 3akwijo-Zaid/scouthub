@@ -2,6 +2,7 @@ package com.scouthub.datasets;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.scouthub.common.metrics.ScoutHubMetrics;
 import com.scouthub.datasets.analysis.ColumnProfile;
 import com.scouthub.datasets.analysis.ColumnType;
 import com.scouthub.datasets.analysis.CsvParser;
@@ -67,6 +68,17 @@ public class DatasetService {
 
     @Transactional
     public DatasetSummary importCsv(MultipartFile file, DatasetMetadata metadata, String ownerEmail) {
+        try {
+            DatasetSummary summary = doImport(file, metadata, ownerEmail);
+            ScoutHubMetrics.datasetImported(summary.rowCount(), summary.qualityGrade());
+            return summary;
+        } catch (DatasetImportException e) {
+            ScoutHubMetrics.datasetRejected();
+            throw e;
+        }
+    }
+
+    private DatasetSummary doImport(MultipartFile file, DatasetMetadata metadata, String ownerEmail) {
         validate(file, metadata);
 
         ParsedCsv csv;

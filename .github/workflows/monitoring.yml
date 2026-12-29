@@ -1,0 +1,26 @@
+name: Monitoring config
+
+# Checks the Prometheus configuration and runs the unit tests of the alerting rules.
+on:
+  push:
+    branches: [main, develop]
+    paths: ['infra/prometheus/**', '.github/workflows/monitoring.yml']
+  pull_request:
+    paths: ['infra/prometheus/**', '.github/workflows/monitoring.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  promtool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check configuration and rules
+        run: |
+          docker run --rm -v "$PWD/infra/prometheus:/etc/prometheus" --entrypoint promtool \
+            prom/prometheus:v2.52.0 check config /etc/prometheus/prometheus.yml
+      - name: Unit-test the alerting rules
+        run: |
+          docker run --rm -v "$PWD/infra/prometheus/rules:/rules" -w /rules --entrypoint promtool \
+            prom/prometheus:v2.52.0 test rules scouthub.rules.test.yml

@@ -93,3 +93,7 @@ management:
   metrics:
     tags:
       application: scouthub-backend
+    distribution:
+      # histogram buckets for API latency, so Prometheus can compute the p95 (alert ScoutHubBackendSlow)
+      percentiles-histogram:
+        http.server.requests: true
