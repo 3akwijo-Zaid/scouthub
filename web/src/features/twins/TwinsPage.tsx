@@ -32,6 +32,7 @@ export function TwinsPage() {
   const [error, setError] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
   const ticket = useRef(0)
+  const wanted = useRef(Number(params.get('twin')) || undefined)
 
   const run = useCallback((request: () => Promise<TwinResponse>) => {
     const t = ++ticket.current
@@ -41,7 +42,8 @@ export function TwinsPage() {
       .then((r) => {
         if (t !== ticket.current) return
         setResult(r)
-        setSelected(0)
+        // ?twin= opens on one face-to-face (link from a mission)
+        setSelected(Math.max(0, r.twins.findIndex((t) => t.player.id === wanted.current)))
       })
       .catch((e) => {
         if (t !== ticket.current) return
@@ -72,7 +74,7 @@ export function TwinsPage() {
 
   useEffect(() => {
     if (mode === 'player' && result?.target.id) {
-      remember({ kind: 'twins', to: `/twins?player=${result.target.id}`, label: result.target.name, detail: 'joueurs similaires' })
+      remember({ kind: 'twins', to: `/twins?player=${result.target.id}`, label: result.target.name, detail: 'Statistical Twin' })
     }
   }, [mode, result])
 
@@ -82,7 +84,7 @@ export function TwinsPage() {
     setDownloading(true)
     try {
       const blob = await twinCardBlob(result.target, match)
-      downloadBlob(blob, `jumeau-${slug(result.target.name)}-${slug(match.player.name)}.png`)
+      downloadBlob(blob, `statistical-twin-${slug(result.target.name)}-${slug(match.player.name)}.png`)
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'L’image n’a pas pu être créée.')
     } finally {
@@ -94,8 +96,8 @@ export function TwinsPage() {
 
   return (
     <>
-      <PageHeader title="Trouver des joueurs similaires"
-        lead="Partez d’un joueur : nous cherchons ceux qui font la même chose sur le terrain, par 90 minutes. Utile pour remplacer un départ ou situer un joueur que vous avez observé." />
+      <PageHeader title="Statistical Twin"
+        lead="Partez d’un joueur : nous cherchons celui qui fait la même chose sur le terrain, par 90 minutes. Aussi pour un joueur que vous avez observé et qui n’est pas dans la base." />
 
       <div className="rounded-panel bg-mist p-5 sm:p-6">
         <Segmented label="Point de départ" value={mode} onChange={switchMode} options={[
@@ -124,7 +126,7 @@ export function TwinsPage() {
         {result && match && (
           <div className={cx('grid gap-10 transition-opacity', loading && 'opacity-60')}>
             <MirrorCard target={result.target} match={match} onDownload={download} downloading={downloading} />
-            <Section id="similaires" title={`${result.twins.length} profils les plus proches`}
+            <Section id="similaires" title={`Les ${result.twins.length} profils les plus proches`}
               note={`Sur ${result.candidates.toLocaleString('fr-FR')} joueurs comparés avec ${result.comparedOn.length} statistiques.`}>
               <TwinList twins={result.twins} selected={selected} onSelect={select} />
             </Section>

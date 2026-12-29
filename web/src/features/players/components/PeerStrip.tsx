@@ -18,9 +18,9 @@ export function PeerStrip({ label, value, values, percentile }: {
   const reading = percentile === null ? 'pas assez de joueurs pour comparer' : `devant ${percentile} % des joueurs comparés`
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_3.5rem_7rem]">
+    <li className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_3.5rem_7rem]">
       <span className="font-medium">{label}</span>
-      <svg viewBox="0 0 1000 28" preserveAspectRatio="none" className="order-last col-span-2 h-7 w-full overflow-visible sm:order-none sm:col-span-1"
+      <svg viewBox="0 0 1000 28" preserveAspectRatio="none" className="order-last col-span-2 h-8 w-full overflow-visible transition-[height] duration-300 group-hover:h-12 sm:order-none sm:col-span-1"
         role="img" aria-label={`${label} : ${num(value, 2)} par 90 minutes, ${reading}${median === null ? '' : `, médiane ${num(median, 2)}`}`}>
         <g className="[&>*]:[vector-effect:non-scaling-stroke]">
           <path d="M0 27.5H1000" stroke="rgb(var(--sh-line) / 0.35)" strokeWidth="1" />

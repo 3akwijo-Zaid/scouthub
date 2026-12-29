@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { leagueLabel, num, plural, positionsLabel, searchable } from '@/lib/format'
-import { ErrorState, FilterBar, LoadingRows, PageHeader, Section, Select, showToast } from '@/ui'
+import { twinsForPlayer } from '@/features/twins/api'
+import type { TwinMatch } from '@/features/twins/types'
+import { leagueLabel, num, plural, searchable } from '@/lib/format'
+import { Button, cx, ErrorState, PageSpinner, PHONE, PlayerPhoto, showToast, useMedia, WipeLines } from '@/ui'
 import { galaxyErrorMessage, getGalaxy } from './api'
-import { GalaxyMap } from './components/GalaxyMap'
+import { GalaxyMap, type Focus } from './components/GalaxyMap'
 import { PlayerDetail } from './components/PlayerDetail'
-import { POSITION_ORDER, clusterName, clusterSummary } from './format'
+import { buildZones, POSITION_ORDER, positionMeta, type Zone } from './format'
 import type { GalaxyPlayer, GalaxyResponse } from './types'
-
-const NO_FILTERS = { position: '', league: '', cluster: '', query: '' }
 
 /** Player Galaxy: every outfield player placed next to those who play like him. ?player=id opens on one of them. */
 export function GalaxyPage() {
@@ -17,103 +17,132 @@ export function GalaxyPage() {
   const [data, setData] = useState<GalaxyResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
-  const [filters, setFilters] = useState(NO_FILTERS)
-  const [focus, setFocus] = useState<{ playerId: number; nonce: number } | null>(null)
+  const [query, setQuery] = useState('')
+  const [position, setPosition] = useState('')
+  const [league, setLeague] = useState('')
+  const [zone, setZone] = useState<Zone | null>(null)
+  const [focus, setFocus] = useState<Focus | null>(null)
+  const [matches, setMatches] = useState<TwinMatch[] | null>(null)
+  const phone = useMedia(PHONE)
 
   useEffect(() => {
     const controller = new AbortController()
     setError(null)
     getGalaxy(controller.signal)
-      .then((d) => {
-        if (controller.signal.aborted) return
-        setData(d)
-        if (selectedId === null) return
-        if (d.players.some((p) => p.id === selectedId)) setFocus({ playerId: selectedId, nonce: Date.now() })
-        else showToast('Ce joueur n’est pas sur la carte : il lui manque des minutes ou des statistiques.')
-      })
+      // drawn upside down on purpose: only distances matter, and this leaves the title's corner empty
+      .then((d) => { if (!controller.signal.aborted) setData({ ...d, players: d.players.map((p) => ({ ...p, y: -p.y })) }) })
       .catch((e: unknown) => { if (!controller.signal.aborted) setError(galaxyErrorMessage(e)) })
     return () => controller.abort()
-    // the player in the URL only matters for the first opening
   }, [reload])
 
   const players = useMemo(() => data?.players ?? [], [data])
+  const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
+  const zones = useMemo(() => (data ? buildZones(data.clusters, data.players) : []), [data])
   const leagues = useMemo(() => [...new Set(players.map((p) => p.league).filter((l): l is string => !!l))].sort((a, b) => leagueLabel(a).localeCompare(leagueLabel(b), 'fr')), [players])
+  const selected = selectedId === null ? null : byId.get(selectedId) ?? null
 
-  const shown = useMemo(() => {
-    const term = searchable(filters.query.trim())
-    return players.filter((p) => (!filters.position || p.position === filters.position)
-      && (!filters.league || p.league === filters.league)
-      && (filters.cluster === '' || p.cluster === Number(filters.cluster))
-      && (!term || searchable(`${p.name} ${p.club ?? ''}`).includes(term)))
-  }, [players, filters])
+  const lit = useMemo(() => new Set(players.filter((p) => (!position || p.position === position) && (!league || p.league === league)).map((p) => p.id)), [players, position, league])
+  const hits = useMemo(() => {
+    const term = searchable(query.trim())
+    return term.length < 2 ? [] : players.filter((p) => searchable(`${p.name} ${p.club ?? ''}`).includes(term)).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)).slice(0, 6)
+  }, [players, query])
 
-  const select = (p: GalaxyPlayer | null, center = false) => {
+  // the chosen player's twins come from the same engine as the Statistical Twin page
+  useEffect(() => {
+    setMatches(null)
+    if (!selected) return
+    let live = true
+    twinsForPlayer(selected.id, { excludeOwnClub: false }, 5).then((r) => live && setMatches(r.twins)).catch(() => live && setMatches([]))
+    return () => { live = false }
+  }, [selected])
+  const twins = useMemo(() => (matches ?? []).map((m) => byId.get(m.player.id ?? -1)).filter((p): p is GalaxyPlayer => !!p && p.id !== selectedId), [matches, byId, selectedId])
+
+  // go to him, then widen just enough to hold his twins
+  useEffect(() => {
+    if (!data || selectedId === null) return
+    if (!selected) { showToast('Ce joueur n’est pas sur la carte : il lui manque des minutes ou des statistiques.'); return }
+    if (matches === null) return
+    const all = [selected, ...twins]
+    const xs = all.map((p) => p.x)
+    const ys = all.map((p) => p.y)
+    const spread = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * 1.6, 0.8)
+    setFocus({ x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2, closer: Math.min(3, Math.max(0.2, Math.log2((phone ? 8 : 7) / spread))), nonce: Date.now() })
+  }, [data, selectedId, selected, matches, twins, phone])
+
+  const select = (p: GalaxyPlayer | null) => {
+    setQuery('')
+    setZone(null)
     setParams(p ? { player: String(p.id) } : {}, { replace: true })
-    if (p && center) setFocus({ playerId: p.id, nonce: Date.now() })
   }
-  const patch = (next: Partial<typeof NO_FILTERS>) => setFilters((f) => ({ ...f, ...next }))
-  const reset = () => setFilters(NO_FILTERS)
-  const active = Object.values(filters).filter(Boolean).length
-  const selected = players.find((p) => p.id === selectedId) ?? null
-  const cluster = data?.clusters.find((c) => c.id === (selected ? selected.cluster : filters.cluster === '' ? NaN : Number(filters.cluster)))
-  const listed = active > 0 ? shown.slice(0, 8) : []
+  const pickZone = (z: Zone) => {
+    if (zone?.id === z.id) { setZone(null); return }
+    setZone(z)
+    setFocus({ x: z.x, y: z.y, closer: 1.1, nonce: Date.now() })
+  }
+  const inset = useMemo(() => (phone ? { left: 0, right: 0, top: 120, bottom: selected ? 330 : 0 } : { left: 0, right: selected ? 380 : 0, top: 130, bottom: 0 }), [phone, selected])
+  const filtered = Boolean(position || league)
+  const chip = (on: boolean) => cx('flex h-9 items-center gap-2 rounded-full px-3 text-note font-bold transition-colors', on ? 'bg-fg text-bg' : 'bg-mist/90 hover:bg-raised')
 
   return (
-    <>
-      <PageHeader title="Explorer les styles de jeu"
-        lead="Chaque point est un joueur. Plus deux points sont proches, plus les deux joueurs font la même chose sur le terrain." />
+    <div className="relative h-[calc(100dvh-8rem)] min-h-[30rem] overflow-hidden md:h-[calc(100dvh-4rem)]">
+      {error ? <div className="p-6"><ErrorState onRetry={() => setReload((n) => n + 1)}>{error}</ErrorState></div> : !data ? <PageSpinner label="La carte se dessine…" /> : (
+        <GalaxyMap players={players} zones={zones} lit={lit} filtered={filtered} zone={zone?.id ?? null} selected={selected} twins={twins} focus={focus} inset={inset} onSelect={select} onZone={pickZone} />
+      )}
 
-      {error ? <ErrorState onRetry={() => setReload((n) => n + 1)}>{error}</ErrorState> : !data ? <LoadingRows rows={1} className="h-[26rem]" label="Chargement de la carte" /> : (
-        <>
-          <FilterBar active={active} onReset={reset} summary={`${plural(shown.length, 'joueur')} sur la carte`}
-            search={<label className="block"><span className="sh-label mb-1.5 block">Rechercher</span>
-              <input type="search" className="sh-input" placeholder="Nom ou club" value={filters.query} onChange={(e) => patch({ query: e.target.value })} /></label>}>
-            <Select label="Poste" className="md:w-36" value={filters.position} onChange={(position) => patch({ position })}>
-              <option value="">Tous</option>{POSITION_ORDER.map((p) => <option key={p} value={p}>{positionsLabel(p)}</option>)}
-            </Select>
-            <Select label="Championnat" className="md:w-44" value={filters.league} onChange={(league) => patch({ league })}>
-              <option value="">Tous</option>{leagues.map((l) => <option key={l} value={l}>{leagueLabel(l)}</option>)}
-            </Select>
-            <Select label="Groupe" className="md:w-56" value={filters.cluster} onChange={(c) => patch({ cluster: c })}>
-              <option value="">Tous</option>
-              {data.clusters.map((c) => <option key={c.id} value={c.id}>{clusterName(c.id)} : {clusterSummary(c)}</option>)}
-              {data.noiseCount > 0 && <option value={-1}>Styles à part</option>}
-            </Select>
-          </FilterBar>
-
-          <div className="grid items-start gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,1fr)_19rem]">
-            <GalaxyMap players={shown} allPlayers={players} selectedId={selectedId} focusRequest={focus} onSelect={select} onReset={reset} />
-            <div className="grid content-start gap-9">
-              {selected && <PlayerDetail player={selected} cluster={cluster} onClose={() => select(null)} />}
-              {listed.length > 0 && (
-                <Section id="trouves" title="Joueurs affichés">
-                  <ul className="divide-y divide-line/20">
-                    {listed.map((p) => (
-                      <li key={p.id}><button type="button" aria-pressed={p.id === selectedId} onClick={() => select(p, true)} className="block w-full rounded px-1 py-2 text-left hover:bg-mist">
-                        <span className="block truncate font-semibold">{p.name}</span><span className="block truncate text-note text-muted">{p.club}</span>
-                      </button></li>
-                    ))}
-                  </ul>
-                  {shown.length > listed.length && <p className="mt-2 text-note text-muted">Et {num(shown.length - listed.length)} de plus sur la carte.</p>}
-                </Section>
-              )}
-              {!selected && (
-                <Section id="lire" title="Lire la carte">
-                  <ul className="grid gap-3 text-muted">
-                    <li>Touchez un point pour voir le joueur. Glissez pour vous déplacer, zoomez avec la molette ou les boutons.</li>
-                    <li>Haut, bas, gauche ou droite ne veulent rien dire : seule la distance compte. Aucune zone n’est meilleure qu’une autre.</li>
-                    <li>Un groupe réunit des styles très proches. {plural(data.noiseCount, 'joueur')} n’en rejoignent aucun.</li>
-                  </ul>
-                  <details className="mt-4 text-note text-muted">
-                    <summary className="cursor-pointer rounded font-medium text-fg">Comment la carte est calculée</summary>
-                    <p className="mt-2">{num(players.length)} joueurs de champ avec au moins {num(data.minMinutes)} minutes et {data.features.length || 8} statistiques par 90 minutes. Projection UMAP, groupes HDBSCAN, version {data.modelVersion}. La valeur et l’âge n’entrent pas dans le calcul.</p>
-                  </details>
-                </Section>
+      <div className="pointer-events-none absolute inset-x-4 top-4 z-20 md:left-10 md:right-auto md:top-7 md:w-[25rem]">
+        <h1 className={cx('is-in font-black leading-[0.86] tracking-[-0.05em] text-[clamp(2.25rem,5vw,5rem)]', phone && selected && 'sr-only')}><WipeLines lines={['Player Galaxy']} /></h1>
+        {data && (
+          <div className="pointer-events-auto mt-3 md:mt-4">
+            {!selected && <p className="hidden max-w-sm text-muted md:block">{num(players.length)} joueurs. Deux points voisins font la même chose sur le terrain. Cliquez sur une zone ou sur un joueur.</p>}
+            <div className="relative mt-3">
+              <label className="sr-only" htmlFor="galaxy-search">Chercher un joueur ou un club sur la carte</label>
+              <input id="galaxy-search" type="search" autoComplete="off" className="sh-input !rounded-full !px-4" placeholder="Trouver un joueur sur la carte" value={query} onChange={(e) => setQuery(e.target.value)} />
+              {query.trim().length >= 2 && (
+                <ul className="absolute inset-x-0 top-12 rounded-2xl bg-surface p-1.5 shadow-xl shadow-black/50" aria-label="Joueurs trouvés">
+                  {hits.length === 0 && <li className="px-3 py-2 text-note text-muted">Personne de ce nom sur la carte. Les gardiens et les joueurs à moins de {num(data.minMinutes)} minutes n’y sont pas.</li>}
+                  {hits.map((p) => (
+                    <li key={p.id}><button type="button" onClick={() => select(p)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-raised">
+                      <PlayerPhoto id={p.id} name={p.name} size="sm" /><span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span><span className="truncate text-note text-muted">{p.club}</span>
+                    </button></li>
+                  ))}
+                </ul>
               )}
             </div>
+            {!selected && <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par poste">
+              {POSITION_ORDER.map((p) => (
+                <button key={p} type="button" aria-pressed={position === p} onClick={() => setPosition(position === p ? '' : p)} className={chip(position === p)}>
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: positionMeta(p).hex }} aria-hidden="true" />{positionMeta(p).label}
+                </button>
+              ))}
+              <select aria-label="Championnat" value={league} onChange={(e) => setLeague(e.target.value)} className={cx(chip(Boolean(league)), 'cursor-pointer border-0 pr-2')}>
+                <option value="">Tous les championnats</option>{leagues.map((l) => <option key={l} value={l}>{leagueLabel(l)}</option>)}
+              </select>
+            </div>}
+            {filtered && !selected && <p className="mt-2 text-note font-semibold" aria-live="polite">{plural(lit.size, 'joueur allumé', 'joueurs allumés')}</p>}
           </div>
-        </>
+        )}
+      </div>
+
+      {zone && !selected && (
+        <div className="absolute bottom-4 left-4 right-40 z-20 rounded-2xl bg-accent p-4 text-bg md:bottom-6 md:left-10 md:right-auto md:max-w-sm" aria-live="polite">
+          <p className="font-display text-2xl font-black leading-none tracking-[-0.04em]">{zone.name}</p>
+          <p className="mt-1.5 text-note font-medium">{plural(zone.size, 'joueur')}. {zone.text}</p>
+          <Button size="sm" className="mt-3 !bg-bg !text-fg hover:!text-bg" onClick={() => setZone(null)}>Tout rallumer</Button>
+        </div>
       )}
-    </>
+
+      {selected && (
+        <div className="absolute inset-x-3 bottom-3 z-20 flex max-h-[20rem] flex-col md:inset-x-auto md:bottom-6 md:right-6 md:top-6 md:max-h-none md:w-[21.5rem]">
+          <PlayerDetail player={selected} zone={zones.find((z) => z.id === selected.cluster)} twins={matches} onPick={(id) => { const p = byId.get(id); if (p) select(p) }} onClose={() => select(null)} />
+        </div>
+      )}
+
+      {data && !zone && !selected && !phone && (
+        <details className="absolute bottom-6 left-10 z-20 max-w-sm text-note text-muted">
+          <summary className="cursor-pointer rounded font-semibold text-fg">Comment la carte est calculée</summary>
+          <p className="mt-2 rounded-2xl bg-surface p-4">Joueurs de champ avec au moins {num(data.minMinutes)} minutes et {data.features.length || 8} statistiques par 90 minutes. Projection UMAP, zones trouvées par HDBSCAN, version {data.modelVersion}. {plural(data.noiseCount, 'joueur')} plus pâles n’entrent dans aucune zone. Seule la distance compte : haut et bas ne veulent rien dire. La valeur et l’âge ne sont pas utilisés.</p>
+        </details>
+      )}
+    </div>
   )
 }

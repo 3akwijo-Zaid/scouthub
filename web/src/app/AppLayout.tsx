@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { hasRole, useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
@@ -6,33 +6,32 @@ import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { AlertList } from '@/features/shortlist/AlertList'
 import { useShortlist } from '@/features/shortlist/store'
 import { loadRecent } from '@/lib/recent'
-import { ButtonLink, Dialog, Icon, Logo, ROLE_LABELS, Shirt, Toaster, cx, usePopover } from '@/ui'
+import { ButtonLink, cx, Icon, Logo, ROLE_LABELS, Scene, Shirt, Toaster, usePopover } from '@/ui'
 
 interface NavItem {
   to: string
   label: string
+  text: string
+  bar?: boolean
+  roles?: Role[]
 }
 
-/** Grouped by stage of the work: find players, read the data, run the platform. */
-const NAV: { title?: string; items: NavItem[]; roles?: Role[] }[] = [
-  { items: [{ to: '/', label: 'Accueil' }] },
-  { title: 'Recrutement', items: [
-    { to: '/players', label: 'Joueurs' },
-    { to: '/twins', label: 'Jumeaux' },
-    { to: '/galaxy', label: 'Player Galaxy' },
-    { to: '/shortlist', label: 'Shortlist' },
-    { to: '/copilot', label: 'Copilot' },
-  ] },
-  { title: 'Données', items: [
-    { to: '/dashboards', label: 'Clubs et ligues' },
-    { to: '/datasets', label: 'Cohortes' },
-  ] },
-  { title: 'Administration', items: [{ to: '/admin/users', label: 'Utilisateurs' }], roles: ['ADMIN'] },
+/** In the order of the work: a player leaves, find who could come, decide. `bar`: also in the top bar. */
+const NAV: NavItem[] = [
+  { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', bar: true },
+  { to: '/players', label: 'Joueurs', text: 'Chercher par poste, âge, championnat', bar: true },
+  { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face', bar: true },
+  { to: '/galaxy', label: 'Player Galaxy', text: 'La carte des styles de jeu', bar: true },
+  { to: '/shortlist', label: 'Shortlist', text: 'Vos cibles et leurs alertes', bar: true },
+  { to: '/copilot', label: 'Copilot', text: 'Interroger les rapports des scouts' },
+  { to: '/dashboards', label: 'Clubs et ligues', text: 'Valeur, âge et contrats des effectifs' },
+  { to: '/datasets', label: 'Cohortes', text: 'Importer et contrôler des fichiers' },
+  { to: '/admin/users', label: 'Comptes', text: 'Rôles et accès', roles: ['ADMIN'] },
 ]
 
 const UNREAD_POLL_MS = 60_000
 
-/** Shell: grouped sidebar on large screens, bottom bar plus menu sheet on phones, search and alerts on top. */
+/** Shell: top bar and full-screen menu, plus a bottom bar on phones. */
 export function AppLayout() {
   const user = useSession((s) => s.user)
   return user ? <Workspace user={user} /> : <PublicShell />
@@ -40,15 +39,12 @@ export function AppLayout() {
 
 function PublicShell() {
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-        <Link to="/" aria-label="ScoutHub, accueil"><Logo /></Link>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <ButtonLink to="/login" variant="ghost">Se connecter</ButtonLink>
-          <ButtonLink to="/register" className="hidden sm:inline-flex">Créer un compte</ButtonLink>
-        </div>
+    <div className="min-h-full overflow-x-clip">
+      <header className="absolute inset-x-0 top-0 z-30 flex h-20 items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
+        <Link to="/" aria-label="ScoutHub, accueil" className="rounded"><Logo size="lg" inverse /></Link>
+        <ButtonLink to="/login" className="bg-bg/60" variant="secondary">Se connecter</ButtonLink>
       </header>
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-5 pb-16 sm:px-8 lg:px-12"><Outlet /></main>
+      <main><Outlet /></main>
     </div>
   )
 }
@@ -70,63 +66,96 @@ function Workspace({ user }: { user: User }) {
 
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0) }, [location.pathname])
 
+  const wide = location.pathname === '/galaxy'
   return (
-    <div className="min-h-full md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-control focus:bg-action focus:px-4 focus:py-2 focus:text-white">
+    <div className="relative isolate flex min-h-full flex-col overflow-x-clip pb-16 md:pb-0">
+      <Scene className="sh-floodlight" />
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-control focus:bg-action focus:px-4 focus:py-2 focus:text-bg">
         Aller au contenu
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-mist px-4 py-5 md:flex">
-        <Link to="/" className="mb-7 self-start rounded px-2" aria-label="ScoutHub, accueil"><Logo /></Link>
-        <Navigation user={user} />
-      </aside>
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line/15 bg-bg/90 px-4 backdrop-blur sm:px-8 lg:px-10">
+        <Link to="/" className="mr-2 rounded" aria-label="ScoutHub, accueil"><Logo className="[&_span]:hidden 2xl:[&_span]:inline" /></Link>
+        <nav aria-label="Navigation principale" className="hidden lg:block">
+          <ul className="flex items-center">
+            {NAV.filter((i) => i.bar).map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} className={({ isActive }) => cx('group relative flex h-16 items-center px-3 font-bold', isActive ? 'text-accent' : 'text-fg/85 hover:text-fg')}>
+                  {({ isActive }) => (
+                    <>
+                      {item.label}<ShortlistCount to={item.to} />
+                      <span aria-hidden="true" className={cx('absolute inset-x-3 bottom-0 h-[3px] origin-left bg-accent transition-transform duration-300', isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100')} />
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="ml-auto min-w-0 max-w-[17rem] flex-1">
+          <PlayerSearch label="Ouvrir la fiche d’un joueur" hideLabel shortcut clearOnPick placeholder="Nom d’un joueur"
+            onPick={(p) => navigate(`/players/${p.id}`)} />
+        </div>
+        <div className="flex items-center gap-1">
+          <AlertBell />
+          <AccountMenu user={user} />
+          <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Tout le menu" className="group hidden h-11 w-11 place-items-center rounded-full bg-mist hover:bg-accent hover:text-bg md:grid">
+            <span aria-hidden="true" className="grid gap-1.5"><i className="block h-0.5 w-5 bg-current transition-transform duration-300 group-hover:translate-x-1" /><i className="block h-0.5 w-5 bg-current transition-transform duration-300 group-hover:-translate-x-1" /></span>
+          </button>
+        </div>
+      </header>
 
-      <div className="flex min-w-0 flex-col pb-16 md:pb-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line/20 bg-surface px-4 sm:px-8 lg:px-12">
-          <Link to="/" className="rounded md:hidden" aria-label="ScoutHub, accueil"><Logo withName={false} /></Link>
-          <div className="min-w-0 max-w-sm flex-1">
-            <PlayerSearch label="Ouvrir la fiche d’un joueur" hideLabel shortcut clearOnPick placeholder="Nom d’un joueur"
-              onPick={(p) => navigate(`/players/${p.id}`)} />
-          </div>
-          <div className="ml-auto flex items-center gap-1">
-            <AlertBell />
-            <AccountMenu user={user} />
-          </div>
-        </header>
-        <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-7 focus:outline-none sm:px-8 lg:px-12 lg:py-9">
-          <Outlet />
-        </main>
-      </div>
+      <main id="contenu" key={location.pathname} tabIndex={-1} className={cx('sh-page flex w-full flex-1 flex-col focus:outline-none', !wide && 'mx-auto max-w-[1360px] px-4 py-7 sm:px-8 lg:px-10 lg:py-10')}>
+        <Outlet />
+      </main>
 
       <PhoneBar onMenu={() => setMenuOpen(true)} />
-      {menuOpen && <Dialog title="Menu" onClose={() => setMenuOpen(false)}><Navigation user={user} /></Dialog>}
+      {menuOpen && <FullMenu user={user} onClose={() => setMenuOpen(false)} />}
       <Toaster />
     </div>
   )
 }
 
-function Navigation({ user }: { user: User }) {
+function ShortlistCount({ to }: { to: string }) {
   const count = useShortlist((s) => s.items.length)
+  if (to !== '/shortlist' || count === 0) return null
+  return <span className="ml-1.5 rounded-full bg-raised px-1.5 text-xs font-bold leading-5 text-fg">{count}<span className="sr-only"> joueurs</span></span>
+}
+
+/** Every page in giant letters that stretch under the pointer. A <dialog>: focus stays in, Escape closes. */
+function FullMenu({ user, onClose }: { user: User; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    const opener = document.activeElement as HTMLElement | null
+    if (el && !el.open) el.showModal()
+    return () => { el?.close(); opener?.focus?.() }
+  }, [])
   return (
-    <nav aria-label="Navigation principale" className="flex flex-col gap-6">
-      {NAV.filter((g) => !g.roles || hasRole(user, ...g.roles)).map((group) => (
-        <div key={group.title ?? 'accueil'}>
-          {group.title && <p className="mb-1 px-3 text-note text-muted">{group.title}</p>}
+    <dialog ref={ref} aria-label="Menu" onCancel={(e) => { e.preventDefault(); onClose() }} className="sh-menu">
+      <div className="flex min-h-full flex-col px-5 pb-8 pt-4 sm:px-8 lg:px-10">
+        <div className="flex items-center justify-between">
+          <Logo tone="ink" />
+          <button type="button" onClick={onClose} aria-label="Fermer le menu" className="grid h-12 w-12 place-items-center rounded-full bg-bg text-fg transition-transform duration-300 hover:rotate-90"><Icon name="close" /></button>
+        </div>
+        <nav aria-label="Toutes les pages" className="my-auto py-6">
           <ul>
-            {group.items.map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} end={item.to === '/'}
-                  className={({ isActive }) => cx('flex h-10 items-center justify-between rounded-control px-3 transition-colors md:h-9',
-                    isActive ? 'bg-action font-semibold text-white' : 'font-medium hover:bg-raised')}>
-                  {item.label}
-                  {item.to === '/shortlist' && count > 0 && <span className="text-note font-medium">{count}<span className="sr-only"> joueurs</span></span>}
+            {[{ to: '/', label: 'Accueil', text: 'Où vous en étiez' } as NavItem, ...NAV].filter((i) => !i.roles || hasRole(user, ...i.roles)).map((item, i) => (
+              <li key={item.to} className="sh-menu-item" style={{ '--d': `${i * 35}ms` } as CSSProperties}>
+                <NavLink to={item.to} end={item.to === '/'} onClick={onClose} className="group flex items-baseline gap-5 outline-offset-0 focus-visible:outline-bg">
+                  {({ isActive }) => (
+                    <>
+                      <span className={cx('sh-stretch font-display text-[clamp(2.1rem,min(8.4vw,8.2dvh),6.5rem)] font-black leading-[0.98] tracking-[-0.045em]', isActive && 'is-on underline decoration-[0.07em] underline-offset-[0.08em]')}>{item.label}</span>
+                      <span className="hidden text-lg font-semibold opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 md:block">{item.text}</span>
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
           </ul>
-        </div>
-      ))}
-    </nav>
+        </nav>
+      </div>
+    </dialog>
   )
 }
 
@@ -136,11 +165,11 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
   return (
     <nav aria-label="Accès rapide" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavLink to="/" end className={link}><Icon name="home" />Accueil</NavLink>
+      <NavLink to="/mission" className={link}><Icon name="mission" />Mission</NavLink>
       <NavLink to="/players" className={link}><Icon name="search" />Joueurs</NavLink>
       <NavLink to="/shortlist" className={link}>
         {({ isActive }) => <><Shirt kit={isActive ? 'home' : 'empty-dark'} className="h-5 w-6" />Shortlist</>}
       </NavLink>
-      <NavLink to="/copilot" className={link}><Icon name="copilot" />Copilot</NavLink>
       <button type="button" onClick={onMenu} aria-haspopup="dialog" className={cx(item, 'text-muted')}><Icon name="menu" />Menu</button>
     </nav>
   )
@@ -161,7 +190,7 @@ function AlertBell() {
         className="relative grid h-11 w-11 place-items-center rounded-control hover:bg-mist">
         <Icon name="bell" />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-action px-1 text-[0.6875rem] font-bold leading-none text-white" aria-hidden="true">
+          <span className="absolute right-1 top-1 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-action px-1 text-[0.6875rem] font-bold leading-none text-bg" aria-hidden="true">
             {unread > 9 ? '9+' : unread}
           </span>
         )}

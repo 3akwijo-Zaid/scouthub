@@ -18,9 +18,9 @@ const C = {
 
 export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promise<Blob> {
   await Promise.all([
-    document.fonts.load('700 120px "Besley Variable"'),
-    document.fonts.load('600 36px "Besley Variable"'),
-    document.fonts.load('500 28px "Libre Franklin Variable"'),
+    document.fonts.load('700 120px "Archivo Variable"'),
+    document.fonts.load('600 36px "Archivo Variable"'),
+    document.fonts.load('500 28px "Archivo Variable"'),
   ])
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -33,9 +33,9 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
 
   // title
   g.fillStyle = C.muted
-  g.font = '500 30px "Libre Franklin Variable"'
+  g.font = '500 30px "Archivo Variable"'
   g.textAlign = 'center'
-  g.fillText('Jumeaux statistiques', W / 2, 96)
+  g.fillText('Statistical Twin', W / 2, 96)
 
   // names
   nameBlock(g, target, 80, 'left', C.target)
@@ -44,11 +44,11 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
   // score in the seam
   g.textAlign = 'center'
   g.fillStyle = C.fg
-  g.font = '700 150px "Besley Variable"'
+  g.font = '700 150px "Archivo Variable"'
   g.fillText(`${Math.round(match.score)}%`, W / 2, 500)
   g.fillStyle = C.muted
-  g.font = '500 28px "Libre Franklin Variable"'
-  g.fillText('de similarité', W / 2, 545)
+  g.font = '500 28px "Archivo Variable"'
+  g.fillText('de profil commun', W / 2, 545)
 
   // mirrored bars
   const top = 610
@@ -57,7 +57,7 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
   match.breakdown.forEach((m, i) => {
     const y = top + i * rowH
     g.fillStyle = C.muted
-    g.font = '500 24px "Libre Franklin Variable"'
+    g.font = '500 24px "Archivo Variable"'
     g.textAlign = 'center'
     g.fillText(m.label, W / 2, y + 18)
 
@@ -72,7 +72,7 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
     roundRect(g, W / 2 + 20, barY, half * Math.max(0.02, m.twinPercentile / 100), 18)
 
     g.fillStyle = C.fg
-    g.font = '600 26px "Besley Variable"'
+    g.font = '600 26px "Archivo Variable"'
     g.textAlign = 'right'
     g.fillText(decimal(m.targetValue), W / 2 - 40 - half, barY + 16)
     g.textAlign = 'left'
@@ -84,11 +84,11 @@ export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promis
   g.textAlign = 'center'
   if (verdict) {
     g.fillStyle = verdict.cheaper ? C.target : C.fg
-    g.font = '600 36px "Besley Variable"'
+    g.font = '600 36px "Archivo Variable"'
     g.fillText(`Même profil, ${verdict.text}`, W / 2, H - 120)
   }
   g.fillStyle = C.muted
-  g.font = '500 24px "Libre Franklin Variable"'
+  g.font = '500 24px "Archivo Variable"'
   g.fillText('ScoutHub. Barres : rang parmi les joueurs de champ, par 90 minutes', W / 2, H - 64)
 
   return new Promise((resolve, reject) =>
@@ -100,15 +100,15 @@ function nameBlock(g: CanvasRenderingContext2D, p: TwinPlayer, x: number, align:
   g.fillStyle = color
   g.fillRect(align === 'left' ? x : x - 64, 150, 64, 6)
   g.fillStyle = C.fg
-  g.font = '700 44px "Besley Variable"'
+  g.font = '700 44px "Archivo Variable"'
   fitText(g, p.name, x, 222, 400)
   g.fillStyle = C.muted
-  g.font = '500 24px "Libre Franklin Variable"'
+  g.font = '500 24px "Archivo Variable"'
   fitText(g, [roleLabel(p.subPosition ?? p.position), p.club].filter(Boolean).join(', ') || 'Profil saisi', x, 262, 400)
   const facts = [p.age != null ? `${p.age} ans` : null, money(p.marketValue)].filter(Boolean).join(', ')
   if (facts) {
     g.fillStyle = C.fg
-    g.font = '600 26px "Besley Variable"'
+    g.font = '600 26px "Archivo Variable"'
     g.fillText(facts, x, 304)
   }
 }

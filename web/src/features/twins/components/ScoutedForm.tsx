@@ -67,7 +67,7 @@ export function ScoutedForm({ onSubmit, loading }: { onSubmit: (p: ScoutedProfil
         </div>
       </fieldset>
       {error && <p role="alert" className="font-medium text-down">{error}</p>}
-      <div><Button type="submit" loading={loading}>Trouver des joueurs similaires</Button></div>
+      <div><Button type="submit" loading={loading}>Trouver son Statistical Twin</Button></div>
     </form>
   )
 }

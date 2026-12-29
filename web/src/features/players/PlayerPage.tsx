@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { listReports, type ReportSummary } from '@/features/copilot/api'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { useShortlist } from '@/features/shortlist/store'
+import { twinsForPlayer } from '@/features/twins/api'
+import type { TwinMatch } from '@/features/twins/types'
 import { toApiError } from '@/lib/api'
 import { day, inline, leagueLabel, money, num, plural, roleLabel } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import {
-  Button, ButtonLink, Crest, Delta, EmptyState, Facts, Icon,
-  LoadingRows, PageHeader, Pitch, PlayerPhoto, Section, Shirt, spot,
+  Button, ButtonLink, Crest, cx, Delta, depth, EmptyState, FaceReveal, Facts, Icon,
+  LoadingRows, PageHeader, PhotoCredits, Pitch, PlayerPhoto, Portrait, Scene, Section, Shirt, spot,
   StatRow, Tag,
 } from '@/ui'
 import { getPlayer, type Player } from './api'
@@ -26,6 +28,7 @@ export function PlayerPage() {
   const { players, status, load, results, resultsPath } = usePlayers()
   const [fetched, setFetched] = useState<Player | null>(null)
   const [error, setError] = useState('')
+  const [twin, setTwin] = useState<TwinMatch | null>(null)
 
   useEffect(() => load(), [load])
 
@@ -35,6 +38,14 @@ export function PlayerPage() {
     setFetched(null)
     setError('')
     getPlayer(id).then((p) => live && setFetched(p)).catch((e) => live && setError(toApiError(e).message))
+    return () => { live = false }
+  }, [id])
+
+  // no twin for goalkeepers and unverified statistics: the page then shows the photo alone
+  useEffect(() => {
+    let live = true
+    setTwin(null)
+    twinsForPlayer(id, { excludeOwnClub: true }, 1).then((r) => live && setTwin(r.twins[0] ?? null)).catch(() => {})
     return () => { live = false }
   }, [id])
 
@@ -76,29 +87,21 @@ export function PlayerPage() {
         )}
       </div>
 
-      <header className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <div>
-          <div className="flex flex-col gap-5 sm:flex-row sm:gap-7">
-            <div className="shrink-0">
-              <PlayerPhoto id={player.id} name={player.name} size="xl" />
-            </div>
-            <div className="min-w-0 sm:pt-1">
-              <h1 className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">{player.name}</h1>
-              <p className="mt-2 text-lg text-muted">
-                {role || 'Poste non renseigné'}
-                {player.club && <>, <Crest playerId={player.id} className="h-6 w-6" /> {player.league
-                  ? <Link className="sh-link" to={`/dashboards?league=${encodeURIComponent(player.league)}&clubName=${encodeURIComponent(player.club)}`}>{player.club}</Link>
-                  : player.club}</>}
-                {player.league && ` (${leagueLabel(player.league)})`}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <ShortlistButton player={player} />
-                {!isGoalkeeper(player) && <ButtonLink variant="secondary" to={`/twins?player=${player.id}`}>Trouver des joueurs similaires</ButtonLink>}
-                {!isGoalkeeper(player) && <ButtonLink variant="ghost" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
-              </div>
-            </div>
+      <header className="grid overflow-hidden rounded-[1.75rem] bg-mist lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <Cover player={player} twin={twin}>
+          <div className="pointer-events-none absolute inset-x-5 bottom-5 sm:inset-x-8 sm:bottom-7">
+            <h1 className="text-[clamp(2.75rem,7vw,6.5rem)] font-black leading-[0.86] tracking-[-0.05em]">{player.name}</h1>
+            <p className="mt-3 text-lg text-fg/90">
+              {role || 'Poste non renseigné'}
+              {player.club && <>, <Crest playerId={player.id} className="h-7 w-7" /> {player.league
+                ? <Link className="pointer-events-auto font-bold underline decoration-accent decoration-2 underline-offset-4 hover:text-accent" to={`/dashboards?league=${encodeURIComponent(player.league)}&clubName=${encodeURIComponent(player.club)}`}>{player.club}</Link>
+                : player.club}</>}
+              {player.league && ` (${leagueLabel(player.league)})`}
+            </p>
           </div>
-          <Facts className="mt-8 max-w-2xl" items={[
+        </Cover>
+        <div className="flex flex-col justify-between gap-8 p-5 sm:p-8">
+          <Facts className="!grid-cols-2" items={[
             { label: 'Âge', value: age === null ? null : `${age} ans` },
             { label: 'Minutes jouées', value: player.minutes == null ? null : num(player.minutes) },
             { label: 'Fin de contrat', value: player.contractExpiration ? day(player.contractExpiration) : null },
@@ -106,14 +109,28 @@ export function PlayerPage() {
             { label: 'Pied fort', value: player.foot ? FEET[player.foot.toLowerCase()] ?? player.foot : null },
             { label: 'Taille', value: player.heightCm ? `${player.heightCm} cm` : null },
           ]} />
+          {twin && twin.player.id != null && (
+            <Link to={`/twins?player=${player.id}&twin=${twin.player.id}`} className="group flex items-center gap-4 rounded-2xl bg-raised p-3 transition-colors hover:bg-accent hover:text-bg">
+              <PlayerPhoto id={twin.player.id} name={twin.player.name} size="lg" className="ring-[3px] ring-accent transition-transform duration-300 group-hover:scale-110 group-hover:ring-bg" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-note">Son Statistical Twin</span>
+                <span className="block truncate text-xl font-black tracking-[-0.03em]">{twin.player.name}</span>
+                <span className="block text-note">{num(twin.score, 1)} % de profil commun, {money(twin.player.marketValue)}</span>
+              </span>
+              <Icon name="next" className="h-6 w-6 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+          )}
+          {place && !twin && (
+            <Pitch className="hidden w-full max-w-sm sm:block">
+              <span className="absolute -translate-x-1/2 -translate-y-1/2" style={spot(place.x, place.y)}><Shirt kit="pitch" className="h-11 w-12" /></span>
+            </Pitch>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>}
+            <ShortlistButton player={player} />
+            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink variant="ghost" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
+          </div>
         </div>
-        {place && (
-          <Pitch className="hidden w-full max-w-md self-start sm:block">
-            <span className="absolute -translate-x-1/2 -translate-y-1/2" style={spot(place.x, place.y)}>
-              <Shirt kit="pitch" className="h-11 w-12" />
-            </span>
-          </Pitch>
-        )}
       </header>
 
       <div className="mt-12 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1fr)_19rem]">
@@ -125,6 +142,21 @@ export function PlayerPage() {
         </div>
       </div>
     </>
+  )
+}
+
+/** The photo; when the engine knows his Statistical Twin, the pointer uncovers him. */
+function Cover({ player, twin, children }: { player: Player; twin: TwinMatch | null; children: ReactNode }) {
+  const shade = <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/10 to-transparent" />
+  const box = 'min-h-[25rem] sm:min-h-[34rem]'
+  const ids = [player.id, twin?.player.id].filter((x): x is number => x != null)
+  return (
+    <div className="relative">
+      {twin ? <FaceReveal front={player} back={twin.player} className={cx(box, 'h-full')}>{shade}</FaceReveal>
+        : <Scene className={cx(box, 'relative h-full overflow-hidden')}><span className="sh-depth absolute -inset-8" style={depth(-26)}><Portrait id={player.id} name={player.name} alt={`Photo de ${player.name}`} /></span>{shade}</Scene>}
+      {children}
+      <PhotoCredits ids={ids} className="absolute right-4 top-4 rounded-full bg-bg/70 px-3 py-1" />
+    </div>
   )
 }
 

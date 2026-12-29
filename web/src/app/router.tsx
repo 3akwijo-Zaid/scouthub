@@ -27,6 +27,7 @@ export const router = createBrowserRouter([
         children: [
           { path: 'profile', element: <ProfilePage /> },
           { path: 'dashboards', lazy: async () => ({ Component: (await import('@/features/dashboards')).DashboardsPage }) },
+          { path: 'mission', lazy: async () => ({ Component: (await import('@/features/mission')).MissionPage }) },
           // loaded on demand: they bring the charts library
           { path: 'datasets', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetsPage }) },
           { path: 'datasets/:id', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetDetailPage }) },

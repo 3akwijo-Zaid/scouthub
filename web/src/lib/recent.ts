@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /** Where the user was last, so the home page can take him back. Kept per user in this browser. */
-export type RecentKind = 'search' | 'player' | 'twins' | 'club' | 'cohort'
+export type RecentKind = 'mission' | 'search' | 'player' | 'twins' | 'club' | 'cohort'
 
 export interface Recent {
   kind: RecentKind

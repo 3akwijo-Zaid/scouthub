@@ -24,8 +24,8 @@ export function RolePitch({ value, counts, onChange }: {
             <button key={s.role} type="button" aria-pressed={on} style={spot(s.x, s.y, true)}
               aria-label={`${roleLabel(s.role)}, ${count} joueurs`} title={`${roleLabel(s.role)} : ${count.toLocaleString('fr-FR')}`}
               onClick={() => toggle([s.role])}
-              className={cx('absolute grid h-10 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-note font-bold transition-colors focus-visible:outline-white',
-                on ? 'border-white bg-white text-pitch' : 'border-white/45 bg-pitch text-white hover:border-white hover:bg-action')}>
+              className={cx('absolute grid h-10 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-note font-bold transition-[transform,background-color,color] duration-200 focus-visible:outline-white',
+                on ? 'border-white bg-white text-pitch' : 'border-white/45 bg-pitch text-white hover:scale-110 hover:border-accent hover:bg-accent hover:text-bg')}>
               {s.short}
             </button>
           )
@@ -37,7 +37,7 @@ export function RolePitch({ value, counts, onChange }: {
           return (
             <button key={line} type="button" aria-pressed={on} onClick={() => toggle(rolesOf(line))}
               className={cx('h-9 rounded-control border text-note font-semibold transition-colors',
-                on ? 'border-action bg-action text-white' : 'border-line/40 bg-surface hover:border-line/80')}>
+                on ? 'border-action bg-action text-bg' : 'border-line/40 bg-surface hover:border-line/80')}>
               {label}
             </button>
           )

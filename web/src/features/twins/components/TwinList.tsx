@@ -10,7 +10,7 @@ export function TwinList({ twins, selected, onSelect }: {
   onSelect: (index: number) => void
 }) {
   return (
-    <DataTable label="Joueurs similaires" rows={twins} rowKey={(t) => t.player.id ?? t.player.name} isSelected={(t) => twins[selected] === t}
+    <DataTable label="Statistical Twins" rows={twins} rowKey={(t) => t.player.id ?? t.player.name} isSelected={(t) => twins[selected] === t}
       columns={[
         { key: 'name', label: 'Joueur', card: 'title', render: (t) => (
           <PlayerName id={t.player.id} name={t.player.name} to={t.player.id != null ? `/players/${t.player.id}` : undefined} line={subtitle(t.player)} />
