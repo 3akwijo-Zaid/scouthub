@@ -26,7 +26,13 @@ class SecureVault implements Vault {
   }
 
   @override
-  Future<void> write(String? value) => value == null ? _storage.delete(key: _key) : _storage.write(key: _key, value: value);
+  Future<void> write(String? value) async {
+    try {
+      await (value == null ? _storage.delete(key: _key) : _storage.write(key: _key, value: value));
+    } on Exception {
+      // an iPhone build signed without a keychain: the session then lasts until the app is closed
+    }
+  }
 }
 
 /// Who is logged in. The router listens to it.

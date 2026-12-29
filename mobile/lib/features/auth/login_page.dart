@@ -37,6 +37,7 @@ class _LoginPageState extends State<LoginPage> {
 
   /// Is Google sign-in on for this platform? Without an answer the form alone is shown.
   Future<void> _askGoogle() async {
+    if (onIphone) return; // Google ties an iPhone app to one signature, and ours changes with each person who installs it
     try {
       final id = await Services.of(context).session.googleClientId();
       if (mounted) setState(() => _googleId = id);
@@ -213,7 +214,7 @@ class ServerTile extends StatefulWidget {
 class _ServerTileState extends State<ServerTile> {
   Future<void> _change() async {
     final api = Services.of(context).api;
-    final typed = TextEditingController(text: Uri.parse(api.server).authority);
+    final typed = TextEditingController(text: api.serverChosen ? Uri.parse(api.server).authority : '');
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -246,8 +247,14 @@ class _ServerTileState extends State<ServerTile> {
   }
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: _change,
-    child: Text('Serveur : ${Uri.parse(Services.of(context).api.server).authority}', style: type(14, color: Night.muted)),
-  );
+  Widget build(BuildContext context) {
+    final api = Services.of(context).api;
+    if (onIphone && !api.serverChosen) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: OutlinedButton(onPressed: _change, child: const Text('Indiquer l’adresse du serveur')),
+      );
+    }
+    return TextButton(onPressed: _change, child: Text('Serveur : ${Uri.parse(api.server).authority}', style: type(14, color: Night.muted)));
+  }
 }

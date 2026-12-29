@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/features/talents/talents_page.dart';
@@ -50,6 +51,26 @@ void main() {
     await tester.settle();
     expect(bench.server.requests.where((r) => r.$1 == 'PUT'), hasLength(1));
     expect(find.text(names[2]), findsWidgets);
+  });
+
+  testWidgets('on an iPhone, the login page asks for the server first', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    tester.usePhone();
+    final bench = (await tester.runAsync(() => Bench.create(loggedIn: false)))!;
+    await tester.pumpWidget(bench.app());
+    await tester.settle();
+    expect(find.text('Continuer avec Google'), findsNothing);
+
+    final ask = find.text('Indiquer l’adresse du serveur');
+    await tester.ensureVisible(ask);
+    await tester.tap(ask);
+    await tester.settle();
+    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), '192.168.1.20');
+    await tester.tap(find.text('Utiliser'));
+    await tester.settle();
+    expect(find.text('Serveur : 192.168.1.20:8080'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('an observation goes from the player to the server', (tester) async {

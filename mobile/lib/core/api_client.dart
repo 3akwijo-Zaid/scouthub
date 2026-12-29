@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Error shown as is: the API writes its messages for the user (RFC 7807, `detail`).
@@ -18,6 +17,9 @@ class ApiError implements Exception {
   String toString() => message;
 }
 
+/// iOS asks before an app may talk to a computer of the same Wi-Fi, and sees its own computer as localhost.
+bool get onIphone => defaultTargetPlatform == TargetPlatform.iOS;
+
 /// One HTTP client for the app: address of the server, token on every request, readable errors.
 class ApiClient {
   ApiClient(this._preferences, {Dio? dio}) : _dio = dio ?? Dio() {
@@ -28,9 +30,10 @@ class ApiClient {
       ..sendTimeout = const Duration(seconds: 40);
   }
 
-  /// 10.0.2.2 is the computer seen from the Android emulator. On a real phone the user types the
+  /// 10.0.2.2 is the computer seen from the Android emulator, localhost from the iPhone simulator. On a real phone the user types the
   /// address of the computer, or the app is built with --dart-define=API_URL=…
-  static const _default = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8080/api');
+  static const _built = String.fromEnvironment('API_URL');
+  static final _default = _built.isNotEmpty ? _built : 'http://${onIphone ? 'localhost' : '10.0.2.2'}:8080/api';
   static const _key = 'server';
 
   final Dio _dio;
@@ -42,6 +45,9 @@ class ApiClient {
   void Function()? onExpired;
 
   String get server => _dio.options.baseUrl;
+
+  /// Has the address been typed, or built in the app? If not, a real phone has nothing to talk to yet.
+  bool get serverChosen => _built.isNotEmpty || _preferences.containsKey(_key);
 
   Future<void> setServer(String typed) async {
     _dio.options.baseUrl = normalise(typed);
@@ -114,7 +120,13 @@ class ApiClient {
 
   static ApiError _readable(DioException e) {
     final response = e.response;
-    if (response == null) return const ApiError('Serveur injoignable. Vérifiez le réseau et l’adresse du serveur.');
+    if (response == null) {
+      return ApiError(
+        onIphone
+            ? 'Serveur injoignable. Vérifiez l’adresse et le Wi-Fi, puis Réglages, Confidentialité, Réseau local : ScoutHub doit être autorisé.'
+            : 'Serveur injoignable. Vérifiez le réseau et l’adresse du serveur.',
+      );
+    }
     final data = response.data;
     if (data is Map) {
       final errors = data['errors'];

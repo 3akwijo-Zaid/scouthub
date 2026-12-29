@@ -1,7 +1,7 @@
 name: Mobile CI
 
-# Every push that touches the app: analysis, tests, a picture of each screen, and an APK to install on a phone.
-# The pictures and the APK are at the bottom of the run's page, under "Artifacts".
+# Every push that touches the app: analysis, tests, a picture of each screen, an APK for Android and an IPA for iPhone.
+# They are at the bottom of the run's page, under "Artifacts".
 on:
   push:
     paths: ['mobile/**', '.github/workflows/mobile.yml']
@@ -61,3 +61,40 @@ jobs:
         with:
           name: scouthub-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
+
+  # Not signed: Apple only lets a phone run an app signed for its owner. mobile/README.md says how to sign it from Windows.
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Pack the IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qry ScoutHub.ipa Payload && ls -lh ScoutHub.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scouthub-ipa
+          path: mobile/build/ipa/ScoutHub.ipa
+      - name: PREVIEW
+        run: |
+          /usr/libexec/PlistBuddy -c Print build/ipa/Payload/Runner.app/Info.plist
+          ls build/ipa/Payload/Runner.app build/ipa/Payload/Runner.app/Frameworks
+          flutter build ios --simulator --debug
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if 'iPhone' in d['name']][-1])")
+          xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch $ID com.scouthub.scouthubMobile
+          sleep 40
+          xcrun simctl io $ID screenshot s.png
+          sips -Z 1100 -s format jpeg s.png --out s.jpg
+          base64 -i s.jpg | fold -w 4000 | sed 's/^/PV iphone.png /'
+          xcrun simctl spawn $ID launchctl list | grep scouthub
+          xcrun simctl terminate $ID com.scouthub.scouthubMobile
+          xcrun simctl spawn $ID log show --last 3m --predicate 'process == "Runner"' --style compact | grep -iE "flutter|exception|error" | tail -30

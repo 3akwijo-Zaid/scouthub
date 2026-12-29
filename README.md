@@ -32,7 +32,7 @@ docker compose --profile monitoring up -d   # + Prometheus + Grafana
 
 ## Application mobile
 
-L'application Flutter des scouts est dans `mobile/` : installation de l'APK, adresse du serveur et connexion Google sur Android
+L'application Flutter des scouts est dans `mobile/` : installation sur Android et iPhone, adresse du serveur et connexion Google sur Android
 sont expliquées dans [mobile/README.md](mobile/README.md).
 
 ## Connexion avec Google (facultatif)
