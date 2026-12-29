@@ -50,6 +50,9 @@ scouthub:
     # First administrator, created at startup only while no ADMIN exists
     email:    ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  google:
+    # Web client id of the Google Cloud project; empty = no Google button (see README)
+    client-id: ${GOOGLE_CLIENT_ID:}
   ollama:
     url:         ${OLLAMA_URL:http://localhost:11434}
     chat-model:  ${OLLAMA_CHAT_MODEL:qwen2.5:3b}

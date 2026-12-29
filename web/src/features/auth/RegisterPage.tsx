@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { toApiError } from '@/lib/api'
 import { Alert, Button, Field, ROLE_LABELS, RoleBadge, cx } from '@/ui'
 import { AuthLayout, AuthSwitchLink, ONBOARDING_STEPS } from './AuthLayout'
+import { GoogleSignIn } from './GoogleSignIn'
 import { safeNext } from './guards'
 import { useSession } from './session'
 import type { Role } from './types'
@@ -81,6 +82,7 @@ export function RegisterPage() {
     return (
       <AuthLayout mode="register" step={0} title="Créer un compte" intro="Commencez par vos identifiants de connexion."
         lead={progress} footer={footer}>
+        <GoogleSignIn>
         <AccountStep values={account} errors={accountErrors}
           onChange={(key, value) => {
             setAccount((v) => ({ ...v, [key]: value }))
@@ -88,6 +90,7 @@ export function RegisterPage() {
           }}
           onErrors={setAccountErrors}
           onNext={() => setStep(1)} />
+        </GoogleSignIn>
       </AuthLayout>
     )
   }

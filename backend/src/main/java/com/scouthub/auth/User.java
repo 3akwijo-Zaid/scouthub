@@ -25,8 +25,13 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    /** Null for an account opened with Google that never had a password. */
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    /** Google's permanent id of the person, null until the account is linked to Google. */
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
 
     @Column(name = "full_name", length = 150)
     private String fullName;
@@ -55,6 +60,13 @@ public class User {
         this.role = role;
     }
 
+    /** An account opened with Google: no password. */
+    static User fromGoogle(String email, String googleSub, String fullName) {
+        User user = new User(email, null, fullName, Role.DEFAULT);
+        user.googleSub = googleSub;
+        return user;
+    }
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
@@ -65,6 +77,7 @@ public class User {
     public UUID getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public String getGoogleSub() { return googleSub; }
     public String getFullName() { return fullName; }
     public Role getRole() { return role; }
     public boolean isEnabled() { return enabled; }
@@ -72,6 +85,7 @@ public class User {
     public OffsetDateTime getLastLoginAt() { return lastLoginAt; }
 
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
     public void setFullName(String fullName) { this.fullName = fullName; }
     public void setRole(Role role) { this.role = role; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }

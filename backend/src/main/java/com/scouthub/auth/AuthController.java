@@ -2,6 +2,8 @@ package com.scouthub.auth;
 
 import com.scouthub.auth.dto.AuthDtos.AuthResponse;
 import com.scouthub.auth.dto.AuthDtos.ChangePasswordRequest;
+import com.scouthub.auth.dto.AuthDtos.GoogleConfig;
+import com.scouthub.auth.dto.AuthDtos.GoogleLoginRequest;
 import com.scouthub.auth.dto.AuthDtos.LoginRequest;
 import com.scouthub.auth.dto.AuthDtos.RegisterRequest;
 import com.scouthub.auth.dto.AuthDtos.UpdateProfileRequest;
@@ -27,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService service;
+    private final GoogleTokenVerifier google;
 
-    public AuthController(AuthService service) {
+    public AuthController(AuthService service, GoogleTokenVerifier google) {
         this.service = service;
+        this.google = google;
     }
 
     @PostMapping("/register")
@@ -44,6 +48,20 @@ public class AuthController {
     @Operation(summary = "Se connecter et recevoir un jeton JWT")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return service.login(request);
+    }
+
+    @GetMapping("/google")
+    @SecurityRequirements
+    @Operation(summary = "Réglage du bouton Google (clientId nul : connexion Google désactivée)")
+    public GoogleConfig googleConfig() {
+        return new GoogleConfig(google.clientId());
+    }
+
+    @PostMapping("/google")
+    @SecurityRequirements
+    @Operation(summary = "Se connecter ou créer un compte avec Google")
+    public AuthResponse loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return service.loginWithGoogle(google.verify(request.credential()), request.password());
     }
 
     @GetMapping("/me")

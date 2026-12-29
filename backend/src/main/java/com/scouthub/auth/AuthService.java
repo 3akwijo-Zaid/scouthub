@@ -1,5 +1,6 @@
 package com.scouthub.auth;
 
+import com.scouthub.auth.GoogleTokenVerifier.GoogleProfile;
 import com.scouthub.auth.dto.AuthDtos.AuthResponse;
 import com.scouthub.auth.dto.AuthDtos.ChangePasswordRequest;
 import com.scouthub.auth.dto.AuthDtos.LoginRequest;
@@ -19,7 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Registration, login, own profile, and user administration. */
+/** Registration, login (password or Google), own profile, and user administration. */
 @Service
 public class AuthService {
 
@@ -63,7 +64,7 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         User user = users.findByEmail(normalise(request.email())).orElse(null);
-        if (user == null) {
+        if (user == null || user.getPasswordHash() == null) { // unknown, or opened with Google
             encoder.matches(request.password(), dummyHash);
             throw AuthException.invalidCredentials();
         }
@@ -75,6 +76,49 @@ public class AuthService {
         }
         user.setLastLoginAt(now());
         return tokenFor(user);
+    }
+
+    /**
+     * Login with an account Google has confirmed; the first time, it creates a SCOUT.
+     * An existing account with the same email is linked only with its password: sign-up does not check
+     * who owns an email, so the account could have been opened by somebody else.
+     */
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleProfile google, String password) {
+        User user = users.findByGoogleSub(google.subject()).orElse(null);
+        if (user == null) {
+            String email = normalise(google.email());
+            user = users.findByEmail(email).orElse(null);
+            if (user == null) {
+                return tokenFor(createFromGoogle(email, google));
+            }
+            if (user.getGoogleSub() != null) {
+                throw AuthException.googleOtherAccount();
+            }
+            if (password == null || password.isBlank()) {
+                throw AuthException.googleNeedsPassword();
+            }
+            if (!encoder.matches(password, user.getPasswordHash())) {
+                throw AuthException.invalidCredentials();
+            }
+        }
+        if (!user.isEnabled()) {
+            throw AuthException.disabled();
+        }
+        user.setGoogleSub(google.subject());
+        user.setLastLoginAt(now());
+        return tokenFor(user);
+    }
+
+    private User createFromGoogle(String email, GoogleProfile google) {
+        String name = blankToNull(google.name());
+        User user = User.fromGoogle(email, google.subject(), name == null || name.length() <= 150 ? name : name.substring(0, 150));
+        user.setLastLoginAt(now());
+        try {
+            return users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw AuthException.emailTaken(); // two sign-ups raced on the same email
+        }
     }
 
     @Transactional(readOnly = true)
@@ -92,7 +136,7 @@ public class AuthService {
     @Transactional
     public void changePassword(String email, ChangePasswordRequest request) {
         User user = find(email);
-        if (!encoder.matches(request.currentPassword(), user.getPasswordHash())) {
+        if (user.getPasswordHash() == null || !encoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw AuthException.wrongCurrentPassword();
         }
         user.setPasswordHash(encoder.encode(request.newPassword()));

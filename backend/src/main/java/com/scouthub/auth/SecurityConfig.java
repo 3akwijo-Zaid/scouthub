@@ -23,7 +23,7 @@ import java.util.List;
 /**
  * Stateless JWT security for the whole API (paths are relative to the {@code /api} context path).
  * <ul>
- *   <li>Public: register, login, Swagger, health / info / prometheus.</li>
+ *   <li>Public: register, login (password or Google), Swagger, health / info / prometheus.</li>
  *   <li>{@code /users/**}: administrators only.</li>
  *   <li>Everything else: any logged-in user; finer rules with {@code @PreAuthorize} on the controllers
  *       (enabled here by {@code @EnableMethodSecurity}).</li>
@@ -39,6 +39,8 @@ public class SecurityConfig {
     static final String[] PUBLIC_GET = {
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
             "/actuator/health/**", "/actuator/info", "/actuator/prometheus",
+            // tells the login page whether to show the Google button
+            "/auth/google",
             // pictures: an <img> tag cannot send the token
             "/media/**",
     };
@@ -57,7 +59,7 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/google").permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()

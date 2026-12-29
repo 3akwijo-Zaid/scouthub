@@ -10,6 +10,8 @@ export interface User {
   enabled: boolean
   createdAt: string
   lastLoginAt: string | null
+  /** False for an account opened with Google. */
+  hasPassword?: boolean
 }
 
 export interface AuthResponse {

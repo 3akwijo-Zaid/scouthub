@@ -57,6 +57,13 @@ components:
         password: { type: string, minLength: 8, maxLength: 72 }
         fullName: { type: string, maxLength: 150 }
 
+    GoogleLoginRequest:
+      type: object
+      required: [credential]
+      properties:
+        credential: { type: string, maxLength: 8192, description: ID token given by the Google button }
+        password:   { type: string, description: Only to link Google to an account that already has a password }
+
     UpdateProfileRequest:
       type: object
       properties:
@@ -93,6 +100,7 @@ components:
         enabled:     { type: boolean }
         createdAt:   { type: string, format: date-time }
         lastLoginAt: { type: [string, 'null'], format: date-time }
+        hasPassword: { type: boolean, description: false for an account opened with Google }
 
     Player:
       type: object
@@ -670,6 +678,61 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '403':
           description: Account disabled
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /auth/google:
+    get:
+      tags: [Auth]
+      summary: Setting of the Google button
+      security: []
+      responses:
+        '200':
+          description: Google client id, null when Google sign-in is off
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clientId: { type: [string, 'null'] }
+    post:
+      tags: [Auth]
+      summary: Log in with Google; the first time, create an account (role SCOUT)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoogleLoginRequest' }
+      responses:
+        '200':
+          description: JWT token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401':
+          description: Google token refused, or wrong password when linking
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403':
+          description: Account disabled, or email linked to another Google account
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Google sign-in is off
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: An account with a password uses this email; send its password to link it
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: Google's public keys cannot be fetched
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

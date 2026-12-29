@@ -36,7 +36,7 @@ api.interceptors.response.use(undefined, (error: unknown) => {
     const url = error.config?.url ?? ''
     const sentToken = Boolean(error.config?.headers?.Authorization)
     // a wrong password on /auth/login is not an expired session
-    if (sentToken && !url.startsWith('/auth/login') && !url.startsWith('/auth/register')) onUnauthorized?.()
+    if (sentToken && !url.startsWith('/auth/login') && !url.startsWith('/auth/register') && !url.startsWith('/auth/google')) onUnauthorized?.()
   }
   return Promise.reject(error)
 })

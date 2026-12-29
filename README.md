@@ -30,6 +30,21 @@ docker compose --profile ai exec ollama ollama pull qwen2.5:3b        # réponse
 docker compose --profile monitoring up -d   # + Prometheus + Grafana
 ```
 
+## Connexion avec Google (facultatif)
+
+Sans réglage, la page de connexion n'affiche pas de bouton Google. Pour l'activer :
+
+1. Dans la [console Google Cloud](https://console.cloud.google.com/auth/clients), créer un projet, puis un client
+   OAuth de type **Application Web**.
+2. Dans **Origines JavaScript autorisées**, ajouter `http://localhost` et `http://localhost:5173`.
+   Aucune URI de redirection ni code secret n'est nécessaire.
+3. Copier l'identifiant client dans `.env` : `GOOGLE_CLIENT_ID=….apps.googleusercontent.com`
+4. Relancer l'API : `docker compose up -d --build backend`
+5. Si une adresse d'organisation (par exemple `@esi.ac.ma`) est refusée, publier l'application dans l'onglet **Audience**.
+
+Un nouveau compte Google reçoit le rôle Scout. Si un compte avec mot de passe existe déjà pour la même adresse,
+ce mot de passe est demandé une fois pour relier les deux.
+
 ## Mock API (Sprint 0 — Role B sans backend)
 
 ```bash

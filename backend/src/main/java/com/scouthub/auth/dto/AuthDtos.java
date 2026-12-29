@@ -37,6 +37,18 @@ public final class AuthDtos {
             @NotBlank(message = "Le mot de passe est obligatoire.") String password) {
     }
 
+    /** {@code password} is only sent to link Google to an account that already has one. */
+    public record GoogleLoginRequest(
+            @NotBlank(message = "Le jeton Google est obligatoire.")
+            @Size(max = 8192, message = "Le jeton Google est trop long.")
+            String credential,
+            String password) {
+    }
+
+    /** {@code clientId} is null when Google sign-in is off: the web app then shows no button. */
+    public record GoogleConfig(String clientId) {
+    }
+
     public record UpdateProfileRequest(
             @Size(max = 150, message = "Le nom est trop long.") String fullName) {
     }
@@ -53,10 +65,10 @@ public final class AuthDtos {
     }
 
     public record UserResponse(UUID id, String email, String fullName, Role role, boolean enabled,
-                               OffsetDateTime createdAt, OffsetDateTime lastLoginAt) {
+                               OffsetDateTime createdAt, OffsetDateTime lastLoginAt, boolean hasPassword) {
         public static UserResponse of(User u) {
             return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.isEnabled(),
-                    u.getCreatedAt(), u.getLastLoginAt());
+                    u.getCreatedAt(), u.getLastLoginAt(), u.getPasswordHash() != null);
         }
     }
 

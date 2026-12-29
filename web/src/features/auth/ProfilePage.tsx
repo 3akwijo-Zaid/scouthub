@@ -19,7 +19,12 @@ export function ProfilePage() {
       ]} />
       <p className="mt-4 text-note text-muted">Pour changer de rôle, adressez-vous à un administrateur.</p>
       <NameForm user={user} />
-      <PasswordForm />
+      {user.hasPassword === false ? (
+        <section className="mt-10">
+          <h2 className="text-section">Connexion</h2>
+          <p className="mt-2 text-muted">Vous vous connectez avec Google. Ce compte n’a pas de mot de passe.</p>
+        </section>
+      ) : <PasswordForm />}
     </div>
   )
 }
