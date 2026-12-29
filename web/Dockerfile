@@ -17,6 +17,8 @@ RUN npm run build
 
 # ── Production stage: static files served by Nginx ───────────────────
 FROM nginx:alpine AS prod
+# Security updates published after the base image was built
+RUN apk upgrade --no-cache
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80

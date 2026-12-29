@@ -13,6 +13,8 @@ RUN ./gradlew bootJar --no-daemon -x test
 # ── Runtime stage ────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+# Security updates published after the base image was built
+RUN apk upgrade --no-cache
 RUN addgroup -S scouthub && adduser -S scouthub -G scouthub
 COPY --from=build /app/build/libs/*.jar app.jar
 USER scouthub

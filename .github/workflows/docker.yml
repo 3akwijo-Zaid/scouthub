@@ -102,6 +102,8 @@ jobs:
           format: sarif
           output: trivy-${{ matrix.service }}.sarif
           severity: CRITICAL,HIGH
+          # Without this the SARIF report lists every severity, whatever "severity" says
+          limit-severities-for-sarif: true
           ignore-unfixed: true
           exit-code: '0'
 
@@ -109,14 +111,14 @@ jobs:
         if: steps.guard.outputs.skip != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         # The table in the job summary is the main report; a Security tab hiccup must not fail the build
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-${{ matrix.service }}.sarif
           category: trivy-${{ matrix.service }}
 
-      # Report-only until the dependency upgrades are done (Spring Boot 3.4.0 and mlflow 2.18 have
-      # critical CVEs fixed only in newer versions). To make critical findings block merges, set the
-      # repository variable TRIVY_BLOCKING to true (Settings > Secrets and variables > Actions > Variables).
+      # Report-only: three critical CVEs in Spring Framework 6.2 are fixed only in Spring Boot 4.
+      # To make critical findings block merges, set the repository variable TRIVY_BLOCKING to true
+      # (Settings > Secrets and variables > Actions > Variables).
       - name: Critical vulnerabilities that have a fix (blocking only if TRIVY_BLOCKING is true)
         if: steps.guard.outputs.skip != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
