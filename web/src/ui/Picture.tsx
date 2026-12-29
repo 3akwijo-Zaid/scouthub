@@ -12,13 +12,16 @@ const SIZES = { sm: 'h-8 w-8 text-xs', md: 'h-10 w-10 text-sm', lg: 'h-16 w-16 t
 export function PlayerPhoto({ id, name, size = 'md', className }: { id?: number; name: string; size?: keyof typeof SIZES; className?: string }) {
   // keyed by player: a photo that failed for one must not hide the next one's
   const [failed, setFailed] = useState<number | null>(null)
+  // FotMob headshots are transparent PNGs: hide the initials underneath once the photo shows
+  const [loaded, setLoaded] = useState<number | null>(null)
   const large = size === 'xl' || size === 'lg'
+  const showInitials = id == null || failed === id || loaded !== id
   return (
     <span className={cx('relative grid shrink-0 place-items-center overflow-hidden bg-raised font-display font-bold text-muted', size === 'xl' ? 'rounded-panel' : 'rounded-full', SIZES[size], className)}>
-      <span aria-hidden="true">{initials(name)}</span>
+      {showInitials && <span aria-hidden="true">{initials(name)}</span>}
       {id != null && failed !== id && (
         <img key={id} src={`${MEDIA}/players/${id}${large ? '?large=true' : ''}`} alt={size === 'xl' ? `Photo de ${name}` : ''} loading={size === 'xl' ? 'eager' : 'lazy'} decoding="async"
-          referrerPolicy="no-referrer" onError={() => setFailed(id)} className="absolute inset-0 h-full w-full object-cover object-[50%_15%]" />
+          referrerPolicy="no-referrer" onLoad={() => setLoaded(id)} onError={() => { setFailed(id); setLoaded(null) }} className="absolute inset-0 h-full w-full object-cover object-[50%_15%]" />
       )}
     </span>
   )
