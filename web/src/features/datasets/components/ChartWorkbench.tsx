@@ -35,6 +35,19 @@ function quantile(sorted: number[], proportion: number): number {
   return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower)
 }
 
+/** Decade ticks and a padded domain so a log-transformed axis only spans the observed values. */
+function logDomain(values: number[]): { domain: [number, number]; ticks: number[] } {
+  if (!values.length) return { domain: [0, 1], ticks: [0, 1] }
+  const min = Math.floor(Math.min(...values))
+  const max = Math.ceil(Math.max(...values))
+  if (min === max) return { domain: [min - 0.5, max + 0.5], ticks: [min] }
+  const step = Math.max(1, Math.ceil((max - min) / 6))
+  const ticks: number[] = []
+  for (let value = min; value <= max; value += step) ticks.push(value)
+  if (ticks[ticks.length - 1] !== max) ticks.push(max)
+  return { domain: [min, max], ticks }
+}
+
 function playerName(row: Row, index: number): string {
   const key = ['name', 'player_name', 'full_name', 'player'].find((candidate) => String(row[candidate] ?? '').trim())
   return key ? String(row[key]) : `Joueur ${index + 1}`
@@ -165,6 +178,10 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
     ].filter((series) => series.data.length > 0)
   }, [points])
 
+  const xLogScale = useMemo(() => logX ? logDomain(points.map((point) => point.x)) : null, [logX, points])
+  const yLogScale = useMemo(() => logY ? logDomain(points.map((point) => point.y)) : null, [logY, points])
+  const positionGroup = ['position', 'positions', 'sub_position'].includes(group.toLowerCase())
+
   const relationship = useMemo(() => {
     if (points.length < 2) return { r: null, direction: 'Au moins deux joueurs avec les deux mesures sont nécessaires.', standout: null, xMedian: null, yMedian: null }
     const mx = points.reduce((sum, point) => sum + point.x, 0) / points.length
@@ -263,7 +280,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
           <div className="mt-4 rounded-xl border border-line/10 bg-raised/15 p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
               <span>{aggregate === 'median' ? `Médiane et dispersion centrale · ${labelFor(measure)}` : 'Effectif de chaque groupe'}</span>
-              <span>n affiché · groupes de moins de 8 exclus · postes multiples comptés dans chaque rôle</span>
+              <span>n affiché{aggregate === 'count' ? '' : ' · groupes de moins de 8 exclus'}{positionGroup ? ' · postes multiples comptés dans chaque rôle' : ''}</span>
             </div>
             <div className="space-y-4">
               {grouped.result.map((entry) => {
@@ -313,8 +330,8 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={300}>
                 <ScatterChart margin={{ top: 14, right: 24, bottom: 24, left: 12 }}>
                   <CartesianGrid {...grid} />
-                  <XAxis type="number" dataKey="x" name={labelFor(xMetric)} {...axis} tickFormatter={(value: number) => axisLabel(value, logX)} label={{ value: labelFor(xMetric), position: 'insideBottom', offset: -12, fill: 'rgba(213,224,236,.7)', fontSize: 11 }} />
-                  <YAxis type="number" dataKey="y" name={labelFor(yMetric)} {...axis} width={78} tickFormatter={(value: number) => axisLabel(value, logY)} />
+                  <XAxis type="number" dataKey="x" name={labelFor(xMetric)} {...axis} domain={xLogScale?.domain} ticks={xLogScale?.ticks} tickFormatter={(value: number) => axisLabel(value, logX)} label={{ value: labelFor(xMetric), position: 'insideBottom', offset: -12, fill: 'rgba(213,224,236,.7)', fontSize: 11 }} />
+                  <YAxis type="number" dataKey="y" name={labelFor(yMetric)} {...axis} width={78} domain={yLogScale?.domain} ticks={yLogScale?.ticks} tickFormatter={(value: number) => axisLabel(value, logY)} />
                   {relationship.xMedian !== null && <ReferenceLine x={relationship.xMedian} stroke="rgba(213,224,236,.42)" strokeDasharray="4 4" />}
                   {relationship.yMedian !== null && <ReferenceLine y={relationship.yMedian} stroke="rgba(213,224,236,.42)" strokeDasharray="4 4" />}
                   <Tooltip contentStyle={{ background: '#0b1120', border: '1px solid rgba(213,224,236,.2)', borderRadius: 10 }} formatter={(_value: number, name: string, item) => {
@@ -325,7 +342,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
                     return [`${formatted} · ${item.payload.name}${item.payload.club ? ` · ${item.payload.club}` : ''} · ${item.payload.role}`, labelFor(metric)]
                   }} />
                   <Legend verticalAlign="top" height={32} wrapperStyle={{ fontSize: 11 }} />
-                  {scatterSeries.map((series) => <Scatter key={series.role} name={series.role} data={series.data} fill={series.color} fillOpacity={0.68} shape="circle" />)}
+                  {scatterSeries.map((series) => <Scatter key={series.role} name={series.role} data={series.data} fill={series.color} fillOpacity={0.68} shape="circle" isAnimationActive={false} />)}
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
