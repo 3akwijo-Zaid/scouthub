@@ -5,7 +5,7 @@ import { ForgotPasswordPage, LoginPage } from '@/features/auth/LoginPage'
 import { ProfilePage } from '@/features/auth/ProfilePage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { HomePage } from '@/features/home/HomePage'
-import { ComingSoonPage, NotFoundPage } from '@/features/home/StatusPages'
+import { NotFoundPage } from '@/features/home/StatusPages'
 import { AppLayout } from './AppLayout'
 
 /**
@@ -32,7 +32,7 @@ export const router = createBrowserRouter([
           { path: 'datasets/:id', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetDetailPage }) },
           { path: 'twins', lazy: async () => ({ Component: (await import('@/features/twins')).TwinsPage }) },
           { path: 'players', lazy: async () => ({ Component: (await import('@/features/players/PlayersPage')).PlayersPage }) },
-          { path: 'galaxy', element: <ComingSoonPage title="Player Galaxy" sprint="Sprint 3" text="La carte interactive des profils de jeu, calculée par UMAP et HDBSCAN." /> },
+          { path: 'galaxy', lazy: async () => ({ Component: (await import('@/features/galaxy')).GalaxyPage }) },
           { path: 'copilot', lazy: async () => ({ Component: (await import('@/features/copilot/CopilotPage')).CopilotPage }) },
           {
             element: <RequireRole roles={['ADMIN']} />,

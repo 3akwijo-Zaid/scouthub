@@ -2,12 +2,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from src.galaxy_router import router as galaxy_router
 from src.value_router import router as value_router
 
 app = FastAPI(
     title="ScoutHub ML Service",
     version="0.1.0",
-    description="Fair value prediction, player similarity, and UMAP embeddings.",
+    description="Fair value prediction, Player Galaxy projection, player similarity, and UMAP embeddings.",
 )
 
 # The browser never calls this service directly (it goes through the backend API),
@@ -29,9 +30,9 @@ def health():
 
 
 app.include_router(value_router, prefix="/value")
+app.include_router(galaxy_router, prefix="/galaxy")
 
 # Routers will be added here as models are trained:
-# from src.routers import similarity, galaxy, rag
+# from src.routers import similarity, rag
 # app.include_router(similarity.router, prefix="/similarity")
-# app.include_router(galaxy.router,     prefix="/galaxy")
 # app.include_router(rag.router,        prefix="/rag")

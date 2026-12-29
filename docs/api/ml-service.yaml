@@ -6,7 +6,7 @@ info:
     Internal contract between the Spring Boot backend and the FastAPI ML service.
     It is not exposed to web/mobile clients: they call the backend's `/players`
     endpoints, which merge Fair Value predictions into the `Player` schema when the
-    ML service is available.
+    ML service is available, and `GET /galaxy` for the Player Galaxy projection.
 
     The backend calls `POST /value/predict` once per `/players` page (at most 100
     players per request, larger batches are split) or per `/players/{id}` detail.
@@ -20,6 +20,14 @@ info:
       - `OVERVALUED` when `fair_value < marketValue * (1 - tolerance)`
       - `FAIR` otherwise
     Default `tolerance` is `0.20` (`FAIR_VALUE_SIGNAL_TOLERANCE`).
+
+    The backend calls `GET /galaxy/projection` when a user opens `/galaxy`. The
+    projection is precomputed offline (`ml/models/galaxy-v1.json`) from outfield players
+    with at least 450 minutes and complete per-90 stats: the eight per-90 features are
+    log1p-transformed and standardised, UMAP embeds them in 2D and HDBSCAN groups dense
+    areas. Unlike Fair Value calls this one is not best-effort: transport errors, invalid
+    payloads or a missing artifact yield `503` and the backend maps them to a `503`
+    problem response for `/galaxy`.
 
 servers:
   - url: http://localhost:8000
@@ -79,6 +87,18 @@ paths:
         '503':
           description: Model or service unavailable (the backend omits fairValue/signal)
 
+  /galaxy/projection:
+    get:
+      summary: Get the precomputed galaxy-v1 UMAP + HDBSCAN projection
+      responses:
+        '200':
+          description: Deterministic 2D projection and density cluster summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GalaxyProjectionResponse' }
+        '503':
+          description: Projection artifact missing or invalid (the backend answers /galaxy with 503)
+
 components:
   schemas:
     ValuePredictRequest:
@@ -134,3 +154,40 @@ components:
         player_id: { type: integer, format: int64 }
         fair_value: { type: number, minimum: 0, description: "Predicted fair value in €" }
         model_version: { type: string, description: "Optional model version, ignored by the backend" }
+
+    GalaxyPoint:
+      type: object
+      required: [player_id, x, y, cluster]
+      properties:
+        player_id: { type: integer, format: int64, description: "Transfermarkt player_id" }
+        x: { type: number, description: "UMAP coordinate, finite rounded float" }
+        y: { type: number, description: "UMAP coordinate, finite rounded float" }
+        cluster: { type: integer, minimum: -1, description: "HDBSCAN group id, or -1 for noise" }
+
+    GalaxyCluster:
+      type: object
+      required: [id, size, top_features]
+      properties:
+        id: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1, description: "Must equal the number of points with this cluster id" }
+        dominant_position: { type: [string, 'null'], example: Attack }
+        top_features:
+          type: array
+          items:
+            type: string
+            enum: [goals_p90, assists_p90, xg_p90, prog_passes_p90, prog_carries_p90, tackles_p90, interceptions_p90, dribbles_p90]
+
+    GalaxyProjectionResponse:
+      type: object
+      required: [model_version, method, min_minutes, features, noise_count, clusters, players]
+      properties:
+        model_version: { type: string, example: galaxy-v1 }
+        method: { type: string, example: umap+hdbscan }
+        min_minutes: { type: integer, minimum: 0, example: 450 }
+        features:
+          type: array
+          items: { type: string }
+          example: [goals_p90, assists_p90, xg_p90, prog_passes_p90, prog_carries_p90, tackles_p90, interceptions_p90, dribbles_p90]
+        noise_count: { type: integer, description: "Points with cluster -1" }
+        clusters: { type: array, items: { $ref: '#/components/schemas/GalaxyCluster' } }
+        players: { type: array, items: { $ref: '#/components/schemas/GalaxyPoint' } }
