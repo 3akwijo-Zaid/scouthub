@@ -175,6 +175,34 @@ class AuthServiceTest {
     }
 
     @Test
+    void googleAccountChoosesItsFirstPasswordThenMayDropGoogle() {
+        User u = User.fromGoogle("hakim@gmail.com", "sub-1", null);
+        when(users.findByEmail("hakim@gmail.com")).thenReturn(Optional.of(u));
+
+        assertThatThrownBy(() -> service.unlinkGoogle("hakim@gmail.com"))
+                .isInstanceOf(AuthException.class).hasMessageContaining("mot de passe");
+        service.changePassword("hakim@gmail.com", new ChangePasswordRequest(null, "nouveau-mdp"));
+        assertThat(encoder.matches("nouveau-mdp", u.getPasswordHash())).isTrue();
+        assertThatThrownBy(() -> service.changePassword("hakim@gmail.com", new ChangePasswordRequest(null, "encore-un-autre")))
+                .isInstanceOf(AuthException.class).hasMessageContaining("actuel");
+
+        assertThat(service.unlinkGoogle("hakim@gmail.com").hasGoogle()).isFalse();
+    }
+
+    @Test
+    void googleIsAddedToTheLoggedInAccountUnlessSomebodyElseHasIt() {
+        User u = existing("scout@scouthub.ma", "motdepasse1", Role.SCOUT);
+
+        assertThat(service.linkGoogle("scout@scouthub.ma", GOOGLE).hasGoogle()).isTrue();
+        assertThat(u.getGoogleSub()).isEqualTo("sub-1");
+
+        when(users.findByGoogleSub("sub-1")).thenReturn(Optional.of(u));
+        existing("autre@scouthub.ma", "motdepasse1", Role.SCOUT);
+        assertThatThrownBy(() -> service.linkGoogle("autre@scouthub.ma", GOOGLE))
+                .isInstanceOf(AuthException.class).hasMessageContaining("déjà relié");
+    }
+
+    @Test
     void listWithoutSearchSendsAnEmptyStringNeverNull() {
         // PostgreSQL types a null bind parameter as bytea and lower(bytea) fails (seen on the real database)
         when(users.search("", null)).thenReturn(java.util.List.of());

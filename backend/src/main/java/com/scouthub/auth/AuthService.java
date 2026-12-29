@@ -136,10 +136,38 @@ public class AuthService {
     @Transactional
     public void changePassword(String email, ChangePasswordRequest request) {
         User user = find(email);
-        if (user.getPasswordHash() == null || !encoder.matches(request.currentPassword(), user.getPasswordHash())) {
+        // an account opened with Google has no password yet: this chooses the first one
+        if (user.getPasswordHash() != null && (request.currentPassword() == null
+                || !encoder.matches(request.currentPassword(), user.getPasswordHash()))) {
             throw AuthException.wrongCurrentPassword();
         }
         user.setPasswordHash(encoder.encode(request.newPassword()));
+    }
+
+    /** Adds Google to the account of the logged-in user. The two emails may differ. */
+    @Transactional
+    public UserResponse linkGoogle(String email, GoogleProfile google) {
+        User user = find(email);
+        User owner = users.findByGoogleSub(google.subject()).orElse(null);
+        if (owner != null && !owner.getEmail().equalsIgnoreCase(user.getEmail())) {
+            throw AuthException.googleTaken();
+        }
+        user.setGoogleSub(google.subject());
+        try {
+            return UserResponse.of(users.saveAndFlush(user));
+        } catch (DataIntegrityViolationException e) {
+            throw AuthException.googleTaken(); // linked to two accounts at the same moment
+        }
+    }
+
+    @Transactional
+    public UserResponse unlinkGoogle(String email) {
+        User user = find(email);
+        if (user.getPasswordHash() == null) {
+            throw AuthException.googleIsTheOnlyWayIn();
+        }
+        user.setGoogleSub(null);
+        return UserResponse.of(user);
     }
 
     // ── administration ────────────────────────────────────────────────

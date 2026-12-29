@@ -40,6 +40,7 @@ Sans réglage, la page de connexion n'affiche pas de bouton Google. Pour l'activ
    Aucune URI de redirection ni code secret n'est nécessaire.
 3. Copier l'identifiant client dans `.env` : `GOOGLE_CLIENT_ID=….apps.googleusercontent.com`
 4. Relancer l'API : `docker compose up -d --build backend`
+   L'API ignore un identifiant laissé à sa valeur d'exemple et l'écrit dans ses logs.
 5. Si une adresse d'organisation (par exemple `@esi.ac.ma`) est refusée, publier l'application dans l'onglet **Audience**.
 
 Un nouveau compte Google reçoit le rôle Scout. Si un compte avec mot de passe existe déjà pour la même adresse,

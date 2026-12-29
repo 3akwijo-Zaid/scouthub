@@ -1,50 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, toApiError } from '@/lib/api'
+import { toApiError } from '@/lib/api'
 import { Alert, Button, Field } from '@/ui'
+import { GoogleButton, readSetting } from './GoogleButton'
 import { safeNext } from './guards'
 import { useSession } from './session'
-
-interface GoogleId {
-  initialize: (options: { client_id: string; callback: (r: { credential: string }) => void }) => void
-  renderButton: (parent: HTMLElement, options: Record<string, string | number>) => void
-}
-
-declare global {
-  interface Window { google?: { accounts: { id: GoogleId } } }
-}
-
-const SCRIPT = 'https://accounts.google.com/gsi/client'
-
-let setting: Promise<string | null> | undefined
-let library: Promise<GoogleId> | undefined
-/** Google keeps one callback for the page: it calls whichever form is on screen. */
-let onCredential: (credential: string) => void = () => {}
-
-/** Client id set by the administrator, null when Google sign-in is off. */
-function readSetting(): Promise<string | null> {
-  setting ??= api.get<{ clientId: string | null }>('/auth/google').then((r) => r.data.clientId || null)
-  setting.catch(() => { setting = undefined })
-  return setting
-}
-
-function loadLibrary(clientId: string): Promise<GoogleId> {
-  library ??= new Promise<GoogleId>((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = SCRIPT
-    script.async = true
-    script.onload = () => {
-      const id = window.google?.accounts.id
-      if (!id) { reject(new Error('Google Identity Services missing')); return }
-      id.initialize({ client_id: clientId, callback: (r) => onCredential(r.credential) })
-      resolve(id)
-    }
-    script.onerror = () => { script.remove(); reject(new Error('Google Identity Services blocked')) }
-    document.head.append(script)
-  })
-  library.catch(() => { library = undefined })
-  return library
-}
 
 /** E-mail written in the token, only to show which account is being linked. The API does the real check. */
 function emailOf(credential: string): string {
@@ -65,11 +25,9 @@ export function GoogleSignIn({ remember = true, children }: { remember?: boolean
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [clientId, setClientId] = useState<string | null>(null)
-  const [blocked, setBlocked] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [linking, setLinking] = useState<string | null>(null)
-  const slot = useRef<HTMLDivElement>(null)
   const alertRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -92,27 +50,6 @@ export function GoogleSignIn({ remember = true, children }: { remember?: boolean
     }
   }, [google, navigate, params, remember])
 
-  useEffect(() => {
-    onCredential = (credential) => { void signIn(credential) }
-    return () => { onCredential = () => {} }
-  }, [signIn])
-
-  useEffect(() => {
-    if (!clientId || linking) return
-    let live = true
-    setBlocked(false)
-    loadLibrary(clientId).then((id) => {
-      const el = slot.current
-      if (!live || !el) return
-      el.replaceChildren()
-      id.renderButton(el, {
-        type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'fr',
-        width: Math.min(400, Math.floor(el.clientWidth)),
-      })
-    }).catch(() => live && setBlocked(true))
-    return () => { live = false }
-  }, [clientId, linking])
-
   useEffect(() => { if (error) alertRef.current?.focus() }, [error])
 
   if (linking) {
@@ -125,10 +62,7 @@ export function GoogleSignIn({ remember = true, children }: { remember?: boolean
       {clientId && (
         <div className="mb-6 grid gap-6 short:mb-4 short:gap-4">
           {error && <Alert ref={alertRef} tone="danger">{error}</Alert>}
-          {blocked
-            ? <p className="text-note text-muted">Le bouton Google ne s’est pas chargé. Vérifiez votre connexion ou votre bloqueur de publicité, ou utilisez votre e-mail.</p>
-            // light scheme: a dark page would give Google's transparent frame a white background
-            : <div ref={slot} aria-busy={busy} className={`flex min-h-[44px] justify-center [color-scheme:light] ${busy ? 'pointer-events-none opacity-50' : ''}`} />}
+          <GoogleButton clientId={clientId} busy={busy} onSignIn={(credential) => void signIn(credential)} />
           <p className="flex items-center gap-4 text-note text-muted before:h-px before:flex-1 before:bg-line/40 after:h-px after:flex-1 after:bg-line/40">ou avec votre e-mail</p>
         </div>
       )}

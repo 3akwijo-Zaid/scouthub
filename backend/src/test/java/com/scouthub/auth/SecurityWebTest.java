@@ -54,7 +54,7 @@ class SecurityWebTest {
     }
 
     private static UserResponse userResponse(String email, Role role) {
-        return new UserResponse(UUID.randomUUID(), email, null, role, true, null, null, true);
+        return new UserResponse(UUID.randomUUID(), email, null, role, true, null, null, true, false);
     }
 
     // ── public routes ─────────────────────────────────────────────────

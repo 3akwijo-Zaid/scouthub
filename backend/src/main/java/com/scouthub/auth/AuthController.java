@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -74,6 +75,18 @@ public class AuthController {
     @Operation(summary = "Modifier son profil")
     public UserResponse updateMe(@Valid @RequestBody UpdateProfileRequest request, Authentication authentication) {
         return service.updateProfile(authentication.getName(), request);
+    }
+
+    @PutMapping("/me/google")
+    @Operation(summary = "Relier son compte à Google")
+    public UserResponse linkGoogle(@Valid @RequestBody GoogleLoginRequest request, Authentication authentication) {
+        return service.linkGoogle(authentication.getName(), google.verify(request.credential()));
+    }
+
+    @DeleteMapping("/me/google")
+    @Operation(summary = "Ne plus se connecter avec Google (il faut un mot de passe)")
+    public UserResponse unlinkGoogle(Authentication authentication) {
+        return service.unlinkGoogle(authentication.getName());
     }
 
     @PutMapping("/me/password")

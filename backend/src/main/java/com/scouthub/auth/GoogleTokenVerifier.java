@@ -27,6 +27,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Checks the ID token that the "Continue with Google" button gives to the web app: signed by Google,
@@ -47,6 +48,8 @@ public class GoogleTokenVerifier {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleTokenVerifier.class);
     private static final Set<String> ISSUERS = Set.of("https://accounts.google.com", "accounts.google.com");
+    /** Google's ids start with the number of the project. */
+    private static final Pattern CLIENT_ID = Pattern.compile("\\d[\\w-]*\\.apps\\.googleusercontent\\.com");
     private static final Duration KEEP_KEYS = Duration.ofHours(1);
     /** An unknown key id triggers a new download, but forged tokens must not make us call Google in a loop. */
     private static final Duration RETRY_KEYS = Duration.ofMinutes(1);
@@ -64,9 +67,23 @@ public class GoogleTokenVerifier {
     }
 
     GoogleTokenVerifier(String clientId, KeySource source, Clock clock) {
-        this.clientId = clientId == null || clientId.isBlank() ? null : clientId.trim();
+        this.clientId = usable(clientId);
         this.source = source;
         this.clock = clock;
+    }
+
+    /** An example left in .env would show a button that Google answers with "invalid_client": better none. */
+    private static String usable(String clientId) {
+        String id = clientId == null ? "" : clientId.trim();
+        if (id.isEmpty()) {
+            return null;
+        }
+        if (!CLIENT_ID.matcher(id).matches()) {
+            log.warn("GOOGLE_CLIENT_ID ignoré : « {} » n'est pas un identifiant client Google "
+                    + "(attendu : 1234567890-abc….apps.googleusercontent.com). Connexion Google désactivée.", id);
+            return null;
+        }
+        return id;
     }
 
     /** Client id the button needs, or null when Google sign-in is off. It is public, not a secret. */

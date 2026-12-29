@@ -101,6 +101,7 @@ components:
         createdAt:   { type: string, format: date-time }
         lastLoginAt: { type: [string, 'null'], format: date-time }
         hasPassword: { type: boolean, description: false for an account opened with Google }
+        hasGoogle:   { type: boolean, description: true once the account is linked to Google }
 
     Player:
       type: object
@@ -769,10 +770,39 @@ paths:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /auth/me/google:
+    put:
+      tags: [Auth]
+      summary: Link own account to Google (the two emails may differ)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential: { type: string, description: ID token given by the Google button }
+      responses:
+        '200':
+          description: Updated profile
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: This Google account belongs to another ScoutHub account }
+    delete:
+      tags: [Auth]
+      summary: Stop signing in with Google
+      responses:
+        '200':
+          description: Updated profile
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: The account has no password yet }
+
   /auth/me/password:
     put:
       tags: [Auth]
-      summary: Change own password
+      summary: Change own password, or choose the first one (account opened with Google)
       requestBody:
         required: true
         content:

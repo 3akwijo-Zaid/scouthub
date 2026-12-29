@@ -12,6 +12,7 @@ export interface User {
   lastLoginAt: string | null
   /** False for an account opened with Google. */
   hasPassword?: boolean
+  hasGoogle?: boolean
 }
 
 export interface AuthResponse {

@@ -45,6 +45,16 @@ public class AuthException extends RuntimeException {
                 "Cette adresse est déjà reliée à un autre compte Google. Contactez un administrateur.");
     }
 
+    public static AuthException googleTaken() {
+        return new AuthException(HttpStatus.CONFLICT, "Compte Google déjà utilisé",
+                "Ce compte Google est déjà relié à un autre compte ScoutHub.");
+    }
+
+    public static AuthException googleIsTheOnlyWayIn() {
+        return new AuthException(HttpStatus.CONFLICT, "Action impossible",
+                "Choisissez d'abord un mot de passe, sinon vous ne pourriez plus vous connecter.");
+    }
+
     public static AuthException googleRefused() {
         return new AuthException(HttpStatus.UNAUTHORIZED, "Connexion Google refusée",
                 "Google n'a pas confirmé cette connexion. Réessayez.");

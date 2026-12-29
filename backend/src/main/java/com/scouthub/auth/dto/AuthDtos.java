@@ -53,8 +53,9 @@ public final class AuthDtos {
             @Size(max = 150, message = "Le nom est trop long.") String fullName) {
     }
 
+    /** {@code currentPassword} is left out by an account opened with Google that has no password yet. */
     public record ChangePasswordRequest(
-            @NotBlank(message = "Le mot de passe actuel est obligatoire.") String currentPassword,
+            String currentPassword,
             @NotBlank(message = "Le nouveau mot de passe est obligatoire.")
             @Size(min = PASSWORD_MIN, max = PASSWORD_MAX, message = "Le mot de passe doit faire entre 8 et 72 caractères.")
             String newPassword) {
@@ -65,10 +66,11 @@ public final class AuthDtos {
     }
 
     public record UserResponse(UUID id, String email, String fullName, Role role, boolean enabled,
-                               OffsetDateTime createdAt, OffsetDateTime lastLoginAt, boolean hasPassword) {
+                               OffsetDateTime createdAt, OffsetDateTime lastLoginAt, boolean hasPassword,
+                               boolean hasGoogle) {
         public static UserResponse of(User u) {
             return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.isEnabled(),
-                    u.getCreatedAt(), u.getLastLoginAt(), u.getPasswordHash() != null);
+                    u.getCreatedAt(), u.getLastLoginAt(), u.getPasswordHash() != null, u.getGoogleSub() != null);
         }
     }
 

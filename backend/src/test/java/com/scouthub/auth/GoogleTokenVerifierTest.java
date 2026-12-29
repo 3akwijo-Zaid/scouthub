@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Tokens signed here with our own key pair, published the way Google publishes its keys. */
 class GoogleTokenVerifierTest {
 
-    private static final String CLIENT = "client.apps.googleusercontent.com";
+    private static final String CLIENT = "1234-client.apps.googleusercontent.com";
     private static final Instant NOW = Instant.parse("2026-12-29T20:00:00Z");
     private static final KeyPair GOOGLE = rsa();
 
@@ -138,6 +138,14 @@ class GoogleTokenVerifierTest {
 
         assertThatThrownBy(() -> offline.verify(token(claims(), GOOGLE))).isInstanceOf(AuthException.class)
                 .hasMessageContaining("ne répond pas");
+    }
+
+    @Test
+    void ignoresTheExampleLeftInTheSettings() {
+        for (String example : new String[]{"paste-it-here.apps.googleusercontent.com", "….apps.googleusercontent.com", "1234"}) {
+            assertThat(new GoogleTokenVerifier(example, () -> jwks("k1", GOOGLE), at(NOW)).clientId()).as(example).isNull();
+        }
+        assertThat(new GoogleTokenVerifier(" " + CLIENT + " ", () -> jwks("k1", GOOGLE), at(NOW)).clientId()).isEqualTo(CLIENT);
     }
 
     @Test
