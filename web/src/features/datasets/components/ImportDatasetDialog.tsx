@@ -69,7 +69,7 @@ export function ImportDatasetDialog({ onClose, onImported }: Props) {
         <button type="button" onClick={() => inputRef.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={onDrop}
           className={cx('rounded-panel border-2 border-dashed px-4 py-7 text-center transition-colors',
-            over ? 'border-claret bg-claret/10' : 'border-line/50 bg-mist hover:border-line')}>
+            over ? 'border-accent bg-accent/10' : 'border-line/50 bg-mist hover:border-line')}>
           <span className="block font-semibold">{file ? file.name : 'Choisir un fichier CSV ou le déposer ici'}</span>
           <span className="block text-note text-muted">
             {file ? `${(file.size / 1024).toFixed(0)} Ko. Cliquez pour en choisir un autre.` : `${MAX_SIZE_MB} Mo au plus. Séparateur : virgule, point-virgule, tabulation ou barre verticale.`}

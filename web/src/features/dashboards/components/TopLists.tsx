@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { playerLine } from '@/lib/format'
-import { Select } from '@/ui'
+import { PlayerName, Select } from '@/ui'
 import { money, num } from '../format'
 import type { PlayerRow } from '../types'
 
@@ -26,11 +25,8 @@ export function TopLists({ mostValuable, topScorers, topCreators }: {
       </Select>
       <ol className="mt-2 divide-y divide-line/20">
         {rows.map((p) => (
-          <li key={p.id} className="flex items-baseline justify-between gap-4 py-2.5">
-            <span className="min-w-0">
-              <Link to={`/players/${p.id}`} className="block truncate font-semibold hover:underline">{p.name}</Link>
-              <span className="block truncate text-note text-muted">{playerLine({ position: p.position, club: p.club, age: p.age })}</span>
-            </span>
+          <li key={p.id} className="flex items-center justify-between gap-4 py-2.5">
+            <PlayerName id={p.id} name={p.name} to={`/players/${p.id}`} line={playerLine({ position: p.position, club: p.club, age: p.age })} />
             <span className="whitespace-nowrap font-semibold">{metric(p)}</span>
           </li>
         ))}

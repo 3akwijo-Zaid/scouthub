@@ -1,7 +1,7 @@
 import { Button, Shirt, cx } from '@/ui'
 import { useShortlist } from './store'
 
-/** Add to or remove from the shortlist. A dashed shirt means "not in", the claret one means "in". */
+/** Add to or remove from the shortlist. A dashed shirt means "not in", the accent one means "in". */
 export function ShortlistButton({ player, compact = false }: { player: { id: number; name: string }; compact?: boolean }) {
   const inList = useShortlist((s) => s.items.some((i) => i.playerId === player.id))
   const busy = useShortlist((s) => Boolean(s.busy[player.id]))

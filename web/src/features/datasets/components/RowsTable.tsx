@@ -84,7 +84,7 @@ export function RowsTable({ datasetId, columns }: Props) {
                     const on = query.sort === c.name
                     return (
                       <th key={c.name} scope="col" className={cx(isNumeric(c) && 'text-right')} aria-sort={on ? (query.dir === 'desc' ? 'descending' : 'ascending') : 'none'}>
-                        <button type="button" onClick={() => toggleSort(c.name)} className={cx('hover:text-fg', on && 'font-semibold text-claret')}>
+                        <button type="button" onClick={() => toggleSort(c.name)} className={cx('hover:text-fg', on && 'font-semibold text-accent')}>
                           {c.name}{on && <span aria-hidden="true">{query.dir === 'desc' ? ' ▾' : ' ▴'}</span>}
                         </button>
                       </th>

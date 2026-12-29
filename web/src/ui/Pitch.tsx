@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cx } from './cx'
 
 /**
- * The claret pitch: ScoutHub's signature element. Children are placed with `spot()`.
+ * The pitch: ScoutHub's signature element. Children are placed with `spot()`.
  * Coordinates are percentages on a landscape pitch attacking to the right
  * (x: own goal → opposite goal, y: left touchline → right touchline).
  * The portrait version attacks upwards, so the left side stays on the left.
@@ -18,7 +18,7 @@ export function Pitch({ portrait = false, className, children, label }: {
   const stripes = `repeating-linear-gradient(${portrait ? 0 : 90}deg, rgb(255 255 255 / 0.045) 0 ${100 / 12}%, transparent ${100 / 12}% ${100 / 6}%)`
   return (
     <div role={label ? 'group' : undefined} aria-label={label}
-      className={cx('relative rounded-panel bg-claret-deep text-white', className)}
+      className={cx('relative rounded-panel bg-pitch text-white', className)}
       style={{ aspectRatio: `${w} / ${h}`, backgroundImage: stripes }}>
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true"
         fill="none" stroke="rgb(255 255 255 / 0.3)" strokeWidth="1.5">

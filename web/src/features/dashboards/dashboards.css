@@ -1,6 +1,7 @@
 /* Club report on paper: only the club, black on white, rows not split across pages.
    Everything that is neither the report, inside it, nor one of its parents is removed. */
 @media print {
+  :root { color-scheme: light !important; }
   html, body, #root { background: #fff !important; }
   body *:not(:has(.sh-club-report)):not(.sh-club-report):not(.sh-club-report *) { display: none !important; }
   body *:has(.sh-club-report) {
@@ -9,7 +10,7 @@
     background: transparent !important; max-width: none !important; min-height: 0 !important;
     position: static !important; overflow: visible !important;
   }
-  .sh-club-report * { color: #111 !important; border-color: #bbb !important; }
+  .sh-club-report * { color: #111 !important; background-color: transparent !important; border-color: #bbb !important; }
   .sh-club-report .bg-blue { background: #444 !important; print-color-adjust: exact; }
   .sh-club-report .text-warn { font-weight: 700; text-decoration: underline; }
   .sh-club-report .overflow-x-auto { overflow: visible !important; }

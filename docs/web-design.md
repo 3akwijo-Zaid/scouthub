@@ -4,7 +4,7 @@ One look and one vocabulary for every page. A page is built from `@/ui`; it does
 
 ## Look
 
-- **Claret and sky** on a light background. Claret: main action, selection, the player being studied. Blue: links, focus, and the player he is compared with. Green and red only mean up and down, always with a sign or a word.
+- **Night navy, one green.** Bright green: selection, links, focus, the player being studied. Darker green: buttons. Blue: the players he is compared with. Red only means down, always with a sign or a word.
 - **Besley** for titles, names and headline numbers. **Libre Franklin** for everything else.
 - **The pitch** (`Pitch`, `Shirt`) is the only loud element. Use it when position matters: the shortlist, the role filter, the player page, the public pages. Not as decoration.
 - Space separates sections, not boxes. `sh-panel` is for one object to look at as a whole (two players face to face).
@@ -20,6 +20,7 @@ Tokens are in `web/src/styles/index.css`; chart colours are in `web/src/features
 | Search and filters | `FilterBar` (a sheet on phones), `Select`, `Segmented`, `Switch` |
 | Any list | `DataTable` (cards on phones) |
 | Headline numbers, facts | `StatRow`, `Facts` |
+| A player or a club | `PlayerName`, `PlayerPhoto`, `Crest`: they handle missing pictures |
 | Loading | `LoadingRows` |
 | Nothing to show | `EmptyState`: why, and what to do |
 | Failure | `ErrorState` with a retry |
@@ -51,3 +52,9 @@ One word per idea in the interface. The API and the code keep their own names.
 | Devant 80 % | P80, 80e percentile | Rank among players of the same position |
 
 Buttons say what happens: "Ajouter à la shortlist", "Supprimer la cohorte". Errors say what failed and how to go on.
+
+## Pictures
+
+- Player photos come from Wikimedia Commons, found through Wikidata with the Transfermarkt id. They are freely licensed but need a credit: the player page links to the photo's page, which names the author.
+- Club crests are trademarks of the clubs, loaded from Transfermarkt by club id. Fine to show in a class project; ask before any public or commercial use. An empty `MEDIA_CLUB_CREST_URL` hides them.
+- Nothing is copied into the repo or the database, only the file name.

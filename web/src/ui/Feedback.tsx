@@ -61,8 +61,8 @@ export function LoadingRows({ rows = 6, label = 'Chargement', className = 'h-11'
 }
 
 /** Short status word. Colour never carries the meaning alone: the word does. */
-export function Tag({ tone = 'neutral', children }: { tone?: 'neutral' | 'up' | 'down' | 'warn' | 'claret'; children: ReactNode }) {
-  const tones = { neutral: 'bg-raised text-fg', up: 'bg-up/10 text-up', down: 'bg-down/10 text-down', warn: 'bg-warn/10 text-warn', claret: 'bg-claret/10 text-claret' }
+export function Tag({ tone = 'neutral', children }: { tone?: 'neutral' | 'up' | 'down' | 'warn' | 'accent'; children: ReactNode }) {
+  const tones = { neutral: 'bg-raised text-fg', up: 'bg-up/10 text-up', down: 'bg-down/10 text-down', warn: 'bg-warn/10 text-warn', accent: 'bg-accent/10 text-accent' }
   return <span className={cx('inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-note font-medium', tones[tone])}>{children}</span>
 }
 
@@ -86,5 +86,5 @@ export const ROLE_LABELS: Record<Role, string> = {
 }
 
 export function RoleBadge({ role }: { role: Role }) {
-  return <Tag tone={role === 'ADMIN' ? 'claret' : 'neutral'}>{ROLE_LABELS[role]}</Tag>
+  return <Tag tone={role === 'ADMIN' ? 'accent' : 'neutral'}>{ROLE_LABELS[role]}</Tag>
 }

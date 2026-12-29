@@ -102,7 +102,7 @@ export function AuthSwitchLink({ to, children, className = 'sh-link' }: {
 function BrandPane({ mode, step }: { mode: Mode; step: number }) {
   return (
     // sticky: when the form scrolls on a short screen, the brand pane stays in place
-    <aside className={cx(BANDS, GUTTER, 'hidden bg-claret-deep text-white md:sticky md:top-0 md:col-span-7 md:grid md:h-dvh md:min-h-0')}>
+    <aside className={cx(BANDS, GUTTER, 'hidden bg-mist text-white md:sticky md:top-0 md:col-span-7 md:grid md:h-dvh md:min-h-0')}>
       <div className="flex items-center">
         <Link to="/" aria-label="Accueil ScoutHub" className="rounded-lg"><Logo size="lg" inverse /></Link>
       </div>
@@ -146,8 +146,8 @@ function OnboardingPanel({ step }: { step: number }) {
               <div className="flex flex-col items-center">
                 <span className={cx(
                   'grid h-10 w-10 shrink-0 place-items-center rounded-full border font-display text-lg font-bold transition-colors',
-                  state === 'current' && 'border-sky bg-sky text-claret-deep',
-                  state === 'done' && 'border-sky text-sky',
+                  state === 'current' && 'border-accent bg-accent text-bg',
+                  state === 'done' && 'border-accent text-accent',
                   state === 'todo' && 'border-white/50 text-white/85',
                 )}>
                   {state === 'done' ? (
@@ -155,12 +155,12 @@ function OnboardingPanel({ step }: { step: number }) {
                       strokeLinecap="round" strokeLinejoin="round" aria-label="terminée"><path d="M3.5 8.5l3 3 6-7" /></svg>
                   ) : i + 1}
                 </span>
-                {!last && <span aria-hidden="true" className={cx('my-2 w-px flex-1', i < step ? 'bg-sky' : 'bg-white/30')} />}
+                {!last && <span aria-hidden="true" className={cx('my-2 w-px flex-1', i < step ? 'bg-accent' : 'bg-white/30')} />}
               </div>
               <div className={cx(!last && 'pb-8 short:pb-4')}>
                 <p className={cx('mt-2 font-semibold', state === 'todo' ? 'text-white/85' : 'text-white')}>
                   {item.title}
-                  {state === 'current' && <span className="ml-2 text-sm font-normal text-sky">en cours</span>}
+                  {state === 'current' && <span className="ml-2 text-sm font-normal text-accent">en cours</span>}
                 </p>
                 <p className="mt-1 text-white/80">{item.text}</p>
               </div>

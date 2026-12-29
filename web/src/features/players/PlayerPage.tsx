@@ -7,7 +7,9 @@ import { toApiError } from '@/lib/api'
 import { day, inline, leagueLabel, money, num, plural, roleLabel } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import {
-  Button, ButtonLink, Delta, EmptyState, Facts, Icon, LoadingRows, PageHeader, Pitch, Section, Shirt, StatRow, Tag, initials, spot,
+  Button, ButtonLink, Crest, Delta, EmptyState, Facts, Icon,
+  LoadingRows, PageHeader, Pitch, PlayerPhoto, Section, Shirt, spot,
+  StatRow, Tag,
 } from '@/ui'
 import { getPlayer, type Player } from './api'
 import { PeerStrip } from './components/PeerStrip'
@@ -76,18 +78,26 @@ export function PlayerPage() {
 
       <header className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div>
-          <h1 className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">{player.name}</h1>
-          <p className="mt-2 text-lg text-muted">
-            {role || 'Poste non renseigné'}
-            {player.club && <>, {player.league
-              ? <Link className="sh-link" to={`/dashboards?league=${encodeURIComponent(player.league)}&clubName=${encodeURIComponent(player.club)}`}>{player.club}</Link>
-              : player.club}</>}
-            {player.league && ` (${leagueLabel(player.league)})`}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <ShortlistButton player={player} />
-            {!isGoalkeeper(player) && <ButtonLink variant="secondary" to={`/twins?player=${player.id}`}>Trouver des joueurs similaires</ButtonLink>}
-            {!isGoalkeeper(player) && <ButtonLink variant="ghost" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
+          <div className="flex flex-col gap-5 sm:flex-row sm:gap-7">
+            <div className="shrink-0">
+              <PlayerPhoto id={player.id} name={player.name} size="xl" />
+              <PhotoCredit id={player.id} />
+            </div>
+            <div className="min-w-0 sm:pt-1">
+              <h1 className="text-[2rem] leading-[1.05] sm:text-[2.75rem]">{player.name}</h1>
+              <p className="mt-2 text-lg text-muted">
+                {role || 'Poste non renseigné'}
+                {player.club && <>, <Crest playerId={player.id} className="h-6 w-6" /> {player.league
+                  ? <Link className="sh-link" to={`/dashboards?league=${encodeURIComponent(player.league)}&clubName=${encodeURIComponent(player.club)}`}>{player.club}</Link>
+                  : player.club}</>}
+                {player.league && ` (${leagueLabel(player.league)})`}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <ShortlistButton player={player} />
+                {!isGoalkeeper(player) && <ButtonLink variant="secondary" to={`/twins?player=${player.id}`}>Trouver des joueurs similaires</ButtonLink>}
+                {!isGoalkeeper(player) && <ButtonLink variant="ghost" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
+              </div>
+            </div>
           </div>
           <Facts className="mt-8 max-w-2xl" items={[
             { label: 'Âge', value: age === null ? null : `${age} ans` },
@@ -101,7 +111,7 @@ export function PlayerPage() {
         {place && (
           <Pitch className="hidden w-full max-w-md self-start sm:block">
             <span className="absolute -translate-x-1/2 -translate-y-1/2" style={spot(place.x, place.y)}>
-              <Shirt kit="pitch" label={initials(player.name)} className="h-11 w-12" />
+              <Shirt kit="pitch" className="h-11 w-12" />
             </span>
           </Pitch>
         )}
@@ -117,6 +127,22 @@ export function PlayerPage() {
       </div>
     </>
   )
+}
+
+/** Author and licence are on the photo's page: the licences ask for this link. Hidden when there is no photo. */
+function PhotoCredit({ id }: { id: number }) {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    let live = true
+    setShown(false)
+    const probe = new Image()
+    probe.referrerPolicy = 'no-referrer'
+    probe.onload = () => live && setShown(true)
+    probe.src = `/api/media/players/${id}?large=true`
+    return () => { live = false }
+  }, [id])
+  if (!shown) return null
+  return <a href={`/api/media/players/${id}/credit`} target="_blank" rel="noreferrer" className="sh-link mt-1.5 inline-block text-note">Photo : Wikimedia Commons</a>
 }
 
 function Performance({ player, players, ready }: { player: Player; players: Player[]; ready: boolean }) {
@@ -155,7 +181,7 @@ function Performance({ player, players, ready }: { player: Player; players: Play
       </>}>
       <ul className="divide-y divide-line/15">{rows.map((r) => <PeerStrip key={r.key} label={r.label} value={r.value} values={r.values} percentile={r.percentile} />)}</ul>
       <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-note text-muted">
-        <span className="inline-flex items-center gap-2"><span className="h-4 w-[5px] bg-claret" aria-hidden="true" />{player.name}</span>
+        <span className="inline-flex items-center gap-2"><span className="h-4 w-[5px] bg-accent" aria-hidden="true" />{player.name}</span>
         <span className="inline-flex items-center gap-2"><span className="h-4 w-px bg-blue/60 shadow-[3px_0_0_rgb(var(--sh-blue)/0.4),6px_0_0_rgb(var(--sh-blue)/0.4)]" aria-hidden="true" /><span className="ml-1.5">Joueurs comparés</span></span>
         <span className="inline-flex items-center gap-2"><span className="h-4 border-l-2 border-dashed border-fg" aria-hidden="true" />Médiane</span>
       </p>

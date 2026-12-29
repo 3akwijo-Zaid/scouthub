@@ -137,7 +137,7 @@ function BoxPlot({ min, q1, median, q3, max }: BoxProps) {
       <line x1={x(low)} x2={x(low)} y1={45} y2={75} stroke="rgb(var(--sh-muted))" />
       <line x1={x(high)} x2={x(high)} y1={45} y2={75} stroke="rgb(var(--sh-muted))" />
       <rect x={x(q1)} y={35} width={Math.max(x(q3) - x(q1), 1)} height={50} fill="rgb(var(--sh-sky) / 0.5)" stroke="rgb(var(--sh-blue))" />
-      <line x1={x(median)} x2={x(median)} y1={35} y2={85} stroke="rgb(var(--sh-claret))" strokeWidth={3} />
+      <line x1={x(median)} x2={x(median)} y1={35} y2={85} stroke="rgb(var(--sh-accent))" strokeWidth={3} />
       {min < low && <circle cx={x(min)} cy={60} r={4} fill="rgb(var(--sh-muted))" />}
       {max > high && <circle cx={x(max)} cy={60} r={4} fill="rgb(var(--sh-muted))" />}
       {/* the median is written above the box and the ends below, so close values never overlap */}

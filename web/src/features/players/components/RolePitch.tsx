@@ -25,7 +25,7 @@ export function RolePitch({ value, counts, onChange }: {
               aria-label={`${roleLabel(s.role)}, ${count} joueurs`} title={`${roleLabel(s.role)} : ${count.toLocaleString('fr-FR')}`}
               onClick={() => toggle([s.role])}
               className={cx('absolute grid h-10 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-note font-bold transition-colors focus-visible:outline-white',
-                on ? 'border-sky bg-sky text-claret-deep' : 'border-white/45 bg-claret-deep text-white hover:border-white hover:bg-claret')}>
+                on ? 'border-white bg-white text-pitch' : 'border-white/45 bg-pitch text-white hover:border-white hover:bg-action')}>
               {s.short}
             </button>
           )
@@ -37,7 +37,7 @@ export function RolePitch({ value, counts, onChange }: {
           return (
             <button key={line} type="button" aria-pressed={on} onClick={() => toggle(rolesOf(line))}
               className={cx('h-9 rounded-control border text-note font-semibold transition-colors',
-                on ? 'border-claret bg-claret text-white' : 'border-line/40 bg-surface hover:border-line/80')}>
+                on ? 'border-action bg-action text-white' : 'border-line/40 bg-surface hover:border-line/80')}>
               {label}
             </button>
           )

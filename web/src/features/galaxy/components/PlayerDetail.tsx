@@ -1,6 +1,6 @@
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { leagueLabel, money, num, playerLine } from '@/lib/format'
-import { ButtonLink, Icon } from '@/ui'
+import { ButtonLink, Crest, Icon, PlayerPhoto } from '@/ui'
 import { clusterName, clusterSummary } from '../format'
 import { METRICS, type GalaxyCluster, type GalaxyPlayer } from '../types'
 
@@ -9,10 +9,13 @@ export function PlayerDetail({ player, cluster, onClose }: { player: GalaxyPlaye
   return (
     <section aria-labelledby="galaxy-player">
       <div className="flex items-start justify-between gap-3">
-        <h2 id="galaxy-player" className="text-2xl leading-tight">{player.name}</h2>
+        <div className="flex min-w-0 items-center gap-4">
+          <PlayerPhoto id={player.id} name={player.name} size="lg" />
+          <h2 id="galaxy-player" className="text-2xl leading-tight">{player.name}</h2>
+        </div>
         <button type="button" onClick={onClose} aria-label="Fermer" className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-control text-muted hover:bg-mist hover:text-fg"><Icon name="close" /></button>
       </div>
-      <p className="mt-1 text-muted">{playerLine(player)}{player.league && ` (${leagueLabel(player.league)})`}</p>
+      <p className="mt-3 text-muted"><Crest playerId={player.id} /> {playerLine(player)}{player.league && ` (${leagueLabel(player.league)})`}</p>
       <p className="mt-2 font-semibold">{money(player.marketValue)}, {num(player.minutes)} minutes jouées</p>
       <p className="mt-3 text-note text-muted">
         {cluster ? `${clusterName(cluster.id)} : ${clusterSummary(cluster)}.` : 'Son style ne ressemble à aucun groupe. Ce n’est ni un défaut ni une qualité.'}

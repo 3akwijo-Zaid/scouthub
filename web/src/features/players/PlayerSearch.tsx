@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { toApiError } from '@/lib/api'
 import { money, playerLine } from '@/lib/format'
-import { Icon, Spinner, cx } from '@/ui'
+import { cx, Icon, PlayerName, Spinner } from '@/ui'
 import { searchPlayers, type PlayerHit } from './api'
 
 /** Find one player by name, from the server, with a keyboard-friendly list (combobox pattern). */
@@ -99,7 +99,7 @@ export function PlayerSearch({ onPick, value = '', label, hideLabel = false, sho
       </div>
       {showList && (
         <ul id={`${id}-list`} role="listbox" aria-label="Joueurs trouvés"
-          className="absolute z-40 mt-1.5 max-h-80 w-full min-w-[min(22rem,calc(100vw-2rem))] overflow-auto rounded-control border border-line/30 bg-surface py-1 shadow-lg shadow-fg/15">
+          className="absolute z-40 mt-1.5 max-h-80 w-full min-w-[min(22rem,calc(100vw-2rem))] overflow-auto rounded-control border border-line/30 bg-surface py-1 shadow-lg shadow-black/40">
           {error && <li className="px-4 py-3 text-note text-down">{error}</li>}
           {!error && !loading && hits.length === 0 && (
             <li className="px-4 py-3 text-note text-muted">Aucun joueur ne s’appelle « {q.trim()} ». Vérifiez l’orthographe ou essayez le nom seul.</li>
@@ -107,11 +107,8 @@ export function PlayerSearch({ onPick, value = '', label, hideLabel = false, sho
           {!error && hits.map((p, i) => (
             <li key={p.id} id={`${id}-opt-${p.id}`} role="option" aria-selected={i === active}
               onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)} onMouseEnter={() => setActive(i)}
-              className={cx('flex cursor-pointer items-baseline justify-between gap-4 px-4 py-2', i === active && 'bg-mist')}>
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{p.name}</span>
-                <span className="block truncate text-note text-muted">{playerLine(p)}</span>
-              </span>
+              className={cx('flex cursor-pointer items-center justify-between gap-4 px-4 py-2', i === active && 'bg-mist')}>
+              <PlayerName id={p.id} name={p.name} line={playerLine(p)} size="sm" />
               <span className="shrink-0 text-note text-muted">{money(p.marketValue)}</span>
             </li>
           ))}

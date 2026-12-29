@@ -321,7 +321,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
                 <span className="block truncate text-note text-muted">{[show(r.position), r.club, r.minutes == null ? '' : `${num(r.minutes)} min`].filter(Boolean).join(', ')}</span>
               </span>
               <span className="order-last col-span-3 h-3 bg-raised sm:order-none sm:col-span-1" aria-hidden="true">
-                <span className={cx('block h-full', i === 0 ? 'bg-claret' : 'bg-blue')} style={{ width: `${Math.max(1, (r.value / (ranking.leader?.value || 1)) * 100)}%` }} />
+                <span className={cx('block h-full', i === 0 ? 'bg-accent' : 'bg-blue')} style={{ width: `${Math.max(1, (r.value / (ranking.leader?.value || 1)) * 100)}%` }} />
               </span>
               <span className="text-right font-semibold">{amount(r.value, rankingMeasure)}</span>
             </li>
@@ -343,7 +343,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
                         <>
                           <span className="absolute top-1/2 h-px bg-blue" style={{ left: `${at(g.p10)}%`, width: `${Math.max(at(g.p90) - at(g.p10), 1)}%` }} />
                           <span className="absolute inset-y-1.5 bg-sky" style={{ left: `${at(g.q1)}%`, width: `${Math.max(at(g.q3) - at(g.q1), 0.8)}%` }} />
-                          <span className="absolute inset-y-0.5 w-1 -translate-x-1/2 bg-claret" style={{ left: `${at(g.value)}%` }} />
+                          <span className="absolute inset-y-0.5 w-1 -translate-x-1/2 bg-accent" style={{ left: `${at(g.value)}%` }} />
                         </>
                       )}
                     </span>
@@ -353,7 +353,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
               })}
             </ul>
             <p className="mt-4 max-w-[72ch] text-note text-muted">
-              {aggregate === 'median' && 'Trait bordeaux : médiane. Bande bleue : la moitié centrale des joueurs. Ligne fine : 80 % des joueurs. Groupes de moins de 8 joueurs exclus. '}
+              {aggregate === 'median' && 'Trait vert : médiane. Bande bleue : la moitié centrale des joueurs. Ligne fine : 80 % des joueurs. Groupes de moins de 8 joueurs exclus. '}
               {positionGroup && 'Un joueur à plusieurs postes compte dans chacun.'}
             </p>
           </>
@@ -368,7 +368,7 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
                 <li key={d.metric} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[12rem_minmax(0,1fr)_9rem]">
                   <span className="font-medium">{d.metric}</span>
                   <span className="relative order-last col-span-2 h-3 bg-raised sm:order-none sm:col-span-1" aria-hidden="true">
-                    <span className="block h-full bg-claret" style={{ width: `${d.percentile}%` }} />
+                    <span className="block h-full bg-accent" style={{ width: `${d.percentile}%` }} />
                     <span className="absolute -inset-y-1 left-1/2 border-l border-dashed border-fg/60" />
                   </span>
                   <span className="text-right"><strong className="font-semibold">{num(d.value, 2)}</strong><span className="ml-2 text-note text-muted">devant {d.percentile} %</span></span>
@@ -390,10 +390,10 @@ export function ChartWorkbench({ rows, columns, totalRows, complete }: Props) {
                 <ScatterChart margin={{ top: 8, right: 16, bottom: 24, left: 4 }}>
                   <CartesianGrid {...GRID} />
                   <XAxis type="number" dataKey="x" name={labelFor(xMetric)} {...AXIS} domain={xLogScale?.domain} ticks={xLogScale?.ticks} tickFormatter={(v: number) => axisLabel(v, logX)}
-                    label={{ value: labelFor(xMetric), position: 'insideBottom', offset: -14, fill: '#61545c', fontSize: 12 }} />
+                    label={{ value: labelFor(xMetric), position: 'insideBottom', offset: -14, fill: '#9cacd0', fontSize: 12 }} />
                   <YAxis type="number" dataKey="y" name={labelFor(yMetric)} {...AXIS} width={72} domain={yLogScale?.domain} ticks={yLogScale?.ticks} tickFormatter={(v: number) => axisLabel(v, logY)} />
-                  {relationship.xMedian !== null && <ReferenceLine x={relationship.xMedian} stroke="#61545c" strokeDasharray="4 4" />}
-                  {relationship.yMedian !== null && <ReferenceLine y={relationship.yMedian} stroke="#61545c" strokeDasharray="4 4" />}
+                  {relationship.xMedian !== null && <ReferenceLine x={relationship.xMedian} stroke="#9cacd0" strokeDasharray="4 4" />}
+                  {relationship.yMedian !== null && <ReferenceLine y={relationship.yMedian} stroke="#9cacd0" strokeDasharray="4 4" />}
                   <Tooltip cursor={TOOLTIP.cursor} content={({ payload }) => {
                     const p = payload?.[0]?.payload as (typeof points)[number] | undefined
                     return p ? (

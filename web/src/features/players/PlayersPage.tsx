@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { inline, leagueLabel, money, num, plural, roleLabel, searchable } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import {
-  Button, ButtonLink, DataTable, Dialog, EmptyState, ErrorState, Icon, LoadingRows, PHONE, PageHeader, Select, nextSort, useMedia,
-  type Column, type Sort,
+  Button, ButtonLink, type Column, DataTable, Dialog, EmptyState, ErrorState,
+  Icon, LoadingRows, nextSort, PageHeader, PHONE, PlayerName, Select,
+  type Sort, useMedia,
 } from '@/ui'
 import type { Player } from './api'
 import { FairValue } from './components/FairValue'
@@ -202,10 +203,7 @@ export function PlayersPage() {
 
 const COLUMNS: Column<Player>[] = [
   { key: 'name', label: 'Joueur', card: 'title', sortable: true, render: (p) => (
-    <>
-      <Link to={`/players/${p.id}`} className="font-semibold hover:underline">{p.name}</Link>
-      <span className="block text-note text-muted">{[p.club, leagueLabel(p.league)].filter(Boolean).join(', ') || 'Club inconnu'}</span>
-    </>
+    <PlayerName id={p.id} name={p.name} to={`/players/${p.id}`} line={[p.club, leagueLabel(p.league)].filter(Boolean).join(', ') || 'Club inconnu'} />
   ) },
   { key: 'role', label: 'Poste', render: (p) => roleLabel(p.subPosition ?? p.position) || '–' },
   { key: 'age', label: 'Âge', numeric: true, sortable: true, render: (p) => ageOf(p) ?? '–' },

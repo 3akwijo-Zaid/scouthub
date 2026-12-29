@@ -110,7 +110,7 @@ export function CopilotPage() {
                     <ol className="mt-2 divide-y divide-line/20">
                       {answer.sources.map((s) => (
                         <li key={`${s.reportId}-${s.rank}`} className="grid grid-cols-[2rem_minmax(0,1fr)] py-3">
-                          <span className="font-semibold text-claret">[{s.rank}]</span>
+                          <span className="font-semibold text-accent">[{s.rank}]</span>
                           <div>
                             <button type="button" className="sh-link text-left" onClick={() => setParams({ rapport: String(s.reportId) })}>{s.title}</button>
                             <blockquote className="mt-1 max-w-[70ch] text-muted">« {s.excerpt} »</blockquote>

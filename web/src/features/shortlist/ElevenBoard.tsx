@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { inline, plural, roleLabel } from '@/lib/format'
-import { Delta, PHONE, Pitch, Shirt, cx, initials, spot, useMedia } from '@/ui'
+import { cx, Delta, PHONE, Pitch, PlayerPhoto, Shirt, spot, useMedia } from '@/ui'
 import { ELEVEN } from '@/features/players/roles'
 import { usePlayers } from '@/features/players/store'
 import type { WatchItem } from './api'
@@ -43,13 +43,14 @@ export function ElevenBoard({ items }: { items: WatchItem[] }) {
             style={{ ...spot(place.x, place.y, portrait), animationDelay: animate ? `${i * 45}ms` : undefined }}
             className={cx('group absolute flex w-[6.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-control py-1 text-center focus-visible:outline-white sm:w-28',
               animate && 'sh-line-up')}>
-            <Shirt kit={item ? 'pitch' : 'empty'} label={item && initials(item.name)}
-              className="h-10 w-11 transition-transform duration-150 group-hover:-translate-y-0.5 lg:h-12 lg:w-[3.25rem]" />
+            {item ? (
+              <PlayerPhoto id={item.playerId} name={item.name} className="!h-12 !w-12 !bg-white !text-pitch ring-[3px] ring-white transition-transform duration-150 group-hover:-translate-y-0.5 lg:!h-14 lg:!w-14" />
+            ) : <Shirt kit="empty" className="h-10 w-11 transition-transform duration-150 group-hover:-translate-y-0.5 lg:h-12 lg:w-[3.25rem]" />}
             <span className={cx('mt-1 line-clamp-2 text-note leading-tight', item ? 'font-semibold' : 'text-white/85 group-hover:underline')}>
               {item ? item.name : roleLabel(place.role)}
             </span>
             {item && item.valueChangePct != null && Math.round(item.valueChangePct) !== 0 && (
-              <Delta pct={item.valueChangePct} className="mt-0.5 rounded bg-white px-1 text-xs leading-snug" />
+              <Delta pct={item.valueChangePct} className="mt-0.5 rounded bg-bg px-1 text-xs leading-snug" />
             )}
           </Link>
         ))}

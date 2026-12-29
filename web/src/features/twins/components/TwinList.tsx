@@ -1,4 +1,4 @@
-import { DataTable, Button, cx } from '@/ui'
+import { Button, cx, DataTable, PlayerName } from '@/ui'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { money, subtitle, valueVerdict } from '../format'
 import type { TwinMatch } from '../types'
@@ -13,10 +13,7 @@ export function TwinList({ twins, selected, onSelect }: {
     <DataTable label="Joueurs similaires" rows={twins} rowKey={(t) => t.player.id ?? t.player.name} isSelected={(t) => twins[selected] === t}
       columns={[
         { key: 'name', label: 'Joueur', card: 'title', render: (t) => (
-          <>
-            <span className="font-semibold">{t.player.name}</span>
-            <span className="block text-note text-muted">{subtitle(t.player)}</span>
-          </>
+          <PlayerName id={t.player.id} name={t.player.name} to={t.player.id != null ? `/players/${t.player.id}` : undefined} line={subtitle(t.player)} />
         ) },
         { key: 'score', label: 'Profil commun', numeric: true, render: (t) => <span className="font-semibold">{Math.round(t.score)} %</span> },
         { key: 'value', label: 'Valeur', numeric: true, render: (t) => money(t.player.marketValue) },

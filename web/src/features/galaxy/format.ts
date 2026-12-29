@@ -10,8 +10,8 @@ interface PositionMeta {
 export const POSITION_ORDER = ['Attack', 'Midfield', 'Defender'] as const
 
 /** Same colours as the cohort charts (src/features/datasets/chartStyle.ts). */
-const COLORS: Record<string, string> = { Attack: '#c07f0a', Midfield: '#96284f', Defender: '#3f8fc9' }
-const OTHER = '#61545c'
+const COLORS: Record<string, string> = { Attack: '#cf8f22', Midfield: '#128a42', Defender: '#5a8af0' }
+const OTHER = '#9cacd0'
 
 export function positionMeta(position?: string | null): PositionMeta {
   const hex = COLORS[position ?? ''] ?? OTHER

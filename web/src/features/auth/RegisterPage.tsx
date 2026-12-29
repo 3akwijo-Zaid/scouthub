@@ -220,15 +220,15 @@ function ProfileStep({ values, errors, formError, submitting, onChange, onErrors
                 checked={values.mission === m.value} onChange={() => onChange({ mission: m.value })} className="peer sr-only" />
               <span className={cx(
                 'grid grid-cols-[1.25rem_1fr] gap-3 rounded-control border bg-surface px-4 py-3 short:py-1.5 transition-colors',
-                'peer-checked:border-claret peer-checked:bg-claret/[0.06] hover:border-line/80',
-                'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue',
+                'peer-checked:border-accent peer-checked:bg-accent/[0.06] hover:border-line/80',
+                'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
                 errors.mission ? 'border-down' : 'border-line/40',
               )}>
                 <span aria-hidden="true" className={cx(
                   'mt-0.5 grid h-5 w-5 place-items-center rounded-full border',
-                  values.mission === m.value ? 'border-claret' : 'border-line/70',
+                  values.mission === m.value ? 'border-accent' : 'border-line/70',
                 )}>
-                  {values.mission === m.value && <span className="h-2.5 w-2.5 rounded-full bg-claret" />}
+                  {values.mission === m.value && <span className="h-2.5 w-2.5 rounded-full bg-accent" />}
                 </span>
                 <span>
                   <span className="block font-semibold">{m.title}</span>
@@ -320,7 +320,7 @@ function OnboardingProgress({ step }: { step: number }) {
         role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1}
         aria-valuetext={`Étape ${step + 1} sur ${total} : ${ONBOARDING_STEPS[step].title}`}>
         {ONBOARDING_STEPS.map((s, i) => (
-          <span key={s.title} className={cx('h-1.5 rounded-full transition-colors', i <= step ? 'bg-claret' : 'bg-raised')} />
+          <span key={s.title} className={cx('h-1.5 rounded-full transition-colors', i <= step ? 'bg-accent' : 'bg-raised')} />
         ))}
       </div>
     </div>

@@ -73,7 +73,7 @@ export function DataTable<T>({ label, columns, rows, rowKey, sort, onSort, isSel
                   aria-sort={c.sortable ? (active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}>
                   {c.card === 'action' ? <span className="sr-only">{c.label}</span> : c.sortable && onSort ? (
                     <button type="button" onClick={() => onSort(c.key)}
-                      className={cx('inline-flex items-center gap-1 hover:text-fg', active && 'font-semibold text-claret')}>
+                      className={cx('inline-flex items-center gap-1 hover:text-fg', active && 'font-semibold text-accent')}>
                       {c.label}<SortMark dir={active ? sort.dir : undefined} />
                     </button>
                   ) : c.label}

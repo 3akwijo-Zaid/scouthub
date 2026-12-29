@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
-import { Button, Shirt, cx, initials } from '@/ui'
+import { Button, Crest, cx, PlayerPhoto } from '@/ui'
 import { decimal, money, ordinalPercentile, subtitle, valueVerdict } from '../format'
 import type { TwinMatch, TwinPlayer } from '../types'
 
@@ -62,7 +62,7 @@ export function MirrorCard({ target, match, onDownload, downloading }: {
 function Bar({ percent, name, side }: { percent: number; name: string; side: 'left' | 'right' }) {
   return (
     <span className={cx('flex h-3.5 bg-raised', side === 'left' && 'justify-end')} title={`${name} : ${ordinalPercentile(percent)} rang sur 100`}>
-      <span className={cx('h-full transition-[width] duration-300', side === 'left' ? 'bg-claret' : 'bg-blue')} style={{ width: `${Math.max(1.5, percent)}%` }} />
+      <span className={cx('h-full transition-[width] duration-300', side === 'left' ? 'bg-accent' : 'bg-blue')} style={{ width: `${Math.max(1.5, percent)}%` }} />
     </span>
   )
 }
@@ -70,12 +70,12 @@ function Bar({ percent, name, side }: { percent: number; name: string; side: 'le
 function Side({ player, right = false }: { player: TwinPlayer; right?: boolean }) {
   return (
     <div className={cx('flex min-w-0 flex-col gap-2', right ? 'items-end text-right' : 'items-start')}>
-      <Shirt kit={right ? 'away' : 'home'} label={initials(player.name)} className="h-14 w-[3.75rem]" />
+      <PlayerPhoto id={player.id} name={player.name} size="lg" className={cx('ring-[3px]', right ? 'ring-blue' : 'ring-accent')} />
       <div className="min-w-0 max-w-full">
         <h2 className="break-words text-xl leading-tight sm:text-2xl">
           {player.id != null ? <Link to={`/players/${player.id}`} className="hover:underline">{player.name}</Link> : player.name}
         </h2>
-        <p className="mt-1 text-note text-muted">{subtitle(player) || 'Profil saisi à la main'}</p>
+        <p className="mt-1 text-note text-muted"><Crest playerId={player.id} className="h-4 w-4" /> {subtitle(player) || 'Profil saisi à la main'}</p>
         {player.marketValue != null && <p className="font-semibold">{money(player.marketValue)}</p>}
       </div>
     </div>

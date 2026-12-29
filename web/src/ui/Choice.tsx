@@ -41,7 +41,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
             <button key={o.value} ref={(el) => { refs.current.set(o.value, el) }} type="button" role="radio" aria-checked={on}
               tabIndex={on ? 0 : -1} onClick={() => onChange(o.value)} onKeyDown={(e) => onKeyDown(e, o.value)}
               className={cx('h-9 whitespace-nowrap rounded-[5px] px-3 text-note font-semibold transition-colors sm:h-8',
-                on ? 'bg-surface text-claret' : 'text-muted hover:text-fg')}>
+                on ? 'bg-surface text-accent' : 'text-muted hover:text-fg')}>
               {o.label}
             </button>
           )
@@ -69,7 +69,7 @@ export function Tabs<T extends string>({ id, label, options, value, onChange }: 
             aria-selected={on} aria-controls={`${id}-panel`} tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)} onKeyDown={(e) => onKeyDown(e, o.value)}
             className={cx('-mb-px h-11 whitespace-nowrap border-b-[3px] font-semibold transition-colors',
-              on ? 'border-claret text-claret' : 'border-transparent text-muted hover:text-fg')}>
+              on ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-fg')}>
             {o.label}
           </button>
         )
@@ -88,7 +88,7 @@ export function Switch({ label, hint, checked, onChange }: { label: string; hint
     <label className="flex cursor-pointer items-center gap-3">
       <input type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span aria-hidden="true"
-        className="relative h-6 w-10 shrink-0 rounded-full bg-muted/60 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-claret peer-checked:after:translate-x-4 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue" />
+        className="relative h-6 w-10 shrink-0 rounded-full bg-muted/60 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-action peer-checked:after:translate-x-4 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
       <span>
         <span className="block font-medium leading-snug">{label}</span>
         {hint && <span className="block text-note text-muted">{hint}</span>}

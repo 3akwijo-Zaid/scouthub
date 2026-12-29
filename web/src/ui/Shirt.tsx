@@ -4,11 +4,11 @@ export type Kit = 'home' | 'away' | 'pitch' | 'empty' | 'empty-dark'
 
 const KITS: Record<Kit, { body: string; sleeves: string; stroke?: string; text: string }> = {
   /** the player being studied */
-  home: { body: 'rgb(var(--sh-claret))', sleeves: 'rgb(var(--sh-sky))', text: '#fff' },
+  home: { body: 'rgb(var(--sh-accent))', sleeves: '#fff', text: 'rgb(var(--sh-bg))' },
   /** the player he is compared with */
-  away: { body: 'rgb(var(--sh-blue))', sleeves: '#fff', stroke: 'rgb(var(--sh-blue))', text: '#fff' },
-  /** a player on the claret pitch */
-  pitch: { body: 'rgb(var(--sh-sky))', sleeves: '#fff', text: 'rgb(var(--sh-claret-deep))' },
+  away: { body: 'rgb(var(--sh-blue))', sleeves: '#fff', text: 'rgb(var(--sh-bg))' },
+  /** a player on the pitch */
+  pitch: { body: '#fff', sleeves: 'rgb(var(--sh-accent))', text: 'rgb(var(--sh-pitch))' },
   /** a position nobody covers */
   empty: { body: 'rgb(255 255 255 / 0.05)', sleeves: 'transparent', stroke: 'rgb(255 255 255 / 0.6)', text: '#fff' },
   'empty-dark': { body: 'transparent', sleeves: 'transparent', stroke: 'rgb(var(--sh-muted))', text: 'inherit' },

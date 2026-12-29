@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { day, money, num, playerLine } from '@/lib/format'
 import {
-  Button, ButtonLink, DataTable, Delta, EmptyState, ErrorState, LoadingRows, PageHeader, TabPanel, Tabs, type Column,
+  Button, ButtonLink, type Column, DataTable, Delta, EmptyState, ErrorState,
+  LoadingRows, PageHeader, PlayerName, TabPanel, Tabs,
 } from '@/ui'
 import { AlertList } from './AlertList'
 import type { WatchItem } from './api'
@@ -54,10 +55,7 @@ function Players() {
 
   const columns: Column<WatchItem>[] = [
     { key: 'name', label: 'Joueur', card: 'title', render: (w) => (
-      <>
-        <Link to={`/players/${w.playerId}`} className="font-semibold hover:underline">{w.name}</Link>
-        <span className="block text-note text-muted">{playerLine(w)}</span>
-      </>
+        <PlayerName id={w.playerId} name={w.name} to={`/players/${w.playerId}`} line={playerLine(w)} />
     ) },
     { key: 'value', label: 'Valeur', numeric: true, render: (w) => money(w.marketValue) },
     { key: 'change', label: 'Depuis l’ajout', numeric: true, render: (w) => <Delta pct={w.valueChangePct} /> },

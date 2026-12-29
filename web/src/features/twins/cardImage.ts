@@ -8,12 +8,12 @@ import type { TwinMatch, TwinPlayer } from './types'
 const W = 1080
 const H = 1350
 const C = {
-  bg: '#5c142d',
+  bg: '#0b1120',
   line: 'rgba(255,255,255,0.14)',
   fg: '#ffffff',
-  muted: '#e3c9d2',
-  target: '#ffffff',
-  twin: '#97c8e8',
+  muted: '#9cacd0',
+  target: '#22c55e',
+  twin: '#5583e6',
 }
 
 export async function twinCardBlob(target: TwinPlayer, match: TwinMatch): Promise<Blob> {

@@ -21,10 +21,10 @@ export function Toaster() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center md:bottom-6">
       {toast && (
-        <div key={toast.id} className="pointer-events-auto flex items-center gap-4 rounded-control bg-fg px-4 py-3 text-white shadow-lg shadow-fg/25">
+        <div key={toast.id} className="pointer-events-auto flex items-center gap-4 rounded-control border border-line/40 bg-raised px-4 py-3 shadow-lg shadow-black/40">
           <span>{toast.text}</span>
           {toast.action && (
-            <button type="button" className="font-semibold text-sky underline underline-offset-4"
+            <button type="button" className="font-semibold text-accent underline underline-offset-4"
               onClick={() => { toast.action?.run(); useToasts.setState({ toast: null }) }}>
               {toast.action.label}
             </button>

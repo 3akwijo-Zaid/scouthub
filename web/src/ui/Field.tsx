@@ -93,8 +93,8 @@ export function Checkbox({ label, id, className, ...rest }: CheckboxProps) {
       <input id={inputId} type="checkbox" className="peer sr-only" {...rest} />
       <span aria-hidden="true"
         className="grid h-5 w-5 place-items-center rounded border border-line/60 bg-surface text-transparent transition
-          peer-checked:border-claret peer-checked:bg-claret peer-checked:text-white
-          peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue">
+          peer-checked:border-action peer-checked:bg-action peer-checked:text-white
+          peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4"
           strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>
       </span>

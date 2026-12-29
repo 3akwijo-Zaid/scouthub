@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
-import { Button, DataTable, PageHeader, Section, StatRow, cx, type Column } from '@/ui'
+import { Button, type Column, Crest, cx, DataTable, PageHeader, PlayerName, Section, StatRow } from '@/ui'
 import { clubReportCsv, downloadCsv, reportFileName } from '../clubReport'
 import { money, monthYear, num, positionLabel, positionsLabel } from '../format'
 import type { ClubDashboard, PlayerRow } from '../types'
@@ -16,7 +15,7 @@ export function ClubPanel({ data, back }: { data: ClubDashboard; back: { to: str
   const expiring = (iso?: string) => !!iso && iso <= data.expiringBefore && iso >= today
 
   const columns: Column<PlayerRow>[] = [
-    { key: 'name', label: 'Joueur', card: 'title', render: (p) => <Link to={`/players/${p.id}`} className="font-semibold hover:underline">{p.name}</Link> },
+    { key: 'name', label: 'Joueur', card: 'title', render: (p) => <PlayerName id={p.id} name={p.name} to={`/players/${p.id}`} size="sm" /> },
     { key: 'position', label: 'Poste', render: (p) => positionLabel(p.subPosition ?? p.position) || '–' },
     { key: 'age', label: 'Âge', numeric: true, render: (p) => p.age ?? '–' },
     { key: 'value', label: 'Valeur', numeric: true, render: (p) => money(p.marketValue) },
@@ -31,7 +30,7 @@ export function ClubPanel({ data, back }: { data: ClubDashboard; back: { to: str
 
   return (
     <article className="sh-club-report">
-      <PageHeader title={club.name} back={back} lead={[club.leagueName, club.country].filter(Boolean).join(', ')}
+      <PageHeader title={<span className="flex items-center gap-4"><Crest clubId={club.id} className="h-12 w-12 !rounded-control !p-1" />{club.name}</span>} back={back} lead={[club.leagueName, club.country].filter(Boolean).join(', ')}
         actions={<div className="sh-no-print flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => downloadCsv(clubReportCsv(data), reportFileName(club.name))}>Exporter en CSV</Button>
           <Button variant="secondary" onClick={() => window.print()}>Imprimer ou PDF</Button>

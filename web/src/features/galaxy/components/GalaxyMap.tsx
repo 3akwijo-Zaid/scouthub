@@ -150,7 +150,7 @@ export function GalaxyMap({ players, allPlayers, selectedId, focusRequest, onSel
       stroked: false,
       pickable: true,
       autoHighlight: true,
-      highlightColor: [38, 20, 29, 255],
+      highlightColor: [255, 255, 255, 255],
       onHover: handleHover,
     })
     const halo = new ScatterplotLayer<GalaxyPlayer>({
@@ -161,7 +161,7 @@ export function GalaxyMap({ players, allPlayers, selectedId, focusRequest, onSel
       radiusUnits: 'pixels',
       filled: false,
       stroked: true,
-      getLineColor: [38, 20, 29, 255],
+      getLineColor: [255, 255, 255, 255],
       getLineWidth: 2.5,
       lineWidthUnits: 'pixels',
       pickable: false,

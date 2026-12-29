@@ -24,9 +24,9 @@ export function PeerStrip({ label, value, values, percentile }: {
         role="img" aria-label={`${label} : ${num(value, 2)} par 90 minutes, ${reading}${median === null ? '' : `, médiane ${num(median, 2)}`}`}>
         <g className="[&>*]:[vector-effect:non-scaling-stroke]">
           <path d="M0 27.5H1000" stroke="rgb(var(--sh-line) / 0.35)" strokeWidth="1" />
-          <path d={sorted.map((v) => `M${x(v).toFixed(1)} 9V27`).join('')} stroke="rgb(var(--sh-blue))" strokeOpacity="0.28" strokeWidth="1.5" />
+          <path d={sorted.map((v) => `M${x(v).toFixed(1)} 9V27`).join('')} stroke="rgb(var(--sh-blue))" strokeOpacity="0.6" strokeWidth="1.5" />
           {median !== null && <path d={`M${x(median)} 5V27`} stroke="rgb(var(--sh-fg))" strokeWidth="1.5" strokeDasharray="2 2" />}
-          <path d={`M${x(value)} 0V28`} stroke="rgb(var(--sh-claret))" strokeWidth="5" />
+          <path d={`M${x(value)} 0V28`} stroke="rgb(var(--sh-accent))" strokeWidth="5" />
         </g>
       </svg>
       <span className="text-right font-semibold">{num(value, 2)}</span>

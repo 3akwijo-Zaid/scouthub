@@ -1,6 +1,6 @@
 import { Shirt } from './Shirt'
 
-/** ScoutHub mark: the claret shirt with sky sleeves. */
+/** ScoutHub mark: the green shirt with white sleeves. */
 export function Logo({ withName = true, size = 'md', inverse = false }: { withName?: boolean; size?: 'md' | 'lg'; inverse?: boolean }) {
   const lg = size === 'lg'
   return (

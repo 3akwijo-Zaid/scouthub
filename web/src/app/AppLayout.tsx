@@ -72,7 +72,7 @@ function Workspace({ user }: { user: User }) {
 
   return (
     <div className="min-h-full md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-control focus:bg-claret focus:px-4 focus:py-2 focus:text-white">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-control focus:bg-action focus:px-4 focus:py-2 focus:text-white">
         Aller au contenu
       </a>
 
@@ -117,9 +117,9 @@ function Navigation({ user }: { user: User }) {
               <li key={item.to}>
                 <NavLink to={item.to} end={item.to === '/'}
                   className={({ isActive }) => cx('flex h-10 items-center justify-between rounded-control px-3 transition-colors md:h-9',
-                    isActive ? 'bg-claret font-semibold text-white' : 'font-medium hover:bg-raised')}>
+                    isActive ? 'bg-action font-semibold text-white' : 'font-medium hover:bg-raised')}>
                   {item.label}
-                  {item.to === '/shortlist' && count > 0 && <span className="text-note font-medium opacity-80">{count}<span className="sr-only"> joueurs</span></span>}
+                  {item.to === '/shortlist' && count > 0 && <span className="text-note font-medium">{count}<span className="sr-only"> joueurs</span></span>}
                 </NavLink>
               </li>
             ))}
@@ -132,7 +132,7 @@ function Navigation({ user }: { user: User }) {
 
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const item = 'flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium'
-  const link = ({ isActive }: { isActive: boolean }) => cx(item, isActive ? 'text-claret' : 'text-muted')
+  const link = ({ isActive }: { isActive: boolean }) => cx(item, isActive ? 'text-accent' : 'text-muted')
   return (
     <nav aria-label="Accès rapide" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavLink to="/" end className={link}><Icon name="home" />Accueil</NavLink>
@@ -161,14 +161,14 @@ function AlertBell() {
         className="relative grid h-11 w-11 place-items-center rounded-control hover:bg-mist">
         <Icon name="bell" />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-claret px-1 text-[0.6875rem] font-bold leading-none text-white" aria-hidden="true">
+          <span className="absolute right-1 top-1 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-action px-1 text-[0.6875rem] font-bold leading-none text-white" aria-hidden="true">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
       {open && (
         <section id="sh-alerts" aria-label="Dernières alertes"
-          className="absolute inset-x-4 top-[4.25rem] rounded-panel border border-line/30 bg-surface p-4 shadow-lg shadow-fg/15 sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[25rem]">
+          className="absolute inset-x-4 top-[4.25rem] rounded-panel border border-line/30 bg-surface p-4 shadow-lg shadow-black/40 sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[25rem]">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-section">Alertes</h2>
             {unread > 0 && <button type="button" className="sh-link text-note" onClick={() => void markAllRead()}>Tout marquer comme lu</button>}
@@ -203,7 +203,7 @@ function AccountMenu({ user }: { user: User }) {
         <span className="hidden max-w-[11rem] truncate font-medium lg:block">{name}</span>
       </button>
       {open && (
-        <div className="absolute right-0 top-12 w-60 rounded-panel border border-line/30 bg-surface p-2 shadow-lg shadow-fg/15">
+        <div className="absolute right-0 top-12 w-60 rounded-panel border border-line/30 bg-surface p-2 shadow-lg shadow-black/40">
           <p className="px-3 pb-2 pt-1.5"><span className="block truncate font-semibold">{name}</span><span className="text-note text-muted">{ROLE_LABELS[user.role]}</span></p>
           <Link to="/profile" onClick={() => setOpen(false)} className="block rounded-control px-3 py-2 font-medium hover:bg-mist">Mon compte</Link>
           <button type="button" onClick={() => { logout(); navigate('/login') }} className="block w-full rounded-control px-3 py-2 text-left font-medium hover:bg-mist">Se déconnecter</button>
