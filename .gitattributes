@@ -1,1 +1,3 @@
 verify.sh text eol=lf
+# Runs inside a Linux container, so Windows checkouts must keep LF
+backend/gradlew text eol=lf
