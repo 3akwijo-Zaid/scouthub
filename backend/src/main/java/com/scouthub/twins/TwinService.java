@@ -65,12 +65,12 @@ public class TwinService {
         TwinCandidate target = row.identity();
         if (row.goalkeeper()) {
             throw new TwinUnavailableException(target.name()
-                    + " est gardien : la base ne contient pas de statistiques de gardien, pas de jumeau possible.");
+                    + " est gardien : la base ne contient pas de statistiques de gardien, pas de Statistical Twin possible.");
         }
         long known = Arrays.stream(row.stats()).filter(Objects::nonNull).count();
         if (known < MIN_METRICS) {
             throw new TwinUnavailableException("Les statistiques FBref de " + target.name()
-                    + " ne sont pas encore vérifiées : pas de jumeau possible pour l'instant.");
+                    + " ne sont pas encore vérifiées : pas de Statistical Twin possible pour l'instant.");
         }
         String position = resolvePosition(filters.position(), target.position());
         Long excludedClub = filters.excludeOwnClub() ? target.clubId() : null;
@@ -107,7 +107,7 @@ public class TwinService {
         List<TwinMetric> used = TwinEngine.usable(targetPercentiles, metrics);
         if (used.size() < MIN_METRICS) {
             throw new TwinUnavailableException("Il faut au moins " + MIN_METRICS
-                    + " statistiques connues pour chercher un jumeau (" + used.size() + " disponible(s)).");
+                    + " statistiques connues pour chercher un Statistical Twin (" + used.size() + " disponible(s)).");
         }
 
         List<TwinCandidate> candidates = new ArrayList<>();

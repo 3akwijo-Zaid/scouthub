@@ -90,7 +90,7 @@ class TwinControllerTest {
         when(service.forPlayer(eq(9L), any())).thenThrow(new TwinUnavailableException("gardien"));
         mvc.perform(get("/twins/players/9"))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.title").value("Jumeau indisponible"));
+                .andExpect(jsonPath("$.title").value("Statistical Twin indisponible"));
 
         when(service.forPlayer(eq(8L), any())).thenThrow(new TwinQueryException("limit"));
         mvc.perform(get("/twins/players/8").param("limit", "99"))

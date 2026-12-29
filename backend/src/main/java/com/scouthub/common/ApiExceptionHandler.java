@@ -80,7 +80,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(TwinUnavailableException.class)
     public ProblemDetail twinUnavailable(TwinUnavailableException e) {
-        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Jumeau indisponible", e.getMessage());
+        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Statistical Twin indisponible", e.getMessage());
     }
 
     @ExceptionHandler(GalaxyUnavailableException.class)
