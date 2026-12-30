@@ -5,7 +5,7 @@ import { ButtonLink, CountUp, Curtain, depth, FaceReveal, Marquee, PlayerPhoto, 
 import { PAIRS } from './pairs'
 import { SearchStory } from './SearchStory'
 
-/** Public page: the problem (a player leaves), shown before it is explained. */
+/** Public page: a star everybody knows, and under the pointer the kid who plays like him. */
 export function Landing() {
   return (
     <>
@@ -34,17 +34,17 @@ function Hero() {
 
       <div className="pointer-events-none relative px-5 pb-8 sm:px-8 lg:px-12">
         <h1 className="is-in font-black leading-[0.84] tracking-[-0.045em]">
-          <span className="sh-depth block text-[clamp(3.6rem,16.5vw,17rem)] [font-stretch:125%]" style={depth(22)}><WipeLines lines={['Il part.']} delay={420} /></span>
-          <span className="sh-depth block text-[clamp(3.1rem,13.6vw,14rem)] text-accent [font-stretch:62%]" style={depth(40)}><WipeLines lines={['Qui le remplace ?']} delay={600} /></span>
+          <span className="sh-depth block text-[clamp(3.6rem,16.5vw,17rem)] [font-stretch:125%]" style={depth(22)}><WipeLines lines={['Votre star.']} delay={420} /></span>
+          <span className="sh-depth block text-[clamp(3.1rem,13.6vw,14rem)] text-accent [font-stretch:62%]" style={depth(40)}><WipeLines lines={['Sa relève.']} delay={600} /></span>
         </h1>
 
         <div className="mt-7 grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <p className="max-w-[46ch] text-lg leading-snug sm:text-xl">
-              ScoutHub trouve son <strong>Statistical Twin</strong> : le joueur qui fait la même chose sur le terrain, au prix que votre club peut payer.
+              Quelque part, un jeune que personne ne connaît joue déjà comme lui. ScoutHub le trouve. À vous de le suivre <strong>avant tout le monde</strong>.
             </p>
             <div className="pointer-events-auto mt-6 flex flex-wrap gap-3">
-              <ButtonLink to="/register?next=/mission" size="lg">Lancer ma première mission</ButtonLink>
+              <ButtonLink to="/register?next=/releve" size="lg">Trouver la relève de ma star</ButtonLink>
               <ButtonLink to="/login" size="lg" variant="secondary">Se connecter</ButtonLink>
             </div>
           </div>
@@ -52,7 +52,7 @@ function Hero() {
           <div className="pointer-events-auto md:text-right">
             <div aria-live="polite" className="text-lg leading-snug">
               <p><strong>{star.name}</strong>, {money(star.value)}</p>
-              <p className="text-accent"><strong>{twin.name}</strong>, {money(twin.value)}, {num(score, 1)} % de profil commun</p>
+              <p className="text-accent"><strong>{twin.name}</strong>, {twin.age} ans, {money(twin.value)}, {num(score)} % de jeu en commun</p>
             </div>
             <div className="mt-3 flex gap-2 md:justify-end" role="group" aria-label="Changer d’exemple">
               {PAIRS.map((p, i) => (
@@ -69,16 +69,16 @@ function Hero() {
   )
 }
 
-/** The four moments when a club needs this. */
+/** What a fan says when he was right. */
 function Triggers() {
-  const words = ['Fin de contrat', 'Blessure longue', 'Offre impossible à refuser', 'Départ en prêt']
+  const words = ['Vu avant tout le monde', 'Retenez son nom', 'Il a 17 ans', 'Je vous l’avais dit']
   const row = (outline: boolean) => words.map((w) => (
     <span key={w} className={cx('flex items-center whitespace-nowrap pr-[0.35em]', outline && 'text-transparent [-webkit-text-stroke:2px_rgb(var(--sh-bg))]')}>
       {w}<span className="ml-[0.35em] inline-block h-[0.55em] w-[0.14em] -skew-x-12 bg-bg" />
     </span>
   ))
   return (
-    <section className="-rotate-1 scale-[1.02] bg-accent py-5 text-bg" aria-label={`Quand s’en servir : ${words.join(', ')}`}>
+    <section className="-rotate-1 scale-[1.02] bg-accent py-5 text-bg" aria-label={words.join(', ')}>
       <div aria-hidden="true" className="font-display text-[clamp(2.75rem,8vw,7.5rem)] font-black leading-[1.02] tracking-[-0.04em]">
         <Marquee seconds={34}>{row(false)}</Marquee>
         <Marquee seconds={44} reverse className="[font-stretch:70%]">{row(true)}</Marquee>
@@ -94,7 +94,7 @@ function Numbers() {
   return (
     <section className="bg-fg px-5 py-16 text-bg sm:px-8 lg:px-12 lg:py-24">
       <Reveal>
-        <h2 className="text-[clamp(2.25rem,6vw,5.5rem)] font-black leading-[0.92]"><WipeLines lines={['Une intuition,', 'c’est bien. Vérifiée,', 'c’est un recrutement.']} /></h2>
+        <h2 className="text-[clamp(2.25rem,6vw,5.5rem)] font-black leading-[0.92]"><WipeLines lines={['Une intuition,', 'c’est bien. Vérifiée,', 'c’est du flair.']} /></h2>
       </Reveal>
       <dl className="mt-14 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
         {items.map((i) => (
@@ -111,10 +111,10 @@ function Numbers() {
 
 /** Who does what: the panel under the pointer opens. */
 function Roles() {
-  const [open, setOpen] = useState(1)
+  const [open, setOpen] = useState(0)
   return (
     <section className="px-5 py-16 sm:px-8 lg:px-12 lg:py-28">
-      <Reveal><h2 className="text-[clamp(2.25rem,6vw,5.5rem)] font-black leading-[0.92]"><WipeLines lines={['Un départ,', 'une équipe.']} /></h2></Reveal>
+      <Reveal><h2 className="text-[clamp(2.25rem,6vw,5.5rem)] font-black leading-[0.92]"><WipeLines lines={['Du canapé', 'au club.']} /></h2></Reveal>
       <div className="mt-12 grid gap-2 lg:flex lg:h-[26rem]">
         {MISSIONS.map((m, i) => {
           const on = i === open
@@ -139,9 +139,9 @@ function Closing() {
   return (
     <Scene as="section" className="relative isolate overflow-hidden bg-mist px-5 py-24 sm:px-8 lg:px-12 lg:py-36">
       <span className="sh-depth absolute -inset-10 -z-10" style={depth(-38)}><TacticalLines className="text-accent/35" /></span>
-      <Reveal><h2 style={depth(18)} className="sh-depth text-[clamp(2.75rem,10.5vw,10.5rem)] font-black leading-[0.86] tracking-[-0.045em]"><WipeLines lines={['Votre prochain', 'titulaire est', 'déjà sur la carte.']} /></h2></Reveal>
+      <Reveal><h2 style={depth(18)} className="sh-depth text-[clamp(2.75rem,10.5vw,10.5rem)] font-black leading-[0.86] tracking-[-0.045em]"><WipeLines lines={['La prochaine', 'star joue', 'déjà quelque part.']} /></h2></Reveal>
       <div className="mt-10 flex flex-wrap gap-3">
-        <ButtonLink to="/register?next=/mission" size="lg">Le trouver</ButtonLink>
+        <ButtonLink to="/register?next=/releve" size="lg">La trouver</ButtonLink>
         <ButtonLink to="/login" size="lg" variant="secondary">J’ai déjà un compte</ButtonLink>
       </div>
     </Scene>

@@ -1,0 +1,1 @@
+export { HeirsPage } from './HeirsPage'

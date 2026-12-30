@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { PlayerSearch } from '@/features/players/PlayerSearch'
+import { ageOf, isGoalkeeper } from '@/features/players/stats'
+import { usePlayers } from '@/features/players/store'
+import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
+import type { MetricGap, TwinMatch } from '@/features/twins/types'
+import { toApiError } from '@/lib/api'
+import { inline, money, num, plural, roleLabel } from '@/lib/format'
+import { remember } from '@/lib/recent'
+import { Button, ButtonLink, CountUp, cx, CutOut, EmptyState, FaceReveal, Icon, LoadingRows, Marquee, showToast, WipeLines } from '@/ui'
+import { DISCOVERY_VALUE, heirsOf, STAR_AGE, type Heirs } from './heirs'
+
+/** "La relève": a star everybody knows, and the kid who already plays like him. */
+export function HeirsPage() {
+  const [params, setParams] = useSearchParams()
+  const id = Number(params.get('player')) || null
+  const pick = (next: number) => { setParams({ player: String(next) }); window.scrollTo({ top: 0 }) }
+  return id ? <Succession key={id} id={id} onPick={pick} /> : <Choose onPick={pick} />
+}
+
+/** Which star? The best known ones walk past. */
+function Choose({ onPick }: { onPick: (id: number) => void }) {
+  const { players, load } = usePlayers()
+  useEffect(() => load(), [load])
+  const rows = useMemo(() => {
+    const stars = players.filter((p) => !isGoalkeeper(p) && p.goalsP90 != null && (ageOf(p) ?? 0) >= STAR_AGE).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)).slice(0, 36)
+    return [stars.filter((_, i) => i % 2 === 0), stars.filter((_, i) => i % 2 === 1)]
+  }, [players])
+  return (
+    <>
+      <header>
+        <h1 className="is-in font-black leading-[0.85] tracking-[-0.05em]">
+          <span className="block text-[clamp(2.7rem,9vw,9rem)] [font-stretch:116%]"><WipeLines lines={['Qui est']} /></span>
+          <span className="block text-[clamp(3.4rem,13vw,13rem)] text-accent [font-stretch:66%]"><WipeLines lines={['votre star ?']} delay={140} /></span>
+        </h1>
+        <p className="mt-5 max-w-[46ch] text-lg text-muted">Donnez son nom. ScoutHub cherche, chez les jeunes des cinq grands championnats, celui qui joue déjà comme lui.</p>
+        <div className="mt-6 max-w-md"><PlayerSearch label="Votre star" onPick={(p) => onPick(p.id)} /></div>
+      </header>
+      {rows[0].length > 0 && (
+        <section aria-label="Ou choisissez parmi les plus connus" className="-mx-4 mt-10 grid gap-2 sm:-mx-8 lg:-mx-10">
+          {rows.map((row, i) => (
+            <Marquee key={i} seconds={95 + i * 20} reverse={i === 1}>
+              {row.map((p) => (
+                <button key={p.id} type="button" onClick={() => onPick(p.id)} className="group relative mr-3 h-52 w-40 sm:h-64 sm:w-48">
+                  <span aria-hidden="true" className="absolute inset-x-3 bottom-9 h-9 rounded-[50%] border-2 border-line/30 bg-[radial-gradient(closest-side,rgb(var(--sh-accent)/0.0),transparent)] transition-[border-color,box-shadow] duration-300 group-hover:border-accent group-hover:shadow-[0_0_50px_12px_rgb(var(--sh-accent)/.3)]" />
+                  <CutOut id={p.id} name={p.name} className="!bottom-12 !h-36 !w-36 group-hover:!scale-110 sm:!h-48 sm:!w-48" />
+                  <span className="absolute inset-x-0 bottom-0 truncate text-center font-display text-lg font-black tracking-[-0.03em] [font-stretch:80%] group-hover:text-accent">{p.name}</span>
+                </button>
+              ))}
+            </Marquee>
+          ))}
+        </section>
+      )}
+    </>
+  )
+}
+
+function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }) {
+  const [data, setData] = useState<Heirs | null>(null)
+  const [error, setError] = useState('')
+  const [index, setIndex] = useState(0)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    let live = true
+    heirsOf(id).then((d) => {
+      if (!live) return
+      setData(d)
+      remember({ kind: 'twins', to: `/releve?player=${id}`, label: `La relève de ${d.star.target.name}`, detail: d.heirs[0]?.player.name ?? '' })
+    }).catch((e) => live && setError(toApiError(e).message))
+    return () => { live = false }
+  }, [id])
+
+  if (error) return <EmptyState title="Pas de relève à montrer" action={<ButtonLink to="/releve">Choisir une autre star</ButtonLink>}>{error}</EmptyState>
+  if (!data) return <LoadingRows rows={4} className="h-24" label="Recherche de sa relève" />
+  const { target } = data.star, heir = data.heirs[index]
+  const star = { id: target.id!, name: target.name }
+
+  if (!heir) {
+    return (
+      <>
+        <div className="relative">
+          <h1 className="is-in text-[clamp(3rem,11vw,11rem)] font-black leading-[0.86] tracking-[-0.05em]"><WipeLines lines={['Personne.', 'Pas encore.']} /></h1>
+          <p className="mt-5 max-w-[50ch] text-lg text-muted">Aucun joueur de 23 ans ou moins, à moins de {money(DISCOVERY_VALUE)}, n’atteint la moitié des chiffres de <strong className="text-fg">{target.name}</strong> là où il est fort. C’est aussi à ça qu’on reconnaît une star.</p>
+        </div>
+        {data.kids.length > 0 && <Kids kids={data.kids} star={target.name} />}
+        <div className="mt-8 flex flex-wrap gap-3"><ButtonLink to="/releve">Choisir une autre star</ButtonLink><ButtonLink variant="secondary" to="/talents">Voir les moins de 18 ans</ButtonLink></div>
+      </>
+    )
+  }
+
+  const kid = { id: heir.player.id!, name: heir.player.name }
+  const share = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: `La relève de ${star.name}`, text: `${kid.name}, ${heir.player.age} ans, joue déjà comme ${star.name}.`, url })
+      else { await navigator.clipboard.writeText(url); showToast('Lien copié.') }
+    } catch { /* closed */ }
+  }
+
+  return (
+    <>
+      <Link to="/releve" className="-ml-1 mb-3 inline-flex items-center gap-1 rounded text-note font-medium text-muted hover:text-fg"><Icon name="back" className="h-4 w-4" />Changer de star</Link>
+      <header className="relative -mx-4 min-h-[38rem] sm:-mx-8 lg:-mx-10 lg:min-h-[44rem]">
+        <FaceReveal key={`${kid.id}-${shown}`} photo front={shown ? kid : star} back={shown ? star : kid} className="sh-relay !absolute inset-0">
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/25 to-transparent" />
+        </FaceReveal>
+        <div className="pointer-events-none absolute inset-x-4 bottom-0 sm:inset-x-8 lg:inset-x-10">
+          <p className="text-lg font-semibold text-fg/90">La relève de {star.name}</p>
+          <h1 key={kid.id} className="is-in text-[clamp(3rem,11.5vw,11.5rem)] font-black leading-[0.82] tracking-[-0.055em] text-accent"><WipeLines lines={kid.name.includes(' ') ? [kid.name.slice(0, kid.name.indexOf(' ')), kid.name.slice(kid.name.indexOf(' ') + 1)] : [kid.name]} /></h1>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+            <dl className="flex flex-wrap gap-x-10 gap-y-3">
+              <Fact value={heir.player.age ?? 0} unit="ans" label={[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(', ')} />
+              <Fact value={heir.score} unit="%" label="de jeu en commun" />
+              {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher : ${money(heir.player.marketValue)} contre ${money(target.marketValue)}`} />}
+            </dl>
+            <div className="pointer-events-auto flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => setShown((s) => !s)}>{shown ? `Revoir ${star.name}` : 'Le voir en entier'}</Button>
+              <ShortlistButton player={kid} />
+              <Button variant="ghost" onClick={() => void share()}>Partager</Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <Common star={star.name} heir={heir} strengths={data.star.strengths} />
+
+      {data.heirs.length > 1 && (
+        <section aria-labelledby="autres" className="mt-16">
+          <h2 id="autres" className="text-section">{data.maxAge > 21 ? 'Aucun de moins de 21 ans : voici les moins de 23' : 'Ils jouent aussi comme lui'}</h2>
+          <ul className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-6">
+            {data.heirs.map((h, i) => (
+              <li key={h.player.id}>
+                <button type="button" aria-pressed={i === index} onClick={() => { setIndex(i); setShown(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group relative h-60 w-44 text-center sm:w-52">
+                  <span aria-hidden="true" className={cx('absolute inset-x-6 bottom-[3.6rem] h-9 rounded-[50%] border-2 transition-[border-color,box-shadow] duration-300 group-hover:border-accent group-hover:shadow-[0_0_50px_12px_rgb(var(--sh-accent)/.3)]', i === index ? 'border-accent shadow-[0_0_50px_12px_rgb(var(--sh-accent)/.3)]' : 'border-line/30')} />
+                  <CutOut id={h.player.id!} name={h.player.name} className="!bottom-[4.6rem] !h-36 !w-36 group-hover:!scale-110" />
+                  <span className="absolute inset-x-0 bottom-0">
+                    <span className={cx('block truncate font-display text-xl font-black tracking-[-0.03em] [font-stretch:80%]', i === index && 'text-accent')}>{h.player.name}</span>
+                    <span className="block text-note text-muted">{h.player.age} ans, {num(h.score)} % en commun</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {data.kids.length > 0 && <Kids kids={data.kids} star={target.name} />}
+
+      <div className="mt-16 flex flex-wrap items-end justify-between gap-6 border-t border-line/20 pt-8">
+        <div className="w-full max-w-md"><PlayerSearch label="Une autre star ?" clearOnPick onPick={(p) => onPick(p.id)} /></div>
+        <div className="flex flex-wrap gap-2"><ButtonLink variant="secondary" to={`/players/${kid.id}`}>La fiche de {kid.name}</ButtonLink><ButtonLink variant="ghost" to={`/twins?player=${star.id}&twin=${kid.id}`}>Les mettre face à face</ButtonLink></div>
+      </div>
+      <p className="mt-6 max-w-[72ch] text-note text-muted">Comparés sur huit gestes par 90 minutes, saison 2024–25. Un jeune qui joue comme lui n’est pas promis à la même carrière : c’est une bonne raison d’aller le voir. Les équipes de jeunes et les académies n’ont pas de statistiques publiques, on part donc de ceux qui jouent déjà avec les pros.</p>
+    </>
+  )
+}
+
+function Fact({ value, unit, label }: { value: number; unit: string; label: string }) {
+  return (
+    <div>
+      <dd className="font-display text-[clamp(2.2rem,5vw,4.4rem)] font-black leading-[0.9] tracking-[-0.05em]"><CountUp value={value} /> <span className="text-[0.45em]">{unit}</span></dd>
+      <dt className="mt-1 max-w-[26ch] text-note text-muted">{label}</dt>
+    </div>
+  )
+}
+
+/** The two of them on the same gestures: two bars that grow from the middle, his on the left, the kid's on the right. */
+function Common({ star, heir, strengths }: { star: string; heir: TwinMatch; strengths: string[] }) {
+  const gaps = heir.breakdown.filter((g) => !flat(g)).sort((a, b) => Number(strengths.includes(b.key)) - Number(strengths.includes(a.key)) || a.lost - b.lost).slice(0, 5)
+  const special = gaps.filter((g) => strengths.includes(g.key)).map((g) => inline(g.label))
+  return (
+    <section aria-labelledby="commun" className="mt-14">
+      <h2 id="commun" className="max-w-[24ch] text-[clamp(1.8rem,4.4vw,3.8rem)] font-black leading-[0.95] tracking-[-0.04em]">{special.length ? `Même force : ${special.slice(0, 2).join(' et ')}.` : 'Le même jeu, geste par geste.'}</h2>
+      <div className="mt-6 grid grid-cols-2 text-note font-semibold"><span className="text-blue">{star}</span><span className="text-right text-accent">{heir.player.name}</span></div>
+      <ul key={heir.player.id} className="mt-1 divide-y divide-line/15">{gaps.map((g, i) => <Gesture key={g.key} gap={g} order={i} />)}</ul>
+      <p className="mt-2 text-note text-muted">Par 90 minutes. La longueur dit leur rang parmi les joueurs de leur poste.</p>
+    </section>
+  )
+}
+
+/** Nothing to compare: neither of them does it. */
+const flat = (g: MetricGap) => g.targetValue < 0.05 && g.twinValue < 0.05
+
+function Gesture({ gap: g, order }: { gap: MetricGap; order: number }) {
+  const bar = 'block h-3 rounded-full motion-safe:animate-[sh-page_500ms_both]'
+  return (
+    <li className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 py-3.5 sm:gap-x-6">
+      <span className="flex items-center justify-end gap-3"><span className="font-display text-xl font-black">{num(g.targetValue, 1)}</span><span className="flex w-full justify-end"><i className={cx(bar, 'bg-blue')} style={{ width: `${Math.max(4, g.targetPercentile)}%`, animationDelay: `${order * 70}ms` }} /></span></span>
+      <span className="w-28 text-center font-semibold leading-tight sm:w-44">{g.label}</span>
+      <span className="flex items-center gap-3"><span className="flex w-full"><i className={cx(bar, 'bg-accent')} style={{ width: `${Math.max(4, g.twinPercentile)}%`, animationDelay: `${order * 70 + 40}ms` }} /></span><span className="font-display text-xl font-black">{num(g.twinValue, 1)}</span></span>
+    </li>
+  )
+}
+
+function Kids({ kids, star }: { kids: Heirs['kids']; star: string }) {
+  return (
+    <section aria-labelledby="ados" className="mt-16">
+      <h2 id="ados" className="text-section">Encore plus jeunes : {plural(kids.length, 'ado')} dont le modèle le plus proche est {star}</h2>
+      <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+        {kids.slice(0, 6).map((k) => <li key={k.id}><Link to={`/players/${k.id}`} className="sh-stretch font-display text-[clamp(1.5rem,3.4vw,2.6rem)] font-black tracking-[-0.035em] hover:text-accent">{k.name}</Link> <span className="text-note text-muted">{k.age} ans, {k.club}</span></li>)}
+      </ul>
+    </section>
+  )
+}

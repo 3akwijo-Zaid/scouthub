@@ -9,10 +9,10 @@ import raw from './points.json'
 const ROLES = ['Left-Back', 'Centre-Back', 'Right-Back', 'Defensive Midfield', 'Left Midfield', 'Central Midfield', 'Right Midfield', 'Attacking Midfield', 'Left Winger', 'Second Striker', 'Right Winger', 'Centre-Forward']
 
 const STEPS = [
-  { title: 'Un départ. Un trou.', text: 'Votre latéral droit s’en va. En face, 1 566 joueurs de champ dans les cinq grands championnats.' },
+  { title: 'Un nom que tout le monde connaît.', text: 'Achraf Hakimi. En face, 1 566 joueurs de champ dans les cinq grands championnats.' },
   { title: 'Rangés par style, pas par réputation.', text: 'Huit mesures par 90 minutes. Deux points voisins font la même chose sur le terrain.' },
-  { title: 'Ceux que vous pouvez payer.', text: 'Un latéral droit, 30 M€ au maximum, dix matchs complets : il en reste 112.' },
-  { title: 'Cinq noms. Vous décidez.', text: 'Pourquoi eux, ce qui les sépare de lui et leur prix, dans une note prête pour la réunion.' },
+  { title: 'On écarte les autres stars.', text: 'Un latéral droit, 30 M€ au maximum, dix matchs complets : il en reste 112.' },
+  { title: 'Cinq noms à découvrir.', text: 'Pourquoi eux, et ce qui les sépare de lui, geste par geste.' },
 ]
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)

@@ -18,7 +18,7 @@ import { PASSWORD_MAX, PASSWORD_MIN, checkEmail, checkNewPassword, firstInvalid,
 type Mission = Extract<Role, 'SCOUT' | 'RECRUITER' | 'ANALYST'>
 
 const MISSIONS: { value: Mission; title: string; text: string }[] = [
-  { value: 'SCOUT', title: 'Repérer sur le terrain', text: 'Observer des matchs et rédiger des rapports depuis le stade.' },
+  { value: 'SCOUT', title: 'Dénicher les futures stars', text: 'Partir d’un joueur que vous aimez, trouver le jeune qui joue comme lui et aller le voir.' },
   { value: 'RECRUITER', title: 'Recruter des joueurs', text: 'Suivre des cibles, comparer des profils, estimer leur juste valeur.' },
   { value: 'ANALYST', title: 'Analyser des données', text: 'Importer des fichiers, comparer les joueurs et les clubs.' },
 ]

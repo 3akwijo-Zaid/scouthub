@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { hasRole, useSession } from '@/features/auth/session'
 import { CompareButton } from '@/features/compare/CompareButton'
+import { STAR_AGE } from '@/features/heirs/heirs'
 import { MetricRadar, type RadarSeries } from '@/features/compare/MetricRadar'
 import { listReports, type ReportSummary } from '@/features/copilot/api'
 import { ObserveDialog } from '@/features/observations/ObserveDialog'
@@ -86,7 +87,9 @@ export function PlayerPage() {
   }
 
   const age = ageOf(player)
-  const scout = hasRole(user, 'SCOUT'), asks = hasRole(user, 'RECRUITER', 'ADMIN')
+  const club = hasRole(user, 'RECRUITER', 'ANALYST', 'ADMIN')
+  // an established player leads to his heir; only a young one is worth a trip to the stadium
+  const established = (age ?? 0) >= STAR_AGE
   const role = roleLabel(player.subPosition ?? player.position)
   const share = async () => {
     const url = `${window.location.origin}/players/${player.id}`
@@ -153,8 +156,8 @@ export function PlayerPage() {
             </Pitch>
           )}
           <div className="flex flex-wrap gap-2">
-            <FieldButton player={player} />
-            {!isGoalkeeper(player) && player.goalsP90 != null && !scout && <ButtonLink variant={asks ? 'secondary' : 'primary'} to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>}
+            {established && !isGoalkeeper(player) && player.goalsP90 != null ? <ButtonLink to={`/releve?player=${player.id}`}>Voir sa relève</ButtonLink> : <FieldButton player={player} />}
+            {!isGoalkeeper(player) && player.goalsP90 != null && club && <ButtonLink variant="secondary" to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>}
             <ShortlistButton player={player} />
             <CompareButton player={player} />
             <Button variant="secondary" onClick={() => void share()}>Partager</Button>

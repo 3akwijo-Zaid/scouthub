@@ -21,24 +21,26 @@ interface NavItem {
   roles?: Role[]
 }
 
-/** In the order of the work: a player leaves, find who could come, decide. `bar`: also in the top bar, for everybody or for some roles. */
+/** A fan starts from a star and finds the young player who comes after him; a club also replaces who leaves. `bar`: also in the top bar, for everybody or for some roles. */
+const CLUB: Role[] = ['RECRUITER', 'ANALYST', 'ADMIN']
 const NAV: NavItem[] = [
-  { to: '/demandes', label: 'Demandes', text: 'Qui va voir qui', roles: ['SCOUT', 'RECRUITER', 'ADMIN'], bar: ['SCOUT'] },
-  // a scout is sent to see players: his requests take the place of the mission in the bar
-  { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', bar: ['RECRUITER', 'ANALYST', 'ADMIN'] },
-  { to: '/players', label: 'Joueurs', text: 'Chercher par poste, âge, championnat', bar: true },
+  { to: '/releve', label: 'La relève', text: 'Votre star, et le jeune qui joue comme lui', bar: true },
   { to: '/talents', label: 'One to watch', text: 'Les moins de 18 ans qui jouent déjà', bar: true },
-  { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face', bar: true },
+  { to: '/demandes', label: 'Demandes', text: 'Qui va voir qui', roles: ['SCOUT', 'RECRUITER', 'ADMIN'], bar: ['SCOUT'] },
+  { to: '/players', label: 'Joueurs', text: 'Chercher par poste, âge, championnat', bar: true },
   { to: '/galaxy', label: 'Player Galaxy', text: 'La carte des styles de jeu', bar: true },
+  { to: '/shortlist', label: 'Shortlist', text: 'Ceux que vous suivez, et votre onze', bar: true },
+  { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', roles: CLUB, bar: CLUB },
+  { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face' },
   { to: '/comparer', label: 'Comparer', text: 'Deux à quatre joueurs côte à côte' },
-  { to: '/shortlist', label: 'Shortlist', text: 'Vos cibles et leur pipeline', bar: true },
   { to: '/copilot', label: 'Copilot', text: 'Interroger les rapports des scouts' },
   { to: '/dashboards', label: 'Clubs et ligues', text: 'Valeur, âge et contrats des effectifs' },
-  { to: '/datasets', label: 'Cohortes', text: 'Importer et contrôler des fichiers' },
-  { to: '/qualite', label: 'Qualité des données', text: 'Fraîcheur et couverture' },
+  { to: '/datasets', label: 'Cohortes', text: 'Importer et contrôler des fichiers', roles: ['ANALYST', 'ADMIN'] },
+  { to: '/qualite', label: 'Qualité des données', text: 'Fraîcheur et couverture', roles: ['ANALYST', 'ADMIN'] },
   { to: '/glossaire', label: 'Glossaire', text: 'Le sens des chiffres' },
   { to: '/admin/users', label: 'Comptes', text: 'Rôles et accès', roles: ['ADMIN'] },
 ]
+
 
 const UNREAD_POLL_MS = 60_000
 
@@ -213,20 +215,18 @@ function FullMenu({ user, onClose }: { user: User; onClose: () => void }) {
 }
 
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
-  const scout = useSession((s) => s.user?.role === 'SCOUT')
   const toSee = useToSee()
   const item = 'flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium'
   const link = ({ isActive }: { isActive: boolean }) => cx(item, isActive ? 'text-accent' : 'text-muted')
   return (
     <nav aria-label="Accès rapide" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavLink to="/" end className={link}><Icon name="home" />Accueil</NavLink>
-      {scout ? <NavLink to="/demandes" className={link}><span className="relative"><Icon name="mission" />{toSee > 0 && <i aria-hidden="true" className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent" />}</span>Demandes</NavLink>
-        : <NavLink to="/mission" className={link}><Icon name="mission" />Mission</NavLink>}
+      <NavLink to="/releve" className={link}><Icon name="mission" />La relève</NavLink>
       <NavLink to="/players" className={link}><Icon name="search" />Joueurs</NavLink>
       <NavLink to="/shortlist" className={link}>
         {({ isActive }) => <><Shirt kit={isActive ? 'home' : 'empty-dark'} className="h-5 w-6" />Shortlist</>}
       </NavLink>
-      <button type="button" onClick={onMenu} aria-haspopup="dialog" className={cx(item, 'text-muted')}><Icon name="menu" />Menu</button>
+      <button type="button" onClick={onMenu} aria-haspopup="dialog" className={cx(item, 'text-muted')}><span className="relative"><Icon name="menu" />{toSee > 0 && <i aria-hidden="true" className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent" />}</span>Menu</button>
     </nav>
   )
 }
