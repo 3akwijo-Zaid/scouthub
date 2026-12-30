@@ -11,31 +11,38 @@ export function Why({ result, match }: { result: TwinResponse; match: TwinMatch 
   const shared = sharedStrengths(match, strengths)
   const apart = differences(match, strengths)
   return (
-    <section aria-labelledby="why" className="rounded-panel bg-raised p-5 sm:p-7">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h3 id="why" className="text-[clamp(1.75rem,3.2vw,2.75rem)] font-black leading-none tracking-[-0.04em]">Pourquoi lui ?</h3>
-        <p className="text-lg font-semibold text-accent">{verdict(match.score)}</p>
+    <section aria-labelledby="why">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+        <h3 id="why" className="text-[clamp(2rem,4vw,3.25rem)] font-black leading-[0.9] tracking-[-0.05em]">
+          Pourquoi lui<span className="text-accent"> ?</span>
+        </h3>
+        <p className="font-display text-xl font-black leading-none tracking-[-0.03em] text-accent [font-stretch:75%] sm:text-2xl">{verdict(match.score)}</p>
       </div>
 
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <Reason title={shared.length > 0 ? `Il a ce qui rend ${target.name} rare` : `${target.name} est complet, lui aussi`}>
-          {shared.length === 0 && <p className="mb-4 text-muted">Aucune statistique de {target.name} ne sort du lot parmi les {peers}. Son Statistical Twin est celui qui lui ressemble partout. L’essentiel de leur métier :</p>}
-          <ul className="grid gap-4">
+          {shared.length === 0 && <p className="mb-5 text-muted">Aucune statistique de {target.name} ne sort du lot parmi les {peers}. Son Statistical Twin est celui qui lui ressemble partout. L’essentiel de leur métier :</p>}
+          <ul className="grid gap-5">
             {(shared.length > 0 ? shared : mainNumbers(target, match)).map((m) => <Shared key={m.key} m={m} target={target.name} twin={twin.name} peers={peers} />)}
           </ul>
         </Reason>
 
-        <div className="grid content-start gap-8">
+        <div className="grid content-start gap-7">
           <Reason title={match.roleCost === 0 ? 'Il fait le même métier' : 'Il vient d’un poste voisin'}>
             <p>
-              {sameRole(target, twin) ? <>{capital(roleOf(twin))}, comme lui.</> : <>{capital(roleOf(twin))}, quand {target.name} est {roleOf(target)}.{match.roleCost > 0 && ` Cela lui coûte ${match.roleCost} points.`}</>}
+              {sameRole(target, twin) ? <><strong className="font-semibold">{capital(roleOf(twin))}</strong>, comme lui.</> : <><strong className="font-semibold">{capital(roleOf(twin))}</strong>, quand {target.name} est {roleOf(target)}.{match.roleCost > 0 && ` Cela lui coûte ${match.roleCost} points.`}</>}
               {twin.minutes != null && ` ${num(twin.minutes)} minutes jouées cette saison.`}
             </p>
           </Reason>
           <Reason title="Ce qui les sépare">
-            {apart.length === 0 ? <p>Aucun écart qui se verrait sur le terrain.</p> : (
-              <ul className="grid gap-1.5">
-                {apart.map((m) => <li key={m.key}>{m.label} : <strong>{num(m.twinValue, 2)}</strong> contre {num(m.targetValue, 2)} <span className="whitespace-nowrap text-muted">(−{num(m.lost, 1)} points)</span></li>)}
+            {apart.length === 0 ? <p className="text-muted">Aucun écart qui se verrait sur le terrain.</p> : (
+              <ul className="grid gap-2.5">
+                {apart.map((m) => (
+                  <li key={m.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line/15 pb-2 last:border-0 last:pb-0">
+                    <span><strong className="font-semibold">{m.label}</strong> : {num(m.twinValue, 2)} <span className="text-muted">contre {num(m.targetValue, 2)}</span></span>
+                    <span className="whitespace-nowrap rounded bg-warn/10 px-1.5 py-0.5 text-note font-bold text-warn">−{num(m.lost, 1)} pts</span>
+                  </li>
+                ))}
               </ul>
             )}
           </Reason>
@@ -43,9 +50,12 @@ export function Why({ result, match }: { result: TwinResponse; match: TwinMatch 
       </div>
 
       {result.setAside > 0 && (
-        <p className="mt-7 border-t border-line/25 pt-4 text-note text-muted">
-          {num(result.setAside)} des {num(result.candidates)} joueurs comparés ont été écartés : ils n’atteignent pas la moitié de ses chiffres en {metricNames(sharedStrengthsOf(result))}.
-        </p>
+        <div className="mt-8 flex items-center gap-4 rounded-2xl bg-bg/50 px-4 py-3.5 sm:px-5">
+          <span className="font-display text-3xl font-black leading-none [font-stretch:72%] text-fg sm:text-4xl">{num(result.setAside)}</span>
+          <p className="text-note text-muted">
+            des <strong className="font-semibold text-fg">{num(result.candidates)}</strong> joueurs comparés ont été écartés : ils n’atteignent pas la moitié de ses chiffres en <strong className="font-semibold text-fg">{metricNames(sharedStrengthsOf(result))}</strong>.
+          </p>
+        </div>
       )}
     </section>
   )
@@ -56,24 +66,37 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const sharedStrengthsOf = (r: TwinResponse) => r.strengths.flatMap((key) => r.targetProfile.find((m) => m.key === key) ?? [])
 
 function Reason({ title, children }: { title: string; children: ReactNode }) {
-  return <div><h4 className="mb-3 text-lg font-bold leading-tight">{title}</h4>{children}</div>
+  return (
+    <div>
+      <h4 className="mb-3 font-display text-xl font-black leading-tight tracking-[-0.03em] [font-stretch:88%]">{title}</h4>
+      {children}
+    </div>
+  )
 }
 
 /** One statistic, both values on the same scale: the ranks inside the role. */
 function Shared({ m, target, twin, peers }: { m: MetricGap; target: string; twin: string; peers: string }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4">
-      <span className="font-semibold">{m.label}</span>
-      <span className="font-display text-2xl font-black [font-stretch:75%]"><span className="text-accent"><span className="sr-only">{twin} : </span>{num(m.twinValue, 2)}</span> <span className="text-base font-semibold text-muted">contre <span className="sr-only">{target} : </span>{num(m.targetValue, 2)}</span></span>
-      <span className="relative col-span-2 mt-2 block h-2 rounded-full bg-bg" aria-hidden="true">
-        <Mark at={m.targetPercentile} className="bg-blue" />
+    <li>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="font-semibold">{m.label}</span>
+        <span className="flex items-baseline gap-1.5 font-display leading-none [font-stretch:75%]">
+          <span className="text-3xl font-black text-accent sm:text-4xl"><span className="sr-only">{twin} : </span>{num(m.twinValue, 2)}</span>
+          <span className="font-sans text-note font-semibold text-muted">contre <span className="sr-only">{target} : </span>{num(m.targetValue, 2)}</span>
+        </span>
+      </div>
+      <span className="relative mt-2.5 block h-2.5 rounded-full bg-bg/80" aria-hidden="true">
+        <Mark at={m.targetPercentile} className="bg-sky" />
         <Mark at={m.twinPercentile} className="bg-accent" />
       </span>
-      <span className="col-span-2 mt-2 text-note text-muted">Devant {Math.round(m.twinPercentile)} % des {peers}{Math.round(m.targetPercentile) !== Math.round(m.twinPercentile) && `, ${target} devant ${Math.round(m.targetPercentile)} %`}</span>
+      <p className="mt-2 text-note text-muted">
+        Devant <strong className="font-semibold text-accent">{Math.round(m.twinPercentile)} %</strong> des {peers}
+        {Math.round(m.targetPercentile) !== Math.round(m.twinPercentile) && <> · {target} devant <strong className="font-semibold text-sky">{Math.round(m.targetPercentile)} %</strong></>}
+      </p>
     </li>
   )
 }
 
 function Mark({ at, className }: { at: number; className: string }) {
-  return <span className={cx('absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-raised', className)} style={{ left: `${Math.min(98, Math.max(2, at))}%` }} />
+  return <span className={cx('absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-mist', className)} style={{ left: `${Math.min(98, Math.max(2, at))}%` }} />
 }

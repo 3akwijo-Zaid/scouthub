@@ -5,6 +5,7 @@ import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { Button, ButtonLink, CountUp, Crest, cx, depth, Poster, Scene, useSeen } from '@/ui'
 import { decimal, money, ordinalPercentile, subtitle, valueVerdict } from '../format'
 import type { TwinMatch, TwinPlayer, TwinResponse } from '../types'
+import { PlayerPill } from './PlayerPill'
 import { Why } from './Why'
 
 /**
@@ -37,28 +38,55 @@ export function MirrorCard({ result, match, onDownload, downloading, onShare }: 
 
       <div className="p-5 sm:p-9">
         <Why result={result} match={match} />
-        <ol ref={bars} key={twin.id ?? twin.name} className={cx('mt-9 grid gap-4', seen && 'is-in')}>
+
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <h3 className="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-black leading-none tracking-[-0.04em]">Le duel par 90 minutes</h3>
+          <div className="flex flex-wrap items-center gap-2" aria-label="Légende">
+            <PlayerPill name={target.name} tone="target" />
+            <PlayerPill name={twin.name} tone="twin" />
+          </div>
+        </div>
+
+        <ol ref={bars} key={twin.id ?? twin.name} className={cx('mt-5 grid gap-4', seen && 'is-in')}>
           {match.breakdown.map((m, i) => {
             const strong = strengths.includes(m.key)
             const far = m.lost >= 4 && !(strong && m.twinValue >= m.targetValue)
+            const targetBetter = m.targetValue > m.twinValue
+            const twinBetter = m.twinValue > m.targetValue
             return (
-              <li key={m.key} className="group grid grid-cols-[2.75rem_1fr_1fr_2.75rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[3.25rem_1fr_13rem_1fr_3.25rem]">
-                <span className="text-right text-lg font-bold">{decimal(m.targetValue)}</span>
+              <li key={m.key} className="group grid grid-cols-[2.75rem_1fr_1fr_2.75rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[3.5rem_1fr_13rem_1fr_3.5rem]">
+                <span className={cx('text-right font-display text-xl font-black leading-none tabular-nums [font-stretch:75%] sm:text-2xl', targetBetter ? 'text-sky' : twinBetter ? 'text-muted' : 'text-fg')} title={`${target.name}${targetBetter ? ' · meilleur' : ''}`}>
+                  {targetBetter && <><span aria-hidden="true" className="mr-1 align-middle text-[0.55em]">▲</span><span className="sr-only">meilleur : </span></>}
+                  {decimal(m.targetValue)}
+                </span>
                 <Bar percent={m.targetPercentile} name={target.name} side="left" order={i} />
-                <span className="order-first col-span-4 text-center font-semibold sm:order-none sm:col-span-1">
-                  {m.label}{(strong || far) && <span className={cx('block text-note font-medium leading-tight', far ? 'text-warn' : 'text-accent')}>{far ? 'écart net' : `force de ${target.name}`}</span>}
+                <span className="order-first col-span-4 text-center sm:order-none sm:col-span-1">
+                  <span className="block font-semibold leading-tight">{m.label}</span>
+                  {(strong || far) && (
+                    <span className={cx('mt-0.5 inline-flex items-center gap-1 text-note font-semibold leading-tight', far ? 'text-warn' : 'text-accent')}>
+                      <span className={cx('h-1.5 w-1.5 rounded-full', far ? 'bg-warn' : 'bg-accent')} aria-hidden="true" />
+                      {far ? 'Écart net' : 'Force'}
+                    </span>
+                  )}
                 </span>
                 <Bar percent={m.twinPercentile} name={twin.name} side="right" order={i} />
-                <span className="text-lg font-bold">{decimal(m.twinValue)}</span>
+                <span className={cx('font-display text-xl font-black leading-none tabular-nums [font-stretch:75%] sm:text-2xl', twinBetter ? 'text-accent' : targetBetter ? 'text-muted' : 'text-fg')} title={`${twin.name}${twinBetter ? ' · meilleur' : ''}`}>
+                  {twinBetter && <><span aria-hidden="true" className="mr-1 align-middle text-[0.55em]">▲</span><span className="sr-only">meilleur : </span></>}
+                  {decimal(m.twinValue)}
+                </span>
               </li>
             )
           })}
         </ol>
 
-        <div className="mt-9 flex flex-wrap items-end justify-between gap-5">
-          <div className="max-w-[48ch] text-note text-muted">
-            {verdict && <p className={cx('mb-1 font-display text-2xl font-black tracking-[-0.03em]', verdict.cheaper ? 'text-up' : 'text-warn')}>{twin.name} est {verdict.text}.</p>}
-            <p>Barres : rang parmi les {peers}. Chiffres : valeurs par 90 minutes.</p>
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-t border-line/20 pt-6">
+          <div className="max-w-[52ch]">
+            {verdict && (
+              <p className={cx('font-display text-[clamp(1.5rem,2.8vw,2.25rem)] font-black leading-[0.95] tracking-[-0.04em] [font-stretch:80%]', verdict.cheaper ? 'text-up' : 'text-warn')}>
+                {twin.name} est {verdict.text}.
+              </p>
+            )}
+            <p className={cx('text-note text-muted', verdict && 'mt-2')}>Barres : rang parmi les {peers}. Chiffres : valeurs par 90 minutes.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {target.id != null && <ButtonLink to={`/mission?player=${target.id}`}>Remplacer {target.name}</ButtonLink>}
@@ -75,7 +103,7 @@ export function MirrorCard({ result, match, onDownload, downloading, onShare }: 
 
 function Bar({ percent, name, side, order }: { percent: number; name: string; side: 'left' | 'right'; order: number }) {
   return (
-    <span className={cx('flex h-5 overflow-hidden rounded-full bg-raised', side === 'left' && 'justify-end')} title={`${name} : ${ordinalPercentile(percent)} rang sur 100`}>
+    <span className={cx('flex h-5 overflow-hidden rounded-full bg-raised sm:h-6', side === 'left' && 'justify-end')} title={`${name} : ${ordinalPercentile(percent)} rang sur 100`}>
       <span className={cx('sh-grow h-full rounded-full', side === 'left' ? 'bg-blue' : 'bg-accent')}
         style={{ width: `${Math.max(3, percent)}%`, '--from': side === 'left' ? 'right' : 'left', '--d': `${order * 60}ms` } as CSSProperties} />
     </span>
