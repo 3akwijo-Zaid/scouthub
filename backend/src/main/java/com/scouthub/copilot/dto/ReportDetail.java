@@ -12,5 +12,11 @@ public record ReportDetail(
         String body,
         Long playerId,
         int chunks,
-        OffsetDateTime createdAt) {
+        OffsetDateTime createdAt,
+        String authorEmail,
+        OffsetDateTime updatedAt) {
+
+    public ReportDetail(long id, String title, String body, Long playerId, int chunks, OffsetDateTime createdAt) {
+        this(id, title, body, playerId, chunks, createdAt, null, null);
+    }
 }

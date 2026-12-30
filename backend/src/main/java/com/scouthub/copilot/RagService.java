@@ -91,6 +91,12 @@ public class RagService {
     /** Paginated report list, newest first, optionally restricted to one player. */
     @Transactional(readOnly = true)
     public PagedReports listReports(Long playerId, int page, int size) {
+        return listReports(playerId, null, page, size);
+    }
+
+    /** Same list, with an optional full-text search on the title and the body. */
+    @Transactional(readOnly = true)
+    public PagedReports listReports(Long playerId, String q, int page, int size) {
         if (page < 0) {
             throw new ReportQueryException("Le numéro de page doit être positif ou nul.");
         }
@@ -100,18 +106,74 @@ public class RagService {
         if (playerId != null && playerId <= 0) {
             throw new ReportQueryException("L'identifiant de joueur doit être strictement positif.");
         }
+        String query = q == null ? "" : q.trim();
+        if (query.length() > 200) {
+            throw new ReportQueryException("La recherche ne doit pas dépasser 200 caractères.");
+        }
         long offset = (long) page * size;
         if (offset > Integer.MAX_VALUE) {
             throw new ReportQueryException("Le numéro de page est trop grand.");
         }
-        long total = repository.countReports(playerId);
+        long total = query.isEmpty() ? repository.countReports(playerId) : repository.countReports(playerId, query);
         if (total == 0 || offset >= total) {
             return new PagedReports(List.of(), total, page, size);
         }
-        List<ReportSummary> content = repository.findReports(playerId, size, (int) offset).stream()
+        List<ReportSummary> content = (query.isEmpty()
+                ? repository.findReports(playerId, size, (int) offset)
+                : repository.findReports(playerId, query, size, (int) offset)).stream()
                 .map(RagService::toSummary)
                 .toList();
         return new PagedReports(content, total, page, size);
+    }
+
+    /**
+     * Edits a report then re-indexes it: the old chunks are replaced by new embeddings computed
+     * before touching the database, so an Ollama failure leaves the report unchanged.
+     * Only the author or an admin may edit.
+     */
+    @Transactional
+    public ReportCreated updateReport(long id, CreateReportRequest request, String actorEmail, boolean admin) {
+        RagRepository.ReportDetailRow existing = repository.findReport(id)
+                .orElseThrow(() -> new ReportNotFoundException(id));
+        if (!canModify(existing.authorEmail(), actorEmail, admin)) {
+            throw new ReportAccessDeniedException(id);
+        }
+        if (request.playerId() != null && !repository.playerExists(request.playerId())) {
+            throw new PlayerNotFoundException(request.playerId());
+        }
+        String title = request.title().trim();
+        String body = request.body().strip();
+        List<String> chunks = ReportChunker.chunk(body);
+        List<float[]> embeddings = new ArrayList<>(chunks.size());
+        for (String chunk : chunks) {
+            embeddings.add(checkedEmbedding(ollama.embed(chunk)));
+        }
+        if (repository.updateReport(id, request.playerId(), title, body) == 0) {
+            throw new ReportNotFoundException(id);
+        }
+        repository.deleteChunks(id);
+        for (int i = 0; i < chunks.size(); i++) {
+            repository.insertChunk(id, i, chunks.get(i), RagRepository.vectorLiteral(embeddings.get(i)));
+        }
+        return new ReportCreated(id, title, request.playerId(), chunks.size());
+    }
+
+    /** Deletes a report and its chunks. Only the author or an admin may delete. */
+    @Transactional
+    public void deleteReport(long id, String actorEmail, boolean admin) {
+        RagRepository.ReportDetailRow existing = repository.findReport(id)
+                .orElseThrow(() -> new ReportNotFoundException(id));
+        if (!canModify(existing.authorEmail(), actorEmail, admin)) {
+            throw new ReportAccessDeniedException(id);
+        }
+        repository.deleteReport(id);
+    }
+
+    static boolean canModify(String authorEmail, String actorEmail, boolean admin) {
+        if (admin) {
+            return true;
+        }
+        return authorEmail != null && actorEmail != null && authorEmail.equalsIgnoreCase(actorEmail);
     }
 
     @Transactional(readOnly = true)
@@ -187,11 +249,13 @@ public class RagService {
     }
 
     private static ReportSummary toSummary(RagRepository.ReportSummaryRow row) {
-        return new ReportSummary(row.id(), row.title(), row.playerId(), row.chunks(), row.createdAt());
+        return new ReportSummary(row.id(), row.title(), row.playerId(), row.chunks(), row.createdAt(),
+                row.authorEmail(), row.updatedAt());
     }
 
     private static ReportDetail toDetail(RagRepository.ReportDetailRow row) {
-        return new ReportDetail(row.id(), row.title(), row.body(), row.playerId(), row.chunks(), row.createdAt());
+        return new ReportDetail(row.id(), row.title(), row.body(), row.playerId(), row.chunks(), row.createdAt(),
+                row.authorEmail(), row.updatedAt());
     }
 
     private static float[] checkedEmbedding(float[] embedding) {

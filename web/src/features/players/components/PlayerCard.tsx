@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { CompareButton } from '@/features/compare/CompareButton'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { money, num, roleLabel } from '@/lib/format'
 import { Crest, Icon, Portrait } from '@/ui'
@@ -19,7 +20,10 @@ export function PlayerCard({ player: p, note, actionLabel, onAction }: { player:
       <span className="absolute inset-0 -z-10 bg-gradient-to-t from-bg via-bg/35 to-transparent" aria-hidden="true" />
       <div className="absolute inset-x-3 top-3 flex items-start justify-between">
         <Crest playerId={p.id} className="h-8 w-8" />
-        {!onAction && <span className="relative z-20 rounded-full bg-bg/80"><ShortlistButton compact player={p} /></span>}
+        <span className="relative z-20 flex items-center gap-1 rounded-full bg-bg/70 p-0.5">
+          <CompareButton compact player={p} />
+          <ShortlistButton compact player={p} />
+        </span>
       </div>
       <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
         <h3 className="text-[clamp(1.25rem,2vw,1.75rem)] font-black leading-[0.95] tracking-[-0.03em]">

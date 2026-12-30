@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CompareButton } from '@/features/compare/CompareButton'
+import { MetricRadar, type RadarSeries } from '@/features/compare/MetricRadar'
 import { listReports, type ReportSummary } from '@/features/copilot/api'
 import { PlayerObservations } from '@/features/observations/PlayerObservations'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
@@ -13,13 +15,13 @@ import { remember } from '@/lib/recent'
 import {
   Button, ButtonLink, Crest, cx, Delta, depth, EmptyState, FaceReveal, Facts, Icon,
   LoadingRows, PageHeader, Pitch, PlayerPhoto, Portrait, Scene, Section, Shirt, spot,
-  StatRow, Tag,
+  StatRow, Tag, showToast,
 } from '@/ui'
 import { getPlayer, type Player } from './api'
 import { PeerStrip } from './components/PeerStrip'
 import { ThisSeason } from './components/ThisSeason'
 import { spotFor } from './roles'
-import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueGap } from './stats'
+import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueGap, type MetricKey } from './stats'
 import { usePlayers } from './store'
 
 const FEET: Record<string, string> = { right: 'Droit', left: 'Gauche', both: 'Les deux' }
@@ -79,6 +81,13 @@ export function PlayerPage() {
 
   const age = ageOf(player)
   const role = roleLabel(player.subPosition ?? player.position)
+  const share = async () => {
+    const url = `${window.location.origin}/players/${player.id}`
+    try {
+      if (navigator.share) await navigator.share({ title: player.name, text: `Fiche ScoutHub de ${player.name}`, url })
+      else { await navigator.clipboard.writeText(url); showToast('Lien de la fiche copié.') }
+    } catch { /* the user closed the share sheet */ }
+  }
   const place = spotFor(player.subPosition) ?? spotFor({ Goalkeeper: 'Goalkeeper', Defender: 'Centre-Back', Midfield: 'Central Midfield', Attack: 'Centre-Forward' }[player.position ?? ''])
   const index = results.indexOf(id)
   const neighbour = (step: number) => (index >= 0 ? results[index + step] : undefined)
@@ -139,7 +148,11 @@ export function PlayerPage() {
           <div className="flex flex-wrap gap-2">
             {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>}
             <ShortlistButton player={player} />
+            <CompareButton player={player} />
+            <Button variant="secondary" onClick={() => void share()}>Partager</Button>
+            <Button variant="ghost" onClick={() => window.print()}>Imprimer</Button>
             {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink variant="ghost" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
+            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink variant="ghost" to={`/twins?player=${player.id}`}>Tous ses twins</ButtonLink>}
           </div>
         </div>
       </header>
@@ -173,7 +186,8 @@ function Cover({ player, twin, children }: { player: Player; twin: TwinMatch | n
 }
 
 function Performance({ player, players, ready, season }: { player: Player; players: Player[]; ready: boolean; season: string }) {
-  const group = useMemo(() => selectPeers(player, players), [player, players])
+  const [minMinutes, setMinMinutes] = useState(DEFAULT_MIN_MINUTES)
+  const group = useMemo(() => selectPeers(player, players, minMinutes), [player, players, minMinutes])
   const rows = useMemo(() => METRICS.flatMap((m) => {
     const value = player[m.key]
     if (typeof value !== 'number' || !Number.isFinite(value)) return []
@@ -184,7 +198,11 @@ function Performance({ player, players, ready, season }: { player: Player; playe
   if (isGoalkeeper(player)) {
     return (
       <Section id="perf" title="Performance">
-        <p className="text-muted">Les statistiques de gardien (arrêts, buts évités, sorties) ne sont pas dans la base. Pour juger ce joueur, appuyez-vous sur les rapports.</p>
+        <p className="text-muted">Les statistiques de gardien (arrêts, buts évités, sorties) ne sont pas dans la base. Pour juger ce joueur, appuyez-vous sur les rapports et les observations.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <ButtonLink variant="secondary" size="sm" to={`/copilot?ecrire=1&player=${player.id}&modele=gardien`}>Préparer un rapport gardien</ButtonLink>
+          <CompareButton player={player} />
+        </div>
       </Section>
     )
   }
@@ -198,20 +216,38 @@ function Performance({ player, players, ready, season }: { player: Player; playe
   }
   const best = rows.filter((r) => r.percentile !== null).sort((a, b) => b.percentile! - a.percentile!)
   const strong = best.filter((r) => r.percentile! >= 80).slice(0, 2).map((r) => inline(r.label))
+  const radarValues = Object.fromEntries(METRICS.map((m) => [m.key, rows.find((r) => r.key === m.key)?.percentile ?? null])) as Record<MetricKey, number | null>
+  const radarSeries: RadarSeries[] = [{ id: `p${player.id}`, name: player.name, color: '#22c55e', values: radarValues }]
 
   return (
     <Section id="perf" title={strong.length ? `Au-dessus du lot : ${strong.join(' et ')}` : 'Performance'}
       actions={player.subPosition && !group.broadened && <Link className="sh-link text-note" to={`/players?role=${encodeURIComponent(player.subPosition)}`}>Voir les joueurs comparés</Link>}
       note={<>
-        Par 90 minutes, saison {season}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}, avec au moins {DEFAULT_MIN_MINUTES} minutes.
+        Par 90 minutes, saison {season}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}.
         {group.broadened && ` Moins de ${MIN_PEERS} joueurs ont exactement son poste, la comparaison est élargie.`}
       </>}>
-      <ul className="divide-y divide-line/15">{rows.map((r) => <PeerStrip key={r.key} label={r.label} value={r.value} values={r.values} percentile={r.percentile} />)}</ul>
-      <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-note text-muted">
-        <span className="inline-flex items-center gap-2"><span className="h-4 w-[5px] bg-accent" aria-hidden="true" />{player.name}</span>
-        <span className="inline-flex items-center gap-2"><span className="h-4 w-px bg-blue/60 shadow-[3px_0_0_rgb(var(--sh-blue)/0.4),6px_0_0_rgb(var(--sh-blue)/0.4)]" aria-hidden="true" /><span className="ml-1.5">Joueurs comparés</span></span>
-        <span className="inline-flex items-center gap-2"><span className="h-4 border-l-2 border-dashed border-fg" aria-hidden="true" />Médiane</span>
-      </p>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-note text-muted">Minimum de minutes
+          <select className="sh-input !h-9 !w-auto !text-note" value={minMinutes} onChange={(e) => setMinMinutes(Number(e.target.value))}>
+            {[DEFAULT_MIN_MINUTES, 900, 1800, 2700].map((m) => <option key={m} value={m}>{m.toLocaleString('fr-FR')} min</option>)}
+          </select>
+        </label>
+        <Link to={`/comparer?ids=${player.id}`} className="sh-link text-note">Comparer avec un autre joueur</Link>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
+        <div>
+          <ul className="divide-y divide-line/15">{rows.map((r) => <PeerStrip key={r.key} metricKey={r.key} label={r.label} value={r.value} values={r.values} percentile={r.percentile} />)}</ul>
+          <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-note text-muted">
+            <span className="inline-flex items-center gap-2"><span className="h-4 w-[5px] bg-accent" aria-hidden="true" />{player.name}</span>
+            <span className="inline-flex items-center gap-2"><span className="h-4 w-px bg-blue/60 shadow-[3px_0_0_rgb(var(--sh-blue)/0.4),6px_0_0_rgb(var(--sh-blue)/0.4)]" aria-hidden="true" /><span className="ml-1.5">Joueurs comparés</span></span>
+            <span className="inline-flex items-center gap-2"><span className="h-4 border-l-2 border-dashed border-fg" aria-hidden="true" />Médiane</span>
+          </p>
+        </div>
+        <figure className="rounded-panel bg-mist p-2">
+          <MetricRadar series={radarSeries} metrics={METRICS} height={310} ariaLabel={`Radar des percentiles de ${player.name}`} />
+          <figcaption className="px-2 pb-1 text-center text-note text-muted">Percentiles parmi les pairs sélectionnés</figcaption>
+        </figure>
+      </div>
       <p className="mt-3 max-w-[70ch] text-note text-muted">Ces chiffres décrivent ce que le joueur produit avec le ballon. Ils ne disent rien du système de jeu ni des déplacements sans ballon : à vérifier en vidéo ou dans un rapport.</p>
     </Section>
   )
@@ -263,7 +299,7 @@ function Reports({ player }: { player: Player }) {
   }, [player.id])
 
   return (
-    <Section id="rapports" title="Rapports" actions={<Link className="sh-link text-note" to={`/copilot?ecrire=1&player=${player.id}`}>Écrire un rapport</Link>}>
+    <Section id="rapports" title="Rapports" actions={<span className="flex items-center gap-4"><Link className="sh-link text-note" to={`/copilot?ecrire=1&player=${player.id}&modele=analyse`}>Préparer une analyse</Link><Link className="sh-link text-note" to={`/copilot?ecrire=1&player=${player.id}`}>Écrire</Link></span>}>
       {failed ? <p className="text-note text-down">Les rapports n’ont pas pu être chargés.</p>
         : !reports ? <LoadingRows rows={2} label="Chargement des rapports" />
           : reports.length === 0 ? <p className="text-muted">Personne n’a encore écrit sur ce joueur.</p> : (

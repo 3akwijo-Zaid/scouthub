@@ -5,6 +5,7 @@ import com.scouthub.alerts.dto.AlertDtos.AlertItem;
 import com.scouthub.alerts.dto.AlertDtos.AlertPage;
 import com.scouthub.alerts.dto.AlertDtos.ScanResult;
 import com.scouthub.alerts.dto.AlertDtos.WatchItem;
+import com.scouthub.alerts.dto.AlertDtos.WatchUpdateRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -66,6 +68,25 @@ class AlertControllerTest {
         mvc.perform(put("/watchlist/7").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"valueThresholdPct\":0}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = EMAIL)
+    void patchesPipelineFieldsAndRejectsInvalidStatus() throws Exception {
+        mvc.perform(patch("/watchlist/7").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CONTACTED\",\"priority\":\"HIGH\",\"tags\":[\"urgent\",\"ligue 1\"],\"note\":\"Voir le match de samedi\"}"))
+                .andExpect(status().isNoContent());
+        verify(service).updateWatch(EMAIL, 7L, new WatchUpdateRequest(null, "CONTACTED", "HIGH", List.of("urgent", "ligue 1"), "Voir le match de samedi"));
+
+        mvc.perform(patch("/watchlist/7").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"valueThresholdPct\":0}"))
+                .andExpect(status().isBadRequest());
+
+        doThrow(new AlertNotFoundException("Joueur 99 absent de votre shortlist.")).when(service).updateWatch(EMAIL, 99L,
+                new WatchUpdateRequest(null, "SIGNED", null, null, null));
+        mvc.perform(patch("/watchlist/99").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SIGNED\"}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

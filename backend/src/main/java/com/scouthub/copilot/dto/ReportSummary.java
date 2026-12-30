@@ -11,5 +11,11 @@ public record ReportSummary(
         String title,
         Long playerId,
         int chunks,
-        OffsetDateTime createdAt) {
+        OffsetDateTime createdAt,
+        String authorEmail,
+        OffsetDateTime updatedAt) {
+
+    public ReportSummary(long id, String title, Long playerId, int chunks, OffsetDateTime createdAt) {
+        this(id, title, playerId, chunks, createdAt, null, null);
+    }
 }

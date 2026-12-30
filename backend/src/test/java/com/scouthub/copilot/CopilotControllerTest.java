@@ -8,6 +8,8 @@ import com.scouthub.copilot.dto.PagedReports;
 import com.scouthub.copilot.dto.ReportCreated;
 import com.scouthub.copilot.dto.ReportDetail;
 import com.scouthub.copilot.dto.ReportSummary;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import com.scouthub.players.PlayerNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +28,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -152,7 +156,7 @@ class CopilotControllerTest {
     @WithMockUser
     void listsReportsWithPagingAndPlayerFilter() throws Exception {
         OffsetDateTime createdAt = OffsetDateTime.parse("2026-12-20T10:15:30Z");
-        when(service.listReports(42L, 1, 10)).thenReturn(new PagedReports(List.of(
+        when(service.listReports(42L, null, 1, 10)).thenReturn(new PagedReports(List.of(
                 new ReportSummary(7L, "Hakimi", 42L, 2, createdAt),
                 new ReportSummary(8L, "Note", null, 1, createdAt)), 12, 1, 10));
 
@@ -173,7 +177,7 @@ class CopilotControllerTest {
     @Test
     @WithMockUser
     void rejectsInvalidReportPaging() throws Exception {
-        when(service.listReports(null, 0, 0))
+        when(service.listReports(null, null, 0, 0))
                 .thenThrow(new ReportQueryException("La taille de page doit être comprise entre 1 et 100."));
 
         mvc.perform(get("/reports").param("size", "0"))
@@ -227,5 +231,58 @@ class CopilotControllerTest {
     void unauthenticatedReportListIsRejected() throws Exception {
         mvc.perform(get("/reports"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "scout@scouthub.ma")
+    void searchesReportsWithQ() throws Exception {
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-12-20T10:15:30Z");
+        when(service.listReports(null, "vitesse", 0, 20)).thenReturn(new PagedReports(List.of(
+                new ReportSummary(7L, "Hakimi", 42L, 2, createdAt, "scout@scouthub.ma", null)), 1, 0, 20));
+
+        mvc.perform(get("/reports").param("q", "vitesse"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value("Hakimi"))
+                .andExpect(jsonPath("$.content[0].authorEmail").value("scout@scouthub.ma"));
+    }
+
+    @Test
+    @WithMockUser(username = "scout@scouthub.ma")
+    void updatesReportAsAuthor() throws Exception {
+        when(service.updateReport(7L, new CreateReportRequest(42L, "Hakimi v2", "Corps"), "scout@scouthub.ma", false))
+                .thenReturn(new ReportCreated(7L, "Hakimi v2", 42L, 1));
+
+        mvc.perform(put("/reports/7").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playerId\":42,\"title\":\"Hakimi v2\",\"body\":\"Corps\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Hakimi v2"));
+    }
+
+    @Test
+    @WithMockUser(username = "other@scouthub.ma", roles = "SCOUT")
+    void updateAndDeleteForbiddenForOtherUser() throws Exception {
+        when(service.updateReport(7L, new CreateReportRequest(null, "T", "C"), "other@scouthub.ma", false))
+                .thenThrow(new ReportAccessDeniedException(7L));
+        mvc.perform(put("/reports/7").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"T\",\"body\":\"C\"}"))
+                .andExpect(status().isForbidden());
+
+        doThrow(new ReportAccessDeniedException(7L)).when(service).deleteReport(7L, "other@scouthub.ma", false);
+        mvc.perform(delete("/reports/7").with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@scouthub.ma", roles = "ADMIN")
+    void adminDeletesReport() throws Exception {
+        mvc.perform(delete("/reports/7").with(csrf())).andExpect(status().isNoContent());
+        verify(service).deleteReport(7L, "admin@scouthub.ma", true);
+    }
+
+    @Test
+    @WithMockUser(username = "scout@scouthub.ma")
+    void deletingUnknownReportReturns404() throws Exception {
+        doThrow(new ReportNotFoundException(99)).when(service).deleteReport(99L, "scout@scouthub.ma", false);
+        mvc.perform(delete("/reports/99").with(csrf())).andExpect(status().isNotFound());
     }
 }

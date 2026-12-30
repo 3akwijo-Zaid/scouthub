@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '@/features/auth/session'
 import { day, num, plural } from '@/lib/format'
-import { Button, DataTable, EmptyState, ErrorState, FilterBar, LoadingRows, PageHeader, Select, Tag, type Column } from '@/ui'
+import { useSaved } from '@/lib/saved'
+import { Button, DataTable, EmptyState, ErrorState, FilterBar, Icon, LoadingRows, PageHeader, Select, Tag, type Column, showToast } from '@/ui'
 import { errorMessage, listDatasets } from './api'
 import { ImportDatasetDialog } from './components/ImportDatasetDialog'
 import { canImportDatasets } from './permissions'
@@ -29,11 +30,16 @@ export function DatasetsPage() {
   const canImport = canImportDatasets(useSession((s) => s.user))
   const [datasets, setDatasets] = useState<DatasetSummary[]>([])
   const [known, setKnown] = useState<string[]>([])
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
+  const [initial] = useState(() => new URLSearchParams(window.location.search))
+  const [search, setSearch] = useState(initial.get('q') ?? '')
+  const [category, setCategory] = useState(initial.get('cat') ?? '')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
+  const saved = useSaved((s) => s.items)
+  const saveView = useSaved((s) => s.save)
+  const removeSaved = useSaved((s) => s.remove)
+  const myViews = saved.filter((v) => v.kind === 'dataset')
 
   const load = useCallback(async (q: string, cat: string) => {
     setLoading(true)
@@ -73,6 +79,22 @@ export function DatasetsPage() {
             {known.map((c) => <option key={c} value={c}>{c}</option>)}
           </Select>
         </FilterBar>
+      )}
+
+      {(active > 0 || myViews.length > 0) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" disabled={active === 0} onClick={() => {
+            const label = [search.trim() && `« ${search.trim()} »`, category].filter(Boolean).join(' · ') || 'Toutes les cohortes'
+            saveView({ kind: 'dataset', label: `Cohortes · ${label}`, path: `/datasets?${new URLSearchParams({ ...(search ? { q: search } : {}), ...(category ? { cat: category } : {}) })}` })
+            showToast('Vue de cohortes enregistrée.')
+          }}>Enregistrer cette vue</Button>
+          {myViews.map((v) => (
+            <span key={v.id} className="inline-flex items-center gap-1 rounded-full bg-mist py-1 pl-3 pr-1 text-note">
+              <Link to={v.path} className="hover:underline">{v.label}</Link>
+              <button type="button" aria-label={`Supprimer ${v.label}`} onClick={() => removeSaved(v.id)} className="grid h-5 w-5 place-items-center rounded-full hover:bg-raised"><Icon name="close" className="h-3 w-3" /></button>
+            </span>
+          ))}
+        </div>
       )}
 
       {error ? <ErrorState onRetry={() => void load(search, category)}>{error}</ErrorState>

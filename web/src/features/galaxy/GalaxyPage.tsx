@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { twinsForPlayer } from '@/features/twins/api'
 import type { TwinMatch } from '@/features/twins/types'
 import { leagueLabel, num, plural, searchable } from '@/lib/format'
-import { Button, cx, ErrorState, PageSpinner, PHONE, PlayerPhoto, showToast, useMedia, WipeLines } from '@/ui'
+import { Button, cx, ErrorState, Icon, PageSpinner, PHONE, PlayerPhoto, showToast, useMedia, WipeLines } from '@/ui'
 import { galaxyErrorMessage, getGalaxy } from './api'
 import { GalaxyMap, type Focus } from './components/GalaxyMap'
 import { PlayerDetail } from './components/PlayerDetail'
@@ -23,6 +23,9 @@ export function GalaxyPage() {
   const [zone, setZone] = useState<Zone | null>(null)
   const [focus, setFocus] = useState<Focus | null>(null)
   const [matches, setMatches] = useState<TwinMatch[] | null>(null)
+  const [listOpen, setListOpen] = useState(false)
+  const [zoneQuery, setZoneQuery] = useState('')
+  const [resetNonce, setResetNonce] = useState(0)
   const phone = useMedia(PHONE)
 
   useEffect(() => {
@@ -81,12 +84,19 @@ export function GalaxyPage() {
   }
   const inset = useMemo(() => (phone ? { left: 0, right: 0, top: 120, bottom: selected ? 330 : 0 } : { left: 0, right: selected ? 380 : 0, top: 130, bottom: 0 }), [phone, selected])
   const filtered = Boolean(position || league)
+  const zoneMembers = useMemo(() => (zone ? players.filter((p) => p.cluster === zone.id && lit.has(p.id)).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)) : []), [zone, players, lit])
+  const shownZones = useMemo(() => (zoneQuery.trim() ? zones.filter((z) => z.name.toLowerCase().includes(zoneQuery.trim().toLowerCase())) : zones).slice(0, 12), [zones, zoneQuery])
+  const reset = () => {
+    setQuery(''); setPosition(''); setLeague(''); setZone(null); setMatches(null); setResetNonce((n) => n + 1)
+    if (selectedId !== null) setParams({}, { replace: true })
+  }
+  const resetView = () => { setQuery(''); setPosition(''); setLeague(''); setZone(null); setResetNonce((n) => n + 1); if (selectedId !== null) setParams({}, { replace: true }) }
   const chip = (on: boolean) => cx('flex h-9 items-center gap-2 rounded-full px-3 text-note font-bold transition-colors', on ? 'bg-fg text-bg' : 'bg-mist/90 hover:bg-raised')
 
   return (
     <div className="relative h-[calc(100dvh-8rem)] min-h-[30rem] overflow-hidden md:h-[calc(100dvh-4rem)]">
       {error ? <div className="p-6"><ErrorState onRetry={() => setReload((n) => n + 1)}>{error}</ErrorState></div> : !data ? <PageSpinner label="La carte se dessine…" /> : (
-        <GalaxyMap players={players} zones={zones} lit={lit} filtered={filtered} zone={zone?.id ?? null} selected={selected} twins={twins} focus={focus} inset={inset} onSelect={select} onZone={pickZone} />
+        <GalaxyMap players={players} zones={zones} lit={lit} filtered={filtered} zone={zone?.id ?? null} selected={selected} twins={twins} focus={focus} resetNonce={resetNonce} inset={inset} onSelect={select} onZone={pickZone} />
       )}
 
       <div className="pointer-events-none absolute inset-x-4 top-4 z-20 md:left-10 md:right-auto md:top-7 md:w-[25rem]">
@@ -118,7 +128,18 @@ export function GalaxyPage() {
                 <option value="">Tous les championnats</option>{leagues.map((l) => <option key={l} value={l}>{leagueLabel(l)}</option>)}
               </select>
             </div>}
-            {filtered && !selected && <p className="mt-2 text-note font-semibold" aria-live="polite">{plural(lit.size, 'joueur allumé', 'joueurs allumés')}</p>}
+            {(filtered || zone) && !selected && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <p className="text-note font-semibold" aria-live="polite">{plural(lit.size, 'joueur allumé', 'joueurs allumés')}</p>
+                <button type="button" onClick={resetView} className="text-note font-semibold text-accent hover:underline">Réinitialiser</button>
+              </div>
+            )}
+            {phone && !selected && data && (
+              <button type="button" onClick={() => setListOpen((o) => !o)} aria-expanded={listOpen}
+                className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-3.5 text-note font-bold text-bg">
+                {listOpen ? 'Masquer la liste' : `Voir les joueurs (${lit.size})`}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -131,6 +152,56 @@ export function GalaxyPage() {
         </div>
       )}
 
+      {phone && listOpen && !selected && (
+        <div className="absolute inset-x-3 bottom-3 top-40 z-20 flex flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl shadow-black/50">
+          <div className="flex items-center justify-between gap-2 border-b border-line/20 px-4 py-2.5">
+            <span className="font-semibold">Joueurs allumés ({lit.size})</span>
+            <button type="button" onClick={() => setListOpen(false)} aria-label="Fermer la liste" className="grid h-8 w-8 place-items-center rounded-full bg-mist"><Icon name="close" className="h-4 w-4" /></button>
+          </div>
+          <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+            {players.filter((p) => lit.has(p.id)).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)).slice(0, 60).map((p) => (
+              <li key={p.id}><button type="button" onClick={() => { setListOpen(false); select(p) }} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-mist">
+                <PlayerPhoto id={p.id} name={p.name} size="sm" />
+                <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{p.name}</span><span className="block truncate text-note text-muted">{p.club} · {p.subPosition ?? p.position}</span></span>
+              </button></li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {data && !selected && !phone && (
+        <aside className="absolute bottom-6 left-10 z-20 w-72 rounded-2xl bg-surface/95 p-3 shadow-xl shadow-black/40 backdrop-blur" aria-label="Zones de la carte">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold">Zones</h2>
+            {(zone || filtered) && <button type="button" onClick={reset} className="text-note font-semibold text-accent hover:underline">Réinitialiser</button>}
+          </div>
+          <input type="search" value={zoneQuery} onChange={(e) => setZoneQuery(e.target.value)} aria-label="Chercher une zone" placeholder="Chercher une zone…" className="sh-input !mt-2 !h-8 !text-note" />
+          <ul className="mt-2 max-h-44 overflow-y-auto">
+            {shownZones.map((z) => (
+              <li key={z.id}>
+                <button type="button" onClick={() => pickZone(z)} aria-pressed={zone?.id === z.id}
+                  className={cx('flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-note', zone?.id === z.id ? 'bg-accent text-bg' : 'hover:bg-mist')}>
+                  <span className="truncate font-semibold">{z.name}</span><span className="shrink-0 opacity-80">{z.size}</span>
+                </button>
+              </li>
+            ))}
+            {shownZones.length === 0 && <li className="px-2 py-2 text-note text-muted">Aucune zone de ce nom.</li>}
+          </ul>
+          {zone && zoneMembers.length > 0 && (
+            <div className="mt-2 border-t border-line/20 pt-2">
+              <p className="px-1 text-note text-muted">Les plus valués de la zone</p>
+              <ul className="mt-1">
+                {zoneMembers.slice(0, 5).map((p) => (
+                  <li key={p.id}><button type="button" onClick={() => select(p)} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left text-note hover:bg-mist">
+                    <PlayerPhoto id={p.id} name={p.name} size="sm" /><span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                  </button></li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </aside>
+      )}
+
       {selected && (
         <div className="absolute inset-x-3 bottom-3 z-20 flex max-h-[20rem] flex-col md:inset-x-auto md:bottom-6 md:right-6 md:top-6 md:max-h-none md:w-[21.5rem]">
           <PlayerDetail player={selected} zone={zones.find((z) => z.id === selected.cluster)} twins={matches} onPick={(id) => { const p = byId.get(id); if (p) select(p) }} onClose={() => select(null)} />
@@ -138,7 +209,7 @@ export function GalaxyPage() {
       )}
 
       {data && !zone && !selected && !phone && (
-        <details className="absolute bottom-6 left-10 z-20 max-w-sm text-note text-muted">
+        <details className="absolute bottom-6 left-[21rem] z-20 max-w-sm text-note text-muted">
           <summary className="cursor-pointer rounded font-semibold text-fg">Comment la carte est calculée</summary>
           <p className="mt-2 rounded-2xl bg-surface p-4">Joueurs de champ avec au moins {num(data.minMinutes)} minutes et {data.features.length || 8} statistiques par 90 minutes. Projection UMAP, zones trouvées par HDBSCAN, version {data.modelVersion}. {plural(data.noiseCount, 'joueur')} plus pâles n’entrent dans aucune zone. Seule la distance compte : haut et bas ne veulent rien dire. La valeur et l’âge ne sont pas utilisés.</p>
         </details>
