@@ -143,7 +143,7 @@ export function PlayerPage() {
             <Link to={`/twins?player=${player.id}&twin=${twin.player.id}`} className="group flex items-center gap-4 rounded-2xl bg-raised p-3 transition-colors hover:bg-accent hover:text-bg">
               <PlayerPhoto id={twin.player.id} name={twin.player.name} size="lg" className="ring-[3px] ring-accent transition-transform duration-300 group-hover:scale-110 group-hover:ring-bg" />
               <span className="min-w-0 flex-1">
-                <span className="block text-note">Son Statistical Twin</span>
+                <span className="block text-note">Son Statistical Twin{seasons?.statsSeason && `, saison ${seasons.statsSeason.replace('-', '–')}`}</span>
                 <span className="block truncate text-xl font-black tracking-[-0.03em]">{twin.player.name}</span>
                 <span className="block text-note">{num(twin.score, 1)} % de profil commun, {money(twin.player.marketValue)}</span>
               </span>

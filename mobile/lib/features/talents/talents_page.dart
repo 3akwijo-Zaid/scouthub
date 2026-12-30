@@ -306,7 +306,7 @@ class TalentCard extends StatelessWidget {
                   Text(reason(talent), style: type(15, color: Night.fg, height: 1.4)),
                   if (model != null)
                     Text.rich(
-                      TextSpan(text: 'Cette saison, il ressemble à ', children: [TextSpan(text: model.name, style: type(15, weight: 800, color: Night.accent)), const TextSpan(text: '.')]),
+                      TextSpan(text: 'Cette saison, son aîné le plus proche est ', children: [TextSpan(text: model.name, style: type(15, weight: 800, color: Night.accent)), const TextSpan(text: '.')]),
                       style: type(15, height: 1.4),
                     ),
                   const SizedBox(height: 12),

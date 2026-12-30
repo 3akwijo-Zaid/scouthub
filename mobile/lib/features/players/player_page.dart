@@ -182,7 +182,10 @@ class _Content extends StatelessWidget {
       children: [
         SectionTitle(
           isHeir(data.twins!) ? 'Sa relève a ${twin.player.age} ans' : 'Son Statistical Twin',
-          note: isHeir(data.twins!) ? 'Il joue déjà comme lui. Gardez le doigt sur l’affiche pour le voir apparaître.' : 'Gardez le doigt sur l’affiche pour le voir, ou mettez-les face à face.',
+          // One to watch compares this season's figures with older players: say which season this one uses
+          note: isHeir(data.twins!)
+              ? 'Il joue déjà comme lui. Gardez le doigt sur l’affiche pour le voir apparaître.'
+              : '${data.statsSeason == null ? 'Tous âges confondus.' : 'Sur la saison ${data.statsSeason!.replaceFirst('-', '–')}, tous âges confondus.'} Gardez le doigt sur l’affiche pour le voir.',
         ),
         Panel(
           onTap: () => context.push('/joueurs/${data.player.id}/twin'),
