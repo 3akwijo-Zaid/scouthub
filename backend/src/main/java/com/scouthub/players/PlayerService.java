@@ -38,6 +38,15 @@ public class PlayerService {
     @Transactional(readOnly = true)
     public PagedPlayers search(String q, String position, String league, Long clubId,
                                int page, int size, String sort, String direction) {
+        return search(q, position, league, clubId, null, null, null, null, null, null,
+                page, size, sort, direction);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedPlayers search(String q, String position, String league, Long clubId,
+                               Long minValue, Long maxValue, String foot, String nationality,
+                               LocalDate contractBefore, LocalDate contractAfter,
+                               int page, int size, String sort, String direction) {
         if (page < 0) {
             throw new PlayerQueryException("Le numéro de page doit être positif ou nul.");
         }
@@ -47,9 +56,37 @@ public class PlayerService {
         if (clubId != null && clubId <= 0) {
             throw new PlayerQueryException("L'identifiant de club doit être strictement positif.");
         }
+        if (minValue != null && minValue < 0) {
+            throw new PlayerQueryException("La valeur minimale doit être positive ou nulle.");
+        }
+        if (maxValue != null && maxValue < 0) {
+            throw new PlayerQueryException("La valeur maximale doit être positive ou nulle.");
+        }
+        if (minValue != null && maxValue != null && minValue > maxValue) {
+            throw new PlayerQueryException("La valeur minimale ne peut pas dépasser la valeur maximale.");
+        }
+        String normalizedFoot = trimToEmpty(foot).toLowerCase(Locale.ROOT);
+        if (!normalizedFoot.isEmpty() && !normalizedFoot.equals("right") && !normalizedFoot.equals("left")
+                && !normalizedFoot.equals("both")) {
+            throw new PlayerQueryException("Pied fort inconnu : « " + foot + " » (right, left ou both).");
+        }
+        if (contractBefore != null && contractAfter != null && contractBefore.isBefore(contractAfter)) {
+            throw new PlayerQueryException("La fin de contrat au plus tard doit suivre la fin de contrat au plus tôt.");
+        }
+        String normalizedNationality = trimToEmpty(nationality);
         Pageable pageable = PageRequest.of(page, size, sortFor(sort, direction));
-        Page<Player> result = repository.search(
-                escapeLike(trimToEmpty(q)), trimToEmpty(position), trimToEmpty(league), clubId, pageable);
+        String searchQ = escapeLike(trimToEmpty(q));
+        String searchPosition = trimToEmpty(position);
+        String searchLeague = trimToEmpty(league);
+        Page<Player> result;
+        if (minValue == null && maxValue == null && normalizedFoot.isEmpty() && normalizedNationality.isEmpty()
+                && contractBefore == null && contractAfter == null) {
+            result = repository.search(searchQ, searchPosition, searchLeague, clubId, pageable);
+        } else {
+            result = repository.searchFiltered(searchQ, searchPosition, searchLeague, clubId,
+                    minValue, maxValue, normalizedFoot, escapeLike(normalizedNationality),
+                    contractBefore, contractAfter, pageable);
+        }
         return new PagedPlayers(toDtos(result.getContent()), result.getTotalElements(), page, size);
     }
 
@@ -130,8 +167,16 @@ public class PlayerService {
             case "goalsp90" -> "goalsP90";
             case "assistsp90" -> "assistsP90";
             case "xgp90" -> "xgP90";
+            case "contract" -> "contractExpiration";
+            case "height" -> "heightCm";
+            case "tacklesp90" -> "tacklesP90";
+            case "interceptionsp90" -> "interceptionsP90";
+            case "dribblesp90" -> "dribblesP90";
+            case "progpassesp90" -> "progPassesP90";
+            case "progcarriesp90" -> "progCarriesP90";
             default -> throw new PlayerQueryException("Tri inconnu : « " + field
-                    + " » (name, age, marketValue, minutes, goalsP90, assistsP90 ou xgP90).");
+                    + " » (name, age, marketValue, minutes, goalsP90, assistsP90, xgP90, contract, height, "
+                    + "tacklesP90, interceptionsP90, dribblesP90, progPassesP90 ou progCarriesP90).");
         };
         return Sort.by(order, property).and(Sort.by(Sort.Direction.ASC, "id"));
     }

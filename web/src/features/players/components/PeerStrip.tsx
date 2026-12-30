@@ -1,14 +1,18 @@
 import { num } from '@/lib/format'
+import { glossaryByKey } from '@/lib/glossary'
+import { InfoTip } from '@/ui'
 
 /**
  * Where a player stands among his peers for one statistic: one thin line per peer, the player's
  * own line on top. Shows the spread that a single percentile bar hides.
  */
-export function PeerStrip({ label, value, values, percentile }: {
+export function PeerStrip({ label, value, values, percentile, metricKey, definition }: {
   label: string
   value: number
   values: number[]
   percentile: number | null
+  metricKey?: string
+  definition?: string
 }) {
   const sorted = [...values].sort((a, b) => a - b)
   // the axis stops at the 99th percentile so that one outlier does not squash everyone else
@@ -19,7 +23,7 @@ export function PeerStrip({ label, value, values, percentile }: {
 
   return (
     <li className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)_3.5rem_7rem]">
-      <span className="font-medium">{label}</span>
+      <span className="flex items-center gap-1.5 font-medium">{label}<InfoTip label={label}>{glossaryByKey.get(metricKey ?? '')?.definition ?? definition}</InfoTip></span>
       <svg viewBox="0 0 1000 28" preserveAspectRatio="none" className="order-last col-span-2 h-8 w-full overflow-visible transition-[height] duration-300 group-hover:h-12 sm:order-none sm:col-span-1"
         role="img" aria-label={`${label} : ${num(value, 2)} par 90 minutes, ${reading}${median === null ? '' : `, médiane ${num(median, 2)}`}`}>
         <g className="[&>*]:[vector-effect:non-scaling-stroke]">

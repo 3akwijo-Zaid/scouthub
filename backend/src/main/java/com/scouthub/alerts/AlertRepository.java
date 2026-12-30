@@ -10,11 +10,15 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -80,9 +84,11 @@ public class AlertRepository {
     public List<WatchItem> watchlist(UUID userId) {
         String sql = """
                 select w.player_id, p.name, p.position, c.name as club,
+                       coalesce(p.league, c.league) as league,
                        date_part('year', age(current_date, coalesce(p.birth_date, make_date(p.birth_year, 7, 1))))::int as age,
                        p.market_value_eur, w.followed_value, w.followed_form,
-                       p.goals_p90 + p.assists_p90 as form, w.value_threshold_pct, w.created_at
+                       p.goals_p90 + p.assists_p90 as form, w.value_threshold_pct, w.created_at,
+                       p.contract_expiration, w.status, w.priority, w.tags, w.note, w.status_changed_at
                 from watchlist w
                 join players p on p.id = w.player_id
                 left join clubs c on c.id = p.club_id
@@ -94,11 +100,57 @@ public class AlertRepository {
             Long followed = nullableLong(rs, "followed_value");
             Double change = value == null || followed == null || followed <= 0 ? null
                     : Math.round(1000.0 * (value - followed) / followed) / 10.0;
+            Array tagArray = rs.getArray("tags");
+            List<String> tags = tagArray == null ? List.of()
+                    : List.copyOf(Arrays.asList((String[]) tagArray.getArray()));
             return new WatchItem(rs.getLong("player_id"), rs.getString("name"), rs.getString("position"),
-                    rs.getString("club"), nullableInt(rs, "age"), value, followed, change,
+                    rs.getString("club"), rs.getString("league"), nullableInt(rs, "age"), value, followed, change,
                     round3(nullableDouble(rs, "form")), round3(nullableDouble(rs, "followed_form")),
-                    rs.getInt("value_threshold_pct"), time(rs, "created_at"));
+                    rs.getInt("value_threshold_pct"), time(rs, "created_at"),
+                    rs.getObject("contract_expiration", LocalDate.class),
+                    rs.getString("status"), rs.getString("priority"), tags, rs.getString("note"),
+                    time(rs, "status_changed_at"));
         });
+    }
+
+    /** Fields of a PATCH /watchlist/{playerId}; a null field is left unchanged. */
+    public record WatchPatch(Integer thresholdPct, String status, String priority, List<String> tags,
+                             String note, boolean hasNote) {
+    }
+
+    /** Applies a partial update to one followed player. @return false if the row is not followed */
+    public boolean updateWatch(UUID userId, long playerId, WatchPatch patch) {
+        List<String> sets = new ArrayList<>();
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("userId", userId).addValue("playerId", playerId);
+        if (patch.thresholdPct() != null) {
+            sets.add("value_threshold_pct = :threshold");
+            params.addValue("threshold", patch.thresholdPct());
+        }
+        if (patch.status() != null) {
+            sets.add("status_changed_at = case when status <> :status then now() else status_changed_at end");
+            sets.add("status = :status");
+            params.addValue("status", patch.status());
+        }
+        if (patch.priority() != null) {
+            sets.add("priority = :priority");
+            params.addValue("priority", patch.priority());
+        }
+        if (patch.tags() != null) {
+            // text[] is passed as a unit-separator joined string: no JDBC array type guessing.
+            sets.add("tags = string_to_array(:tags, chr(31))");
+            params.addValue("tags", String.join(String.valueOf((char) 31), patch.tags()));
+        }
+        if (patch.hasNote()) {
+            sets.add("note = :note");
+            params.addValue("note", patch.note());
+        }
+        if (sets.isEmpty()) {
+            return false;
+        }
+        String sql = "update watchlist set " + String.join(", ", sets)
+                + " where user_id = :userId and player_id = :playerId";
+        return jdbc.update(sql, params) > 0;
     }
 
     // ── scan ─────────────────────────────────────────────────────────────

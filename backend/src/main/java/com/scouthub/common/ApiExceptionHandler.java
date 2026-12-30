@@ -6,6 +6,7 @@ import com.scouthub.dashboards.DashboardQueryException;
 import com.scouthub.datasets.DatasetAccessDeniedException;
 import com.scouthub.datasets.DatasetImportException;
 import com.scouthub.copilot.OllamaUnavailableException;
+import com.scouthub.copilot.ReportAccessDeniedException;
 import com.scouthub.copilot.ReportNotFoundException;
 import com.scouthub.alerts.AlertNotFoundException;
 import com.scouthub.alerts.AlertQueryException;
@@ -112,6 +113,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ReportNotFoundException.class)
     public ProblemDetail reportNotFound(ReportNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "Ressource introuvable", e.getMessage());
+    }
+
+    @ExceptionHandler(ReportAccessDeniedException.class)
+    public ProblemDetail reportForbidden(ReportAccessDeniedException e) {
+        return problem(HttpStatus.FORBIDDEN, "Accès refusé", e.getMessage());
     }
 
     @ExceptionHandler(ReportQueryException.class)

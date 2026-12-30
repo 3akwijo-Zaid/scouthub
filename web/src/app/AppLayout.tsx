@@ -6,6 +6,10 @@ import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { AlertList } from '@/features/shortlist/AlertList'
 import { useShortlist } from '@/features/shortlist/store'
 import { loadRecent } from '@/lib/recent'
+import { useSaved } from '@/lib/saved'
+import { CompareBar } from '@/features/compare/CompareBar'
+import { useCompare } from '@/lib/compare'
+import { CommandPalette, useGlobalShortcuts } from './CommandPalette'
 import { ButtonLink, cx, Ground, Icon, Logo, ROLE_LABELS, Shirt, Toaster, usePopover } from '@/ui'
 
 interface NavItem {
@@ -23,10 +27,13 @@ const NAV: NavItem[] = [
   { to: '/talents', label: 'One to watch', text: 'Les moins de 18 ans qui jouent déjà', bar: true },
   { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face', bar: true },
   { to: '/galaxy', label: 'Player Galaxy', text: 'La carte des styles de jeu', bar: true },
-  { to: '/shortlist', label: 'Shortlist', text: 'Vos cibles et leurs alertes', bar: true },
+  { to: '/comparer', label: 'Comparer', text: 'Deux à quatre joueurs côte à côte' },
+  { to: '/shortlist', label: 'Shortlist', text: 'Vos cibles et leur pipeline', bar: true },
   { to: '/copilot', label: 'Copilot', text: 'Interroger les rapports des scouts' },
   { to: '/dashboards', label: 'Clubs et ligues', text: 'Valeur, âge et contrats des effectifs' },
   { to: '/datasets', label: 'Cohortes', text: 'Importer et contrôler des fichiers' },
+  { to: '/qualite', label: 'Qualité des données', text: 'Fraîcheur et couverture' },
+  { to: '/glossaire', label: 'Glossaire', text: 'Le sens des chiffres' },
   { to: '/admin/users', label: 'Comptes', text: 'Rôles et accès', roles: ['ADMIN'] },
 ]
 
@@ -53,12 +60,16 @@ function PublicShell() {
 
 function Workspace({ user }: { user: User }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  useGlobalShortcuts(() => setPaletteOpen(true))
   const location = useLocation()
+  const compareCount = useCompare((s) => s.players.length)
   const navigate = useNavigate()
   const { load, refreshUnread, loadAlerts, reset } = useShortlist.getState()
 
   useEffect(() => {
     loadRecent(user.id)
+    useSaved.getState().load(user.id)
     void load()
     void loadAlerts()
     const timer = setInterval(() => { if (!document.hidden) void refreshUnread() }, UNREAD_POLL_MS)
@@ -99,6 +110,10 @@ function Workspace({ user }: { user: User }) {
             onPick={(p) => navigate(`/players/${p.id}`)} />
         </div>
         <div className="flex items-center gap-1">
+          <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Ouvrir la palette de commandes (Ctrl+K)"
+            className="hidden h-11 items-center gap-2 rounded-full border border-line/35 px-3 text-note text-muted hover:border-accent hover:text-fg lg:inline-flex">
+            <Icon name="command" className="h-4 w-4" />Aller à…<kbd className="rounded border border-line/40 px-1 text-[0.65rem]">Ctrl K</kbd>
+          </button>
           <AlertBell />
           <AccountMenu user={user} />
           <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Tout le menu" className="group hidden h-11 w-11 place-items-center rounded-full bg-mist hover:bg-accent hover:text-bg md:grid">
@@ -107,12 +122,14 @@ function Workspace({ user }: { user: User }) {
         </div>
       </header>
 
-      <main id="contenu" key={location.pathname} tabIndex={-1} className={cx('sh-page flex w-full flex-1 flex-col focus:outline-none', !wide && 'mx-auto max-w-[1360px] px-4 py-7 sm:px-8 lg:px-10 lg:py-10')}>
+      <main id="contenu" key={location.pathname} tabIndex={-1} className={cx('sh-page flex w-full flex-1 flex-col focus:outline-none', !wide && 'mx-auto max-w-[1360px] px-4 py-7 sm:px-8 lg:px-10 lg:py-10', compareCount > 0 && '!pb-40 md:!pb-28')}>
         <Outlet />
       </main>
 
       <PhoneBar onMenu={() => setMenuOpen(true)} />
       {menuOpen && <FullMenu user={user} onClose={() => setMenuOpen(false)} />}
+      <CompareBar />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <Toaster />
     </div>
   )

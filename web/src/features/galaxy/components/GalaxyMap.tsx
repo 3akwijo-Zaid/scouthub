@@ -27,6 +27,8 @@ interface GalaxyMapProps {
   /** Statistical Twins of the selected player that are on the map, closest first. */
   twins: GalaxyPlayer[]
   focus: Focus | null
+  /** Bumped to return to the full map view. */
+  resetNonce: number
   /** Space covered by the panels, so that a chosen player lands in the visible part. */
   inset: { left: number; right: number; bottom: number; top: number }
   onSelect: (player: GalaxyPlayer | null) => void
@@ -44,7 +46,7 @@ const VIEW = new OrthographicView({ id: 'galaxy', controller: { doubleClickZoom:
 const GLOW = { depthWriteEnabled: false, blendColorOperation: 'add', blendColorSrcFactor: 'src-alpha', blendColorDstFactor: 'one', blendAlphaOperation: 'add', blendAlphaSrcFactor: 'one', blendAlphaDstFactor: 'one' } as const
 
 /** Full-screen map of playing styles: named zones, a face for whoever is chosen, lines to his twins. */
-export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins, focus, inset, onSelect, onZone }: GalaxyMapProps) {
+export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins, focus, resetNonce, inset, onSelect, onZone }: GalaxyMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [camera, setCamera] = useState<Camera | null>(null)
@@ -103,6 +105,13 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
       return from
     })
   }, [calm])
+
+  useEffect(() => {
+    if (resetNonce === 0 || !full) return
+    moved.current = false
+    fly(full)
+    // only when the reset button is pressed
+  }, [resetNonce])
 
   // go to what was asked once the map has a size; each request is handled once
   const handled = useRef(0)

@@ -20,6 +20,8 @@ export function ImportDatasetDialog({ onClose, onImported }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [over, setOver] = useState(false)
+  const [preview, setPreview] = useState<{ headers: string[]; rows: string[][]; delimiter: string; lines: number } | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   function pickFile(selected: File | null) {
@@ -34,7 +36,32 @@ export function ImportDatasetDialog({ onClose, onImported }: Props) {
       return
     }
     setFile(selected)
+    setPreview(null)
     if (!title) setTitle(selected.name.replace(/\.(csv|txt)$/i, '').replace(/[_-]+/g, ' '))
+    void readPreview(selected).then(setPreview).catch(() => setPreview(null)).finally(() => setPreviewLoading(false))
+  }
+
+  async function readPreview(selected: File) {
+    setPreviewLoading(true)
+    const text = await selected.text()
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0)
+    const first = lines[0] ?? ''
+    const counts = [[';', (first.match(/;/g) ?? []).length], [',', (first.match(/,/g) ?? []).length], ['\t', (first.match(/\t/g) ?? []).length], ['|', (first.match(/\|/g) ?? []).length]] as const
+    const delimiter = [...counts].sort((a, b) => b[1] - a[1])[0][0]
+    const splitLine = (line: string) => {
+      const cells: string[] = []
+      let cur = '', quoted = false
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i]
+        if (ch === '"') { if (quoted && line[i + 1] === '"') { cur += '"'; i++ } else quoted = !quoted }
+        else if (ch === delimiter && !quoted) { cells.push(cur.trim()); cur = '' }
+        else cur += ch
+      }
+      cells.push(cur.trim())
+      return cells
+    }
+    const parsed = lines.slice(0, 7).map(splitLine)
+    return { headers: parsed[0] ?? [], rows: parsed.slice(1, 6), delimiter, lines: Math.max(0, lines.length - 1) }
   }
 
   function onDrop(e: DragEvent) {
@@ -88,6 +115,31 @@ export function ImportDatasetDialog({ onClose, onImported }: Props) {
           <label className="grid gap-1.5"><span className="sh-label">Source (facultatif)</span>
             <input value={source} onChange={(e) => setSource(e.target.value)} maxLength={300} placeholder="FBref, Kaggle" className="sh-input" /></label>
         </div>
+
+        {previewLoading && <p className="text-note text-muted">Lecture de l’aperçu…</p>}
+        {preview && (
+          <div className="rounded-panel border border-line/25 p-3" aria-label="Aperçu du fichier">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-note">
+              <span className="font-semibold">Aperçu · {preview.headers.length} colonne{preview.headers.length > 1 ? 's' : ''} · environ {preview.lines.toLocaleString('fr-FR')} ligne{preview.lines > 1 ? 's' : ''}</span>
+              <span className="text-muted">Séparateur détecté : {preview.delimiter === '\t' ? 'tabulation' : preview.delimiter === ';' ? 'point-virgule' : preview.delimiter === '|' ? 'barre verticale' : 'virgule'}</span>
+            </div>
+            {preview.headers.length < 2 ? (
+              <Alert tone="danger" className="mt-2">Une seule colonne détectée. Vérifiez que le fichier est bien séparé par des virgules, des points-virgules ou des tabulations.</Alert>
+            ) : (
+              <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Premières lignes du fichier">
+                <table className="sh-table !text-note">
+                  <thead><tr><th scope="col" className="whitespace-nowrap">#</th>{preview.headers.map((h, i) => <th key={i} scope="col" className="whitespace-nowrap">{h || `Colonne ${i + 1}`}</th>)}</tr></thead>
+                  <tbody>
+                    {preview.rows.map((row, r) => (
+                      <tr key={r}><td className="text-muted">{r + 1}</td>{preview.headers.map((_, c) => <td key={c} className="max-w-40 truncate">{row[c] ?? ''}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {preview.rows[0] && preview.headers.some((h) => !h.trim()) && <p className="mt-2 text-note text-warn">Certaines colonnes n’ont pas de nom : elles seront nommées automatiquement à l’import.</p>}
+          </div>
+        )}
 
         {error && <Alert tone="danger">{error}</Alert>}
 

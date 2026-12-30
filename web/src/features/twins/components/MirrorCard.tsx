@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { CompareButton } from '@/features/compare/CompareButton'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { Button, ButtonLink, CountUp, Crest, cx, depth, Poster, Scene, useSeen } from '@/ui'
 import { decimal, money, ordinalPercentile, subtitle, valueVerdict } from '../format'
@@ -10,11 +11,12 @@ import { Why } from './Why'
  * The target and his Statistical Twin face to face. Each statistic is a mirrored bar: the target's rank
  * grows to the left, the twin's to the right, so two similar profiles draw a symmetric shape.
  */
-export function MirrorCard({ result, match, onDownload, downloading }: {
+export function MirrorCard({ result, match, onDownload, downloading, onShare }: {
   result: TwinResponse
   match: TwinMatch
   onDownload: () => void
   downloading: boolean
+  onShare?: () => void
 }) {
   const { target, strengths, peers } = result
   const verdict = valueVerdict(match.valueRatio)
@@ -60,7 +62,9 @@ export function MirrorCard({ result, match, onDownload, downloading }: {
           </div>
           <div className="flex flex-wrap gap-2">
             {target.id != null && <ButtonLink to={`/mission?player=${target.id}`}>Remplacer {target.name}</ButtonLink>}
+            {twin.id != null && <CompareButton player={{ id: twin.id, name: twin.name }} />}
             {twin.id != null && <ShortlistButton key={twin.id} player={{ id: twin.id, name: twin.name }} />}
+            {onShare && <Button variant="secondary" onClick={onShare}>Partager</Button>}
             <Button variant="secondary" loading={downloading} onClick={onDownload}>Télécharger l’image</Button>
           </div>
         </div>

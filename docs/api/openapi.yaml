@@ -523,6 +523,18 @@ components:
       type: object
       properties:
         valueThresholdPct: { type: integer, minimum: 1, maximum: 100, default: 10, description: Alert when the market value moves by at least this many percent }
+    WatchUpdateRequest:
+      type: object
+      description: Body of PATCH /watchlist/{playerId}; only the fields present are changed.
+      properties:
+        valueThresholdPct: { type: integer, minimum: 1, maximum: 100 }
+        status:            { type: string, enum: [TO_WATCH, CONTACTED, NEGOTIATING, SIGNED, DISMISSED] }
+        priority:          { type: string, enum: [LOW, MEDIUM, HIGH] }
+        tags:
+          type: array
+          maxItems: 8
+          items: { type: string, maxLength: 30 }
+        note: { type: string, maxLength: 2000 }
     WatchItem:
       type: object
       properties:
@@ -530,6 +542,7 @@ components:
         name:              { type: string }
         position:          { type: string }
         club:              { type: string }
+        league:            { type: string }
         age:               { type: integer }
         marketValue:       { type: integer, format: int64 }
         followedValue:     { type: integer, format: int64, description: Market value when the user started following }
@@ -538,6 +551,12 @@ components:
         followedForm:      { type: number }
         valueThresholdPct: { type: integer }
         followedAt:        { type: string, format: date-time }
+        contractExpiration: { type: [string, 'null'], format: date }
+        status:            { type: string, enum: [TO_WATCH, CONTACTED, NEGOTIATING, SIGNED, DISMISSED], default: TO_WATCH }
+        priority:          { type: string, enum: [LOW, MEDIUM, HIGH], default: MEDIUM }
+        tags:              { type: array, items: { type: string }, maxItems: 8 }
+        note:              { type: [string, 'null'], maxLength: 2000 }
+        statusChangedAt:   { type: string, format: date-time }
     AlertItem:
       type: object
       properties:
@@ -593,6 +612,8 @@ components:
         playerId:  { type: integer, format: int64, description: "Absent quand le rapport n'est rattaché à aucun joueur" }
         chunks:    { type: integer, description: "Nombre de chunks indexés" }
         createdAt: { type: string, format: date-time }
+        authorEmail: { type: [string, 'null'], format: email, description: "Auteur du rapport (JWT)" }
+        updatedAt:   { type: [string, 'null'], format: date-time, description: "Dernière modification, absente si jamais modifié" }
 
     ReportDetail:
       type: object
@@ -603,6 +624,8 @@ components:
         playerId:  { type: integer, format: int64, description: "Absent quand le rapport n'est rattaché à aucun joueur" }
         chunks:    { type: integer, description: "Nombre de chunks indexés" }
         createdAt: { type: string, format: date-time }
+        authorEmail: { type: [string, 'null'], format: email }
+        updatedAt:   { type: [string, 'null'], format: date-time }
 
     PagedReports:
       type: object
@@ -611,6 +634,40 @@ components:
         totalItems: { type: integer, format: int64 }
         page:     { type: integer }
         pageSize: { type: integer }
+
+    FreshnessItem:
+      type: object
+      properties:
+        key:         { type: string, example: players }
+        label:       { type: string }
+        description: { type: string }
+        count:       { type: integer, format: int64 }
+        detail:      { type: string }
+        lastUpdated: { type: [string, 'null'], format: date-time }
+        cadence:     { type: string }
+    FreshnessReport:
+      type: object
+      properties:
+        generatedAt: { type: string, format: date-time }
+        sources:     { type: array, items: { $ref: '#/components/schemas/FreshnessItem' } }
+    QualityCheck:
+      type: object
+      properties:
+        key:     { type: string }
+        label:   { type: string }
+        covered: { type: integer, format: int64 }
+        total:   { type: integer, format: int64 }
+        pct:     { type: number, description: Percentage covered, 0 to 100 }
+        hint:    { type: string }
+    QualityReport:
+      type: object
+      properties:
+        generatedAt:         { type: string, format: date-time }
+        overallScore:        { type: integer, minimum: 0, maximum: 100 }
+        playerCount:         { type: integer, format: int64 }
+        datasetCount:        { type: integer, format: int64 }
+        averageDatasetScore: { type: [number, 'null'] }
+        checks:              { type: array, items: { $ref: '#/components/schemas/QualityCheck' } }
 
     CopilotQuestion:
       type: object
@@ -1099,11 +1156,36 @@ paths:
           name: size
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
         - in: query
+          name: minValue
+          description: Minimum market value in euros.
+          schema: { type: integer, format: int64 }
+        - in: query
+          name: maxValue
+          description: Maximum market value in euros.
+          schema: { type: integer, format: int64 }
+        - in: query
+          name: foot
+          description: Preferred foot (right, left, both), case-insensitive.
+          schema: { type: string }
+        - in: query
+          name: nationality
+          description: Case-insensitive substring match on nationality.
+          schema: { type: string }
+        - in: query
+          name: contractBefore
+          description: Contract expires on or before this date (ISO yyyy-MM-dd).
+          schema: { type: string, format: date }
+        - in: query
+          name: contractAfter
+          description: Contract expires on or after this date (ISO yyyy-MM-dd).
+          schema: { type: string, format: date }
+        - in: query
           name: sort
           description: "`age` ascending returns the youngest players first."
           schema:
             type: string
-            enum: [name, age, marketValue, minutes, goalsP90, assistsP90, xgP90]
+            enum: [name, age, marketValue, minutes, goalsP90, assistsP90, xgP90, contract, height,
+                   tacklesP90, interceptionsP90, dribblesP90, progPassesP90, progCarriesP90]
             default: name
         - in: query
           name: direction
@@ -1400,6 +1482,25 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+    patch:
+      summary: Update the pipeline of a followed player (status, priority, tags, note, threshold)
+      tags: [Watchlist]
+      parameters:
+        - { in: path, name: playerId, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WatchUpdateRequest' }
+      responses:
+        '204': { description: Updated }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Player not in the user's shortlist
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
     delete:
       summary: Stop following a player (no error if he was not followed)
       tags: [Watchlist]
@@ -1499,6 +1600,10 @@ paths:
           description: Transfermarkt player_id; omit for all reports.
           schema: { type: integer, format: int64 }
         - in: query
+          name: q
+          description: Case-insensitive search in the report title and body (LIKE wildcards escaped).
+          schema: { type: string }
+        - in: query
           name: page
           schema: { type: integer, minimum: 0, default: 0 }
         - in: query
@@ -1562,6 +1667,81 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Reports]
+      summary: Update a report (author or ADMIN) and re-index it for the Copilot
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewReport' }
+      responses:
+        '200':
+          description: Updated and re-indexed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportCreated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Only the author or an ADMIN may edit this report
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Unknown report id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: Ollama unavailable (re-embedding failed; the old indexing is kept)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [Reports]
+      summary: Delete a report (author or ADMIN) and its indexed chunks
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Only the author or an ADMIN may delete this report
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Unknown report id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /insights/freshness:
+    get:
+      tags: [Insights]
+      summary: Last update and volume of each data source (players, seasons, photos, observations, reports, cohorts)
+      responses:
+        '200':
+          description: Freshness report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FreshnessReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /insights/quality:
+    get:
+      tags: [Insights]
+      summary: Field coverage of the player base and overall data quality score
+      responses:
+        '200':
+          description: Quality report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualityReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 
   /copilot/ask:
     post:

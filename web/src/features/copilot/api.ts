@@ -6,6 +6,8 @@ export interface ReportSummary {
   playerId?: number | null
   chunks: number
   createdAt: string
+  authorEmail?: string | null
+  updatedAt?: string | null
 }
 
 export interface ReportDetail extends ReportSummary {
@@ -42,8 +44,10 @@ export interface CopilotAnswer {
 
 const RECENT_REPORTS_SIZE = 50
 
-export async function listReports(): Promise<ReportPage> {
-  const { data } = await api.get<ReportPage>('/reports', { params: { page: 0, size: RECENT_REPORTS_SIZE } })
+export async function listReports(q?: string): Promise<ReportPage> {
+  const params: Record<string, string | number> = { page: 0, size: RECENT_REPORTS_SIZE }
+  if (q?.trim()) params.q = q.trim()
+  const { data } = await api.get<ReportPage>('/reports', { params })
   return data
 }
 
@@ -60,4 +64,13 @@ export async function askCopilot(question: string): Promise<CopilotAnswer> {
 export async function createReport(title: string, body: string, playerId?: number): Promise<ReportCreated> {
   const { data } = await api.post<ReportCreated>('/reports', { title, body, playerId })
   return data
+}
+
+export async function updateReport(id: number, title: string, body: string, playerId?: number): Promise<ReportCreated> {
+  const { data } = await api.put<ReportCreated>(`/reports/${id}`, { title, body, playerId })
+  return data
+}
+
+export async function deleteReport(id: number): Promise<void> {
+  await api.delete(`/reports/${id}`)
 }

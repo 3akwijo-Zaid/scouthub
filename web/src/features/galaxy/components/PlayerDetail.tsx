@@ -1,3 +1,4 @@
+import { CompareButton } from '@/features/compare/CompareButton'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import type { TwinMatch } from '@/features/twins/types'
 import { money, num, playerLine } from '@/lib/format'
@@ -42,7 +43,7 @@ export function PlayerDetail({ player, zone, twins, onPick, onClose }: {
         )}
         <div className="mt-4 grid gap-2">
           <ButtonLink to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>
-          <div className="flex gap-2"><ButtonLink variant="secondary" className="flex-1" to={`/players/${player.id}`}>Ouvrir sa fiche</ButtonLink><span className="rounded-full bg-raised"><ShortlistButton compact player={player} /></span></div>
+          <div className="flex gap-2"><ButtonLink variant="secondary" className="flex-1" to={`/players/${player.id}`}>Ouvrir sa fiche</ButtonLink><span className="rounded-full bg-raised"><CompareButton compact player={player} /></span><span className="rounded-full bg-raised"><ShortlistButton compact player={player} /></span></div>
         </div>
       </div>
     </section>

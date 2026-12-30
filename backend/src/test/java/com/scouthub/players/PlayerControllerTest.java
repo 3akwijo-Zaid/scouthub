@@ -46,7 +46,7 @@ class PlayerControllerTest {
     @Test
     @WithMockUser
     void searchesPlayersWithDefaultPaging() throws Exception {
-        when(service.search(null, null, null, null, 0, 20, "name", "asc"))
+        when(service.search(null, null, null, null, null, null, null, null, null, null, 0, 20, "name", "asc"))
                 .thenReturn(new PagedPlayers(List.of(player()), 1, 0, 20));
 
         mvc.perform(get("/players"))
@@ -67,7 +67,7 @@ class PlayerControllerTest {
     @Test
     @WithMockUser
     void passesSearchFiltersPagingAndSortToService() throws Exception {
-        when(service.search("hakimi", "Defender", "Ligue 1", 1L, 1, 10, "marketValue", "desc"))
+        when(service.search("hakimi", "Defender", "Ligue 1", 1L, null, null, null, null, null, null, 1, 10, "marketValue", "desc"))
                 .thenReturn(new PagedPlayers(List.of(player()), 11, 1, 10));
 
         mvc.perform(get("/players").param("q", "hakimi").param("position", "Defender")
@@ -78,6 +78,22 @@ class PlayerControllerTest {
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.pageSize").value(10))
                 .andExpect(jsonPath("$.totalItems").value(11));
+    }
+
+    @Test
+    @WithMockUser
+    void passesRichFiltersToService() throws Exception {
+        when(service.search("hakimi", null, null, null, 10_000_000L, 80_000_000L, "right", "Maroc",
+                LocalDate.of(2026, 6, 30), LocalDate.of(2025, 1, 1), 0, 20, "contract", "asc"))
+                .thenReturn(new PagedPlayers(List.of(player()), 1, 0, 20));
+
+        mvc.perform(get("/players").param("q", "hakimi")
+                        .param("minValue", "10000000").param("maxValue", "80000000")
+                        .param("foot", "right").param("nationality", "Maroc")
+                        .param("contractBefore", "2026-06-30").param("contractAfter", "2025-01-01")
+                        .param("sort", "contract").param("direction", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems").value(1));
     }
 
     @Test
@@ -122,7 +138,7 @@ class PlayerControllerTest {
     @Test
     @WithMockUser
     void invalidPageSizeReturnsProblem400() throws Exception {
-        when(service.search(any(), any(), any(), any(), eq(0), eq(0), eq("name"), eq("asc")))
+        when(service.search(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), eq(0), eq(0), eq("name"), eq("asc")))
                 .thenThrow(new PlayerQueryException("La taille de page doit être comprise entre 1 et 100."));
 
         mvc.perform(get("/players").param("size", "0"))

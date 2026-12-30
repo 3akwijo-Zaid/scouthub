@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { toApiError } from '@/lib/api'
 import { showToast } from '@/ui'
 import {
-  deleteWatch, getAlerts, getUnread, getWatchlist, postRead, postReadAll, putWatch, type AlertItem, type WatchItem,
+  deleteWatch, getAlerts, getUnread, getWatchlist, patchWatch, postRead, postReadAll, putWatch, type AlertItem, type WatchItem, type WatchPatch,
 } from './api'
 
 /** Players starred in this browser before the shortlist was stored on the server. */
@@ -25,6 +25,7 @@ interface ShortlistState {
   refreshUnread: () => Promise<void>
   toggle: (player: { id: number; name: string }) => Promise<void>
   setThreshold: (playerId: number, pct: number) => Promise<void>
+  updateWatch: (playerId: number, patch: WatchPatch) => Promise<void>
   markRead: (id: number) => Promise<void>
   markAllRead: () => Promise<void>
   reset: () => void
@@ -95,6 +96,18 @@ export const useShortlist = create<ShortlistState>((set, get) => ({
     set({ items: before.map((i) => (i.playerId === playerId ? { ...i, valueThresholdPct: pct } : i)) })
     try {
       await putWatch(playerId, pct)
+    } catch (e) {
+      set({ items: before })
+      report(e)
+    }
+  },
+
+  updateWatch: async (playerId, patch) => {
+    const before = get().items
+    set({ items: before.map((i) => (i.playerId === playerId ? { ...i, ...patch } as WatchItem : i)) })
+    try {
+      await patchWatch(playerId, patch)
+      set({ items: await getWatchlist(), status: 'ready', error: '' })
     } catch (e) {
       set({ items: before })
       report(e)

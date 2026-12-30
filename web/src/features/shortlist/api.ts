@@ -1,11 +1,15 @@
 import { api } from '@/lib/api'
 
 /** GET /watchlist: a player of the user's shortlist and what changed since he was added. */
+export type PipelineStatus = 'TO_WATCH' | 'CONTACTED' | 'NEGOTIATING' | 'SIGNED' | 'DISMISSED'
+export type PipelinePriority = 'LOW' | 'MEDIUM' | 'HIGH'
+
 export interface WatchItem {
   playerId: number
   name: string
   position?: string
   club?: string
+  league?: string
   age?: number
   marketValue?: number
   followedValue?: number
@@ -15,6 +19,24 @@ export interface WatchItem {
   followedForm?: number
   valueThresholdPct: number
   followedAt: string
+  contractExpiration?: string | null
+  status?: PipelineStatus
+  priority?: PipelinePriority
+  tags?: string[]
+  note?: string | null
+  statusChangedAt?: string
+}
+
+export interface WatchPatch {
+  valueThresholdPct?: number
+  status?: PipelineStatus
+  priority?: PipelinePriority
+  tags?: string[]
+  note?: string
+}
+
+export const patchWatch = async (playerId: number, patch: WatchPatch) => {
+  await api.patch(`/watchlist/${playerId}`, patch)
 }
 
 export type AlertKind = 'VALUE_UP' | 'VALUE_DOWN' | 'FORM_UP' | 'FORM_DOWN'
