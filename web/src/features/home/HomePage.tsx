@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { missionOf } from '@/features/auth/missions'
 import { useSession } from '@/features/auth/session'
-import type { User } from '@/features/auth/types'
+import type { Role, User } from '@/features/auth/types'
+import { RequestTicket } from '@/features/requests/RequestTicket'
+import { useRequests } from '@/features/requests/store'
 import { leavingSoon } from '@/features/mission/leaving'
 import { PlayerCard } from '@/features/players/components/PlayerCard'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
@@ -33,6 +35,14 @@ const KIND: Record<RecentKind, string> = {
   cohort: 'Cohorte',
 }
 
+/** The first question of the day is not the same for everybody. */
+const QUESTION: Record<Role, { lines: [string, string]; search: string; replaces: boolean }> = {
+  SCOUT: { lines: ['Qui allez-vous', 'observer ?'], search: 'Le joueur que vous regardez', replaces: false },
+  RECRUITER: { lines: ['Qui devez-vous', 'remplacer ?'], search: 'Le joueur qui part', replaces: true },
+  ANALYST: { lines: ['Que disent', 'les chiffres ?'], search: 'Le joueur à étudier', replaces: false },
+  ADMIN: { lines: ['Qui devez-vous', 'remplacer ?'], search: 'Le joueur qui part', replaces: true },
+}
+
 function Workspace({ user }: { user: User }) {
   const firstName = user.fullName?.split(' ')[0]
   const { items, status, error, alerts, unread, load } = useShortlist()
@@ -59,6 +69,9 @@ function Workspace({ user }: { user: User }) {
   }, [items])
   const likely = useMemo(() => leavingSoon(players, 14), [players])
   const start = missionOf(user.role).start
+  const ask = QUESTION[user.role]
+  const requests = useRequests((s) => s.items)
+  const tickets = requests.filter((r) => r.status === 'OPEN' || (!r.received && r.status === 'DONE'))
   const replace = (id: number) => navigate(`/mission?player=${id}`)
 
   return (
@@ -66,17 +79,27 @@ function Workspace({ user }: { user: User }) {
       <Scene as="header" className="relative isolate">
         <p className="text-lg text-muted">{firstName ? `Bonjour ${firstName}. ` : 'Bonjour. '}{summary(items.length, unread)}</p>
         <h1 style={depth(10)} className="sh-depth is-in mt-3 font-black leading-[0.85] tracking-[-0.05em]">
-          <span className="block text-[clamp(2.5rem,8.4vw,8.5rem)] [font-stretch:116%]"><WipeLines lines={['Qui devez-vous']} /></span>
-          <span className="block text-[clamp(3.3rem,11.6vw,11.6rem)] text-accent [font-stretch:66%]"><WipeLines lines={['remplacer ?']} delay={140} /></span>
+          <span className="block text-[clamp(2.5rem,8.4vw,8.5rem)] [font-stretch:116%]"><WipeLines lines={[ask.lines[0]]} /></span>
+          <span className="block text-[clamp(3.3rem,11.6vw,11.6rem)] text-accent [font-stretch:66%]"><WipeLines lines={[ask.lines[1]]} delay={140} /></span>
         </h1>
         <div className="mt-7 grid items-end gap-4 md:grid-cols-[minmax(0,28rem)_auto] md:justify-start">
-          <PlayerSearch label="Le joueur qui part" onPick={(p) => replace(p.id)} />
+          <PlayerSearch label={ask.search} onPick={(p) => (ask.replaces ? replace(p.id) : navigate(`/players/${p.id}`))} />
           <div className="flex flex-wrap gap-2">
             {user.role !== 'RECRUITER' && <ButtonLink to={start.to} variant="secondary">{start.label}</ButtonLink>}
             <ButtonLink to="/galaxy" variant="secondary">Explorer la carte</ButtonLink>
           </div>
         </div>
       </Scene>
+
+      {tickets.length > 0 && (
+        <section aria-labelledby="demandes" className="mt-14">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6">
+            <h2 id="demandes" className="text-section">{tickets[0].received ? 'On compte sur vous' : 'Vos demandes d’observation'}</h2>
+            <Link to="/demandes" className="sh-link text-note">Toutes les demandes</Link>
+          </div>
+          <ul className="grid gap-5 xl:grid-cols-2">{tickets.slice(0, 2).map((r) => <li key={r.id}><RequestTicket request={r} /></li>)}</ul>
+        </section>
+      )}
 
       <section aria-label="Indicateurs de votre espace" className="mt-12">
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -132,12 +155,7 @@ function Workspace({ user }: { user: User }) {
       <div className="mt-14 grid gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Section id="onze" title="Votre onze de cibles"
           actions={items.length > 0 && <Link to="/shortlist" className="sh-link text-note">Voir la shortlist</Link>}>
-          <ElevenBoard items={items} />
-          <p className="mt-3 text-note text-muted">
-            {items.length === 0
-              ? 'Votre shortlist se place ici, poste par poste. Touchez un maillot vide pour chercher un joueur à ce poste.'
-              : 'Le pourcentage donne l’évolution de la valeur depuis l’ajout. Un maillot vide ouvre la recherche à ce poste.'}
-          </p>
+          <ElevenBoard items={items} compact />
         </Section>
 
         <div className="grid content-start gap-9 md:grid-cols-2 xl:grid-cols-1">

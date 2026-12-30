@@ -1,64 +1,67 @@
-import { useLayoutEffect, useRef } from 'react'
-import { cx, useCalm } from '@/ui'
-import { BACK_LINES } from './formations'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { cx, Icon } from '@/ui'
+import { FORMATIONS } from './formations'
 
-/** Every formation, by size of the back line. On a phone the row scrolls sideways and keeps the chosen one in sight. */
-export function FormationPicker({ value, onChange }: { value: string; onChange: (key: string) => void }) {
-  const row = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const el = row.current, on = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (el && on) el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - on.offsetWidth) / 2
-  }, [value])
+const KEYS = Object.keys(FORMATIONS)
+const LINES = [['4', 'Quatre derrière'], ['3', 'Trois derrière'], ['5', 'Cinq derrière']] as const
+
+export const nextFormation = (key: string, step: 1 | -1) => KEYS[(KEYS.indexOf(key) + step + KEYS.length) % KEYS.length]
+
+/** The formation in scoreboard digits: arrows turn it, a press on the digits shows them all. */
+export function FormationDial({ value, onChange }: { value: string; onChange: (key: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const digits = value.split('-')
+  const arrow = 'grid h-12 w-12 shrink-0 place-items-center rounded-full text-fg/80 transition-[color,transform,background-color] duration-200 hover:scale-110 hover:bg-accent hover:text-bg'
   return (
-    <div ref={row} className="-mx-1 mb-2 flex gap-x-5 gap-y-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
-      {BACK_LINES.map((line) => (
-        <div key={line.label} role="group" aria-label={line.label} className="flex shrink-0 items-center gap-1.5 sm:shrink sm:flex-wrap">
-          <span className="mr-1 whitespace-nowrap text-note text-muted">{line.label}</span>
-          {line.keys.map((key) => (
-            <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}
-              className={cx('whitespace-nowrap rounded-full px-3 py-1 text-note font-bold tabular-nums transition-colors', value === key ? 'bg-accent text-bg' : 'bg-mist text-fg hover:bg-raised')}>{key}</button>
-          ))}
-        </div>
-      ))}
+    <div className="flex items-center gap-1 sm:gap-2">
+      <button type="button" className={arrow} aria-label="Formation précédente" onClick={() => onChange(nextFormation(value, -1))}><Icon name="back" className="h-7 w-7" /></button>
+      <button type="button" aria-haspopup="dialog" aria-label={`Formation ${value}, voir toutes les formations`} onClick={() => setOpen(true)}
+        className="flex min-w-[4.1ch] justify-center font-display text-[clamp(2.6rem,6vw,4.6rem)] font-black leading-none tracking-[-0.03em] transition-colors [font-stretch:75%] hover:text-accent">
+        {digits.map((d, i) => (
+          <span key={i} aria-hidden="true" className="flex">{i > 0 && <span className="px-[0.04em] text-fg/40">-</span>}
+            <span className="sh-roll" style={{ '--n': d } as CSSProperties}><span>{[0, 1, 2, 3, 4, 5].map((n) => <i key={n}>{n}</i>)}</span></span>
+          </span>
+        ))}
+      </button>
+      <button type="button" className={arrow} aria-label="Formation suivante" onClick={() => onChange(nextFormation(value, 1))}><Icon name="next" className="h-7 w-7" /></button>
+      {open && (
+        <Wall title="Quelle formation ?" onClose={() => setOpen(false)}>
+          {LINES.map(([n, label]) => <WallGroup key={n} label={label}>{KEYS.filter((k) => k.startsWith(n)).map((k) => <WallWord key={k} big on={k === value} onPick={() => { onChange(k); setOpen(false) }}>{k}</WallWord>)}</WallGroup>)}
+        </Wall>
+      )}
     </div>
   )
 }
 
-/**
- * Slides every shirt (`data-glide`) from where it stood to its new place when `trigger` changes.
- * `enterFrom` gives the point of the page a newcomer flies in from.
- */
-export function useGlide(trigger: string) {
-  const ref = useRef<HTMLDivElement>(null)
-  const last = useRef<{ trigger: string; spots: Map<string, { x: number; y: number }> }>()
-  const origins = useRef(new Map<string, DOMRect>())
-  const calm = useCalm()
-  useLayoutEffect(() => {
-    const spots = new Map<string, { x: number; y: number }>()
-    const moved = last.current && last.current.trigger !== trigger
-    const end = 'translate(-50%, -50%)'
-    ref.current?.querySelectorAll<HTMLElement>('[data-glide]').forEach((el) => {
-      const key = el.dataset.glide!
-      const now = { x: el.offsetLeft, y: el.offsetTop }
-      spots.set(key, now)
-      const before = last.current?.spots.get(key)
-      if (calm || !moved) return
-      const origin = origins.current.get(key)
-      if (before) {
-        if (before.x !== now.x || before.y !== now.y) el.animate([{ transform: `${end} translate(${before.x - now.x}px, ${before.y - now.y}px)` }, { transform: end }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)' })
-      } else if (origin) {
-        const r = el.getBoundingClientRect()
-        const dx = origin.left + origin.width / 2 - (r.left + r.width / 2), dy = origin.top + origin.height / 2 - (r.top + r.height / 2)
-        el.style.zIndex = '20'
-        el.animate([
-          { transform: `${end} translate(${dx}px, ${dy}px) scale(.8)` },
-          { transform: `${end} translate(${dx * 0.35}px, ${dy * 0.35 - 40}px) scale(1.25)`, offset: 0.55 },
-          { transform: end },
-        ], { duration: 780, easing: 'cubic-bezier(.3,.7,.25,1)' }).finished.then(() => { el.style.zIndex = '' }, () => {})
-      } else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 })
-    })
-    origins.current.clear()
-    last.current = { trigger, spots }
-  })
-  return { ref, enterFrom: (key: string, from: Element) => origins.current.set(key, from.getBoundingClientRect()) }
+/** A choice as a wall of words in the colour of the menu, instead of a drop-down list. */
+export function Wall({ title, search, onClose, children }: { title: string; search?: ReactNode; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current, opener = document.activeElement as HTMLElement | null
+    if (el && !el.open) el.showModal()
+    return () => { el?.close(); opener?.focus?.() }
+  }, [])
+  return (
+    <dialog ref={ref} aria-label={title} className="sh-menu" onCancel={(e) => { e.preventDefault(); onClose() }}>
+      <div className="px-5 pb-16 pt-5 sm:px-10">
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="font-display text-[clamp(2.2rem,7vw,5.5rem)] font-black leading-[0.9] tracking-[-0.045em]">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-bg text-fg transition-transform duration-300 hover:rotate-90"><Icon name="close" /></button>
+        </div>
+        {search}
+        <div className="mt-8 grid gap-8">{children}</div>
+      </div>
+    </dialog>
+  )
+}
+
+export function WallGroup({ label, children }: { label: string; children: ReactNode }) {
+  return <section><h3 className="text-lg font-bold opacity-75">{label}</h3><div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 sm:gap-x-9">{children}</div></section>
+}
+
+export function WallWord({ on, big, onPick, children }: { on: boolean; big?: boolean; onPick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onPick}
+      className={cx('sh-stretch font-display font-black leading-[1.12] tracking-[-0.035em] focus-visible:outline-bg', big ? 'text-[clamp(2.4rem,7vw,5rem)]' : 'text-[clamp(1.5rem,3.4vw,2.6rem)]', on && 'is-on underline decoration-[0.08em] underline-offset-[0.1em]')}>{children}</button>
+  )
 }

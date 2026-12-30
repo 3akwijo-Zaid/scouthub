@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { inline, leagueLabel } from '@/lib/format'
-import { CountUp, cx, PlayerPhoto, Section, Segmented, useCalm, useSeen } from '@/ui'
+import { CountUp, cx, CutOut, Section, useCalm, useSeen } from '@/ui'
 import type { Player } from '../api'
 import { destinations, transferTo, type Move, type Transfer } from '../transfer'
 
@@ -15,7 +15,12 @@ export function VirtualTransfer({ player, players }: { player: Player; players: 
   return (
     <Section id="transfert" title="Transfert virtuel" className="mt-14"
       note={`Les mêmes chiffres, mais classés parmi les joueurs d’un autre championnat. Comparé ${transfer.scope}.`}>
-      <Segmented label="Championnat d’arrivée" value={league} onChange={setPicked} options={leagues.map((l) => ({ value: l, label: leagueLabel(l) }))} />
+      <div role="radiogroup" aria-label="Championnat d’arrivée" className="flex flex-wrap items-baseline gap-x-7 gap-y-1">
+        {leagues.map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={l === league} onClick={() => setPicked(l)}
+            className={cx('sh-stretch font-display text-[clamp(1.35rem,3vw,2.3rem)] font-black tracking-[-0.035em]', l === league ? 'is-on text-accent' : 'text-muted hover:text-fg')}>{leagueLabel(l)}</button>
+        ))}
+      </div>
       <Flight player={player} to={league} />
       <p className="mt-6 max-w-[26ch] font-display text-[clamp(1.6rem,3.4vw,2.9rem)] font-black leading-[1.02] tracking-[-0.035em] sm:max-w-[34ch]" aria-live="polite">{verdict(transfer, league)}</p>
       <ul className="mt-6 divide-y divide-line/15">
@@ -43,7 +48,7 @@ function Flight({ player, to }: { player: Player; to: string }) {
   useEffect(() => {
     if (!seen || calm) return
     const timing = { duration: 1050, easing: 'linear' }
-    const height = (box.current?.clientHeight ?? 0) * 0.45
+    const height = (box.current?.clientHeight ?? 0) * 0.4
     const running = [
       across.current?.animate([{ left: 'var(--from)' }, { left: 'var(--to)' }], timing),
       up.current?.animate([
@@ -57,23 +62,24 @@ function Flight({ player, to }: { player: Player; to: string }) {
   }, [to, seen, calm])
 
   return (
-    <div ref={box} className="relative mt-5 h-52 overflow-hidden rounded-[1.75rem] bg-mist [--from:12%] [--to:88%] sm:h-60 sm:[--from:9%] sm:[--to:91%]" aria-hidden="true">
-      <Name text={player.league ? leagueLabel(player.league) : player.club ?? 'Aujourd’hui'} className="left-5 text-left text-muted/45" />
-      <Name key={to} text={leagueLabel(to)} className={cx('right-5 text-right text-accent', !calm && 'motion-safe:animate-[sh-page_500ms_650ms_both]')} />
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute bottom-[4.85rem] left-[12%] h-[45%] w-[76%] overflow-visible sm:left-[9%] sm:w-[82%]">
+    <div ref={box} className="relative sh-sky -mx-4 mt-4 h-72 overflow-hidden [--from:18%] [--to:82%] sm:-mx-8 lg:-mx-10 sm:h-[21rem] sm:[--from:9%] sm:[--to:91%]" aria-hidden="true">
+      <Name text={player.league ? leagueLabel(player.league) : player.club ?? 'Aujourd’hui'} className="left-4 text-left text-muted/45 sm:left-8 lg:left-10" />
+      <Name key={to} text={leagueLabel(to)} className={cx('right-4 sm:right-8 lg:right-10 text-right text-accent', !calm && 'motion-safe:animate-[sh-page_500ms_650ms_both]')} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute bottom-[5.4rem] left-[18%] h-[40%] w-[64%] overflow-visible sm:left-[9%] sm:w-[82%]">
         <defs><mask id="sh-flight" maskUnits="userSpaceOnUse" x="-10" y="-20" width="120" height="140"><path ref={line} d="M0 100Q50 -100 100 100" pathLength={1} fill="none" stroke="#fff" strokeWidth="14" strokeDasharray="1" /></mask></defs>
         <path d="M0 100Q50 -100 100 100" mask="url(#sh-flight)" fill="none" stroke="rgb(var(--sh-accent))" strokeWidth="2.5" strokeDasharray="7 8" strokeLinecap="round" className="[vector-effect:non-scaling-stroke]" />
       </svg>
-      <span className="absolute bottom-[3.1rem] left-[var(--from)] h-14 w-14 -translate-x-1/2 rounded-full border-2 border-dashed border-line/50" />
-      <div ref={across} className="absolute bottom-[2.6rem] left-[var(--to)] -translate-x-1/2">
-        <div ref={up}><PlayerPhoto id={player.id} name={player.name} size="lg" className="!h-[4.5rem] !w-[4.5rem] ring-4 ring-accent" /></div>
+      <span className="absolute bottom-[1.6rem] left-[var(--to)] h-7 w-32 -translate-x-1/2 rounded-[50%] border-2 border-accent bg-accent/15 shadow-[0_0_40px_10px_rgb(var(--sh-accent)/.25)]" />
+      <span className="absolute bottom-[1.6rem] left-[var(--from)] h-7 w-28 -translate-x-1/2 rounded-[50%] border-2 border-dashed border-line/50" />
+      <div ref={across} className="absolute bottom-[1.9rem] left-[var(--to)] -translate-x-1/2">
+        <div ref={up}><span className="relative block h-32 w-32"><CutOut id={player.id} name={player.name} className="!bottom-0 !h-32 !w-32" /></span></div>
       </div>
     </div>
   )
 }
 
 const Name = ({ text, className }: { text: string; className: string }) => (
-  <span className={cx('absolute top-5 max-w-[46%] font-display text-[clamp(1.4rem,4.6vw,3.6rem)] font-black leading-[0.9] tracking-[-0.045em]', className)}>{text}</span>
+  <span className={cx('absolute top-3 max-w-[48%] font-display text-[clamp(1.7rem,7vw,6rem)] font-black leading-[0.9] tracking-[-0.045em]', className)}>{text}</span>
 )
 
 function Row({ move: m, field, league }: { move: Move; field: number; league: string }) {

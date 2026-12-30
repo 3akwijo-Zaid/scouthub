@@ -45,3 +45,29 @@ export async function playerObservations(playerId: number): Promise<Observation[
 export async function photoAddress(id: number): Promise<string> {
   return URL.createObjectURL((await api.get<Blob>(`/observations/${id}/photo`, { responseType: 'blob' })).data)
 }
+
+export interface NewObservation {
+  playerId: number
+  playerName: string
+  matchLabel?: string
+  verdict: Verdict
+  note?: string
+  technique?: number
+  vision?: number
+  physique?: number
+  mental?: number
+  speed?: number
+}
+
+export async function sendObservation(o: NewObservation): Promise<Observation> {
+  return (await api.post<Observation>('/observations', { ...o, clientId: newId(), seenAt: new Date().toISOString() })).data
+}
+
+/** Random UUID. crypto.randomUUID is missing when the page is opened by the address of the computer on the local network. */
+function newId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const hex = [...b].map((v) => v.toString(16).padStart(2, '0')).join('')
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+}

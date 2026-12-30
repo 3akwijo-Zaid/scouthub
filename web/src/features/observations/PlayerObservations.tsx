@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useRequests } from '@/features/requests/store'
 import { day, num } from '@/lib/format'
 import { cx, LoadingRows, Pitch, Section, spot, Tag } from '@/ui'
 import { MARKS, photoAddress, playerObservations, VERDICTS, type Observation } from './api'
 
 /** What scouts wrote at the ground about one player. */
 export function PlayerObservations({ playerId }: { playerId: number }) {
+  const requests = useRequests((s) => s.items)
+  const waiting = requests.filter((r) => r.playerId === playerId && r.status === 'OPEN' && !r.received)
+  const [written, setWritten] = useState(0)
+  useEffect(() => {
+    const again = (e: Event) => { if ((e as CustomEvent<number>).detail === playerId) setWritten((n) => n + 1) }
+    window.addEventListener('scouthub:observed', again)
+    return () => window.removeEventListener('scouthub:observed', again)
+  }, [playerId])
   const [items, setItems] = useState<Observation[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -13,10 +23,11 @@ export function PlayerObservations({ playerId }: { playerId: number }) {
     setFailed(false)
     playerObservations(playerId).then((o) => live && setItems(o)).catch(() => live && setFailed(true))
     return () => { live = false }
-  }, [playerId])
+  }, [playerId, written])
 
   return (
     <Section id="stade" title="Vu au stade" className="mt-12">
+      {waiting.length > 0 && <p className="mb-4"><Link className="sh-link" to="/demandes">{waiting.map((r) => r.scout).join(' et ')}</Link> {waiting.length > 1 ? 'doivent' : 'doit'} encore aller le voir.</p>}
       {failed ? <p className="text-note text-down">Les observations n’ont pas pu être chargées.</p>
         : !items ? <LoadingRows rows={2} label="Chargement des observations" />
           : items.length === 0 ? <p className="text-muted">Personne ne l’a encore observé. Une note prise au stade avec l’application mobile arrive ici.</p>

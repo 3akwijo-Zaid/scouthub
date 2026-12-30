@@ -4,6 +4,7 @@ import { hasRole, useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { AlertList } from '@/features/shortlist/AlertList'
+import { useRequests, useToSee } from '@/features/requests/store'
 import { useShortlist } from '@/features/shortlist/store'
 import { loadRecent } from '@/lib/recent'
 import { useSaved } from '@/lib/saved'
@@ -16,13 +17,15 @@ interface NavItem {
   to: string
   label: string
   text: string
-  bar?: boolean
+  bar?: true | Role[]
   roles?: Role[]
 }
 
-/** In the order of the work: a player leaves, find who could come, decide. `bar`: also in the top bar. */
+/** In the order of the work: a player leaves, find who could come, decide. `bar`: also in the top bar, for everybody or for some roles. */
 const NAV: NavItem[] = [
-  { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', bar: true },
+  { to: '/demandes', label: 'Demandes', text: 'Qui va voir qui', roles: ['SCOUT', 'RECRUITER', 'ADMIN'], bar: ['SCOUT'] },
+  // a scout is sent to see players: his requests take the place of the mission in the bar
+  { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', bar: ['RECRUITER', 'ANALYST', 'ADMIN'] },
   { to: '/players', label: 'Joueurs', text: 'Chercher par poste, âge, championnat', bar: true },
   { to: '/talents', label: 'One to watch', text: 'Les moins de 18 ans qui jouent déjà', bar: true },
   { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face', bar: true },
@@ -72,8 +75,9 @@ function Workspace({ user }: { user: User }) {
     useSaved.getState().load(user.id)
     void load()
     void loadAlerts()
-    const timer = setInterval(() => { if (!document.hidden) void refreshUnread() }, UNREAD_POLL_MS)
-    return () => { clearInterval(timer); reset() }
+    void useRequests.getState().load()
+    const timer = setInterval(() => { if (!document.hidden) { void refreshUnread(); void useRequests.getState().load() } }, UNREAD_POLL_MS)
+    return () => { clearInterval(timer); reset(); useRequests.getState().reset() }
     // once per signed-in user
   }, [user.id, load, loadAlerts, refreshUnread, reset])
 
@@ -118,12 +122,14 @@ function Workspace({ user }: { user: User }) {
 
 /** One green mark for the whole bar: it glides to the item under the pointer or the focus, then back to the current page. */
 function MainNav() {
+  const user = useSession((s) => s.user)
   const { pathname } = useLocation()
   const list = useRef<HTMLUListElement>(null)
   const [pointed, setPointed] = useState<Element | null>(null)
   const [mark, setMark] = useState<{ x: number; width: number } | null>(null)
   // the shortlist count changes the width of its item
   const followed = useShortlist((s) => s.items.length)
+  const toSee = useToSee()
 
   useLayoutEffect(() => {
     const el = list.current
@@ -138,16 +144,16 @@ function MainNav() {
     const resize = new ResizeObserver(place)
     resize.observe(el)
     return () => resize.disconnect()
-  }, [pointed, pathname, followed])
+  }, [pointed, pathname, followed, toSee])
 
   const over = (e: { target: EventTarget }) => { if (e.target instanceof Element) setPointed(e.target.closest('a')) }
   return (
     <nav aria-label="Navigation principale" className="hidden lg:block">
       <ul ref={list} className="relative flex items-center" onPointerOver={over} onFocus={over} onPointerLeave={() => setPointed(null)} onBlur={() => setPointed(null)}>
-        {NAV.filter((i) => i.bar).map((item) => (
+        {NAV.filter((i) => i.bar === true || (!!user && !!i.bar && hasRole(user, ...i.bar))).map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} className={({ isActive }) => cx('flex h-16 items-center px-3 font-bold transition-colors', isActive ? 'text-accent' : 'text-fg/85 hover:text-fg')}>
-              {item.label}<ShortlistCount to={item.to} />
+              {item.label}<ShortlistCount to={item.to} />{item.to === '/demandes' && <ToSeeCount />}
             </NavLink>
           </li>
         ))}
@@ -161,6 +167,12 @@ function ShortlistCount({ to }: { to: string }) {
   const count = useShortlist((s) => s.items.length)
   if (to !== '/shortlist' || count === 0) return null
   return <span className="ml-1.5 rounded-full bg-raised px-1.5 text-xs font-bold leading-5 text-fg">{count}<span className="sr-only"> joueurs</span></span>
+}
+
+function ToSeeCount() {
+  const count = useToSee()
+  if (count === 0) return null
+  return <span className="ml-1.5 rounded-full bg-accent px-1.5 text-xs font-bold leading-5 text-bg">{count}<span className="sr-only"> joueurs à voir</span></span>
 }
 
 /** Every page in giant letters that stretch under the pointer. A <dialog>: focus stays in, Escape closes. */
@@ -201,12 +213,15 @@ function FullMenu({ user, onClose }: { user: User; onClose: () => void }) {
 }
 
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
+  const scout = useSession((s) => s.user?.role === 'SCOUT')
+  const toSee = useToSee()
   const item = 'flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium'
   const link = ({ isActive }: { isActive: boolean }) => cx(item, isActive ? 'text-accent' : 'text-muted')
   return (
     <nav aria-label="Accès rapide" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavLink to="/" end className={link}><Icon name="home" />Accueil</NavLink>
-      <NavLink to="/mission" className={link}><Icon name="mission" />Mission</NavLink>
+      {scout ? <NavLink to="/demandes" className={link}><span className="relative"><Icon name="mission" />{toSee > 0 && <i aria-hidden="true" className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent" />}</span>Demandes</NavLink>
+        : <NavLink to="/mission" className={link}><Icon name="mission" />Mission</NavLink>}
       <NavLink to="/players" className={link}><Icon name="search" />Joueurs</NavLink>
       <NavLink to="/shortlist" className={link}>
         {({ isActive }) => <><Shirt kit={isActive ? 'home' : 'empty-dark'} className="h-5 w-6" />Shortlist</>}

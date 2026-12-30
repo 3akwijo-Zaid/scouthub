@@ -1,193 +1,207 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { Player } from '@/features/players/api'
 import { ageOf, SEASON_LABEL } from '@/features/players/stats'
 import { usePlayers } from '@/features/players/store'
-import { inline, leagueLabel, money, num, plural, roleLabel } from '@/lib/format'
-import { Button, CountUp, Crest, cx, LoadingRows, PHONE, Pitch, PlayerPhoto, Shirt, showToast, spot, useMedia } from '@/ui'
+import { inline, leagueLabel, money, num, plural, roleLabel, searchable } from '@/lib/format'
+import { CountUp, Crest, cx, CutOut, Icon, LoadingRows, showToast, Stadium, type Actor, type StadiumHandle } from '@/ui'
 import type { WatchItem } from './api'
-import { FormationPicker, useGlide } from './board'
+import { FormationDial, nextFormation, Wall, WallGroup, WallWord } from './board'
 import { FORMATIONS, lineUp } from './formations'
-import { clubKey, clubsOf, levelOf, squadOf, usualFormation, type Level } from './squad'
+import { clubKey, clubsOf, levelOf, squadOf, usualFormation } from './squad'
 
 const CLUB_KEY = 'scouthub.squad-club'
 
 /**
- * A real squad on the pitch. The ring of each player says how he ranks in his league; under the pitch, the places to
- * strengthen, and who in the shortlist could take them: one press and he flies in.
+ * A real squad in the stadium. The light around each player's feet says how he ranks in his league, a floodlight shows
+ * the place to strengthen, and the targets of the shortlist wait on the touchline: press one, or carry him onto the pitch.
  */
 export function SquadBoard({ items }: { items: WatchItem[] }) {
   const { players, status, load } = usePlayers()
   useEffect(() => load(), [load])
-  const portrait = useMedia(PHONE)
   const clubs = useMemo(() => clubsOf(players), [players])
   const [chosen, setChosen] = useState(() => { try { return localStorage.getItem(CLUB_KEY) ?? '' } catch { return '' } })
   const club = clubs.find((c) => c.key === chosen) ?? clubs[0]
   const squad = useMemo(() => (club ? squadOf(players, club.key) : []), [players, club])
   const usual = useMemo(() => usualFormation(squad), [squad])
-  const [picked, setPicked] = useState<string | null>(null)
-  const formation = picked ?? usual
+  const [turned, setTurned] = useState<string | null>(null)
+  const formation = turned ?? usual
   /** Who comes in, by the place he takes: the player he replaces, or the empty shirt. */
   const [swaps, setSwaps] = useState<Record<string, number>>({})
+  const [spotted, setSpotted] = useState<string | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const stage = useRef<StadiumHandle | null>(null)
 
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
-  const before = useMemo(() => lineUp(FORMATIONS[formation], squad), [formation, squad])
-  const seated = useMemo(() => before.map((p, i) => byId.get(swaps[slot(p, i)]) ?? p), [before, swaps, byId])
-  const levels = useMemo(() => new Map(seated.flatMap((p) => (p ? [[p.id, levelOf(p, players)] as const] : []))), [seated, players])
-  const { ref, enterFrom } = useGlide(`${club?.key} ${formation} ${JSON.stringify(swaps)}`)
-
-  if (!club) return status === 'error' ? <p className="text-note text-down">Les effectifs n’ont pas pu être chargés.</p> : <LoadingRows rows={4} label="Chargement des effectifs" />
-
   const places = FORMATIONS[formation]
-  const targets = items.map((i) => byId.get(i.playerId)).filter((p): p is Player => !!p && clubKey(p) !== club.key)
-  const onPitch = new Set(seated.map((p) => p?.id))
-  const weak = places.map((place, i) => ({ place, i, was: before[i], player: seated[i] }))
-    .map((s) => ({ ...s, reasons: s.was ? levelOf(s.was, players).reasons : [] }))
-    .filter((s) => !s.was || s.reasons.length > 0)
-    .sort((a, b) => Number(!!a.was) - Number(!!b.was) || b.reasons.length - a.reasons.length)
-  const now = totals(seated), then = totals(before)
+  const team = useMemo(() => lineUp(places, squad).map((was, i) => {
+    const key = slot(was, i), player = byId.get(swaps[key]) ?? was
+    const level = was ? levelOf(was, players) : null
+    return { key, place: places[i], was, player, reasons: level?.reasons ?? [], rank: player ? levelOf(player, players).rank : null }
+  }), [places, squad, swaps, byId, players])
+  const weak = useMemo(() => team.filter((s) => !s.was || s.reasons.length > 0).sort((a, b) => Number(!!a.was) - Number(!!b.was) || b.reasons.length - a.reasons.length), [team])
+  const seat = team.find((s) => s.key === spotted) ?? weak[0] ?? team[0]
+
+  const actors = useMemo<Actor[]>(() => team.map((s) => {
+    const role = roleLabel(s.place.role), swapped = s.player?.id !== s.was?.id
+    return {
+      key: s.player ? `p${s.player.id}` : s.key, x: s.place.x, y: s.place.y, id: s.player?.id, name: s.player?.name ?? role,
+      label: s.player ? `${s.player.name}, ${inline(role)}${s.rank == null ? '' : `, valeur devant ${s.rank} % du championnat à son poste`}` : `Personne : ${inline(role)}`,
+      rank: s.rank, tone: s.rank == null ? undefined : s.rank >= 67 ? 'up' : s.rank >= 34 ? 'warn' : 'down', alarm: !swapped && weak.includes(s),
+    }
+  }), [team, weak])
+
+  if (!club || !seat) return status === 'error' ? <p className="text-note text-down">Les effectifs n’ont pas pu être chargés.</p> : <LoadingRows rows={4} label="Chargement des effectifs" />
+
+  const onPitch = new Set(team.map((s) => s.player?.id))
+  const fitsAt = (s: (typeof team)[number]) => items.map((i) => byId.get(i.playerId))
+    .filter((t): t is Player => !!t && clubKey(t) !== club.key && !onPitch.has(t.id) && s.place.accepts.includes(t.subPosition ?? t.position ?? ''))
+  const fits = fitsAt(seat).slice(0, 4)
+  const swapped = seat.player && seat.player.id !== seat.was?.id
+  const now = totals(team.map((s) => s.player)), then = totals(team.map((s) => s.was))
   const changed = Object.keys(swaps).length > 0
 
   const choose = (key: string) => {
-    setChosen(key); setPicked(null); setSwaps({})
+    setChosen(key); setTurned(null); setSwaps({}); setSpotted(null); setChoosing(false)
     try { localStorage.setItem(CLUB_KEY, key) } catch { /* private mode */ }
   }
-  const bringIn = (key: string, inn: Player, out: Player | undefined, from: Element) => {
-    enterFrom(`p${inn.id}`, from)
-    setSwaps((s) => ({ ...s, [key]: inn.id }))
-    showToast(out ? `${inn.name} prend la place de ${out.name}.` : `${inn.name} complète le onze.`)
-    if (portrait) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) // the pitch is above the list on a phone
+  const turn = (key: string) => { setTurned(key); setSpotted(null); setSwaps((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith('p')))) }
+  const bringIn = (s: (typeof team)[number], inn: Player) => {
+    setSwaps((all) => ({ ...all, [s.key]: inn.id }))
+    setSpotted(s.key)
+    showToast(s.was ? `${inn.name} prend la place de ${s.was.name}.` : `${inn.name} complète le onze.`)
   }
-  const sendBack = (key: string) => setSwaps(({ [key]: _, ...rest }) => rest)
+  const carriedTo = (inn: Player, x: number, y: number) => {
+    const at = stage.current?.locate(x, y)
+    if (!at) return false
+    const near = team.filter((s) => s.place.accepts.includes(inn.subPosition ?? inn.position ?? ''))
+      .map((s) => ({ s, far: Math.hypot(s.place.x - at.x, s.place.y - at.y) })).sort((a, b) => a.far - b.far)[0]
+    if (!near || near.far > 34) { showToast(`${inn.name} ne joue pas à cet endroit.`); return false }
+    stage.current?.dropAt(at)
+    bringIn(near.s, inn)
+    return true
+  }
 
   return (
-    <>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <Crest key={club.key} playerId={squad[0]?.item.id} className="h-16 w-16 !rounded-2xl !p-2 motion-safe:animate-[sh-page_420ms_both]" />
-          <label className="min-w-0">
-            <span className="sh-label mb-1 block">Le club</span>
-            <select className="sh-input !h-11 !text-lg !font-bold" value={club.key} onChange={(e) => choose(e.target.value)}>
-              {[...new Set(clubs.map((c) => c.league))].map((l) => (
-                <optgroup key={l} label={leagueLabel(l)}>{clubs.filter((c) => c.league === l).map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}</optgroup>
-              ))}
-            </select>
-          </label>
-        </div>
+    <div className="relative">
+      <div className="relative z-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 px-4 sm:px-8 lg:px-10">
+        <button type="button" aria-haspopup="dialog" aria-label={`${club.name}, changer de club`} onClick={() => setChoosing(true)} className="group flex min-w-0 items-center gap-4 text-left sm:gap-6">
+          <Crest key={club.key} playerId={squad[0]?.item.id} className="h-16 w-16 !rounded-full !bg-white !p-2.5 transition-transform duration-500 group-hover:rotate-[14deg] group-hover:scale-110 sm:h-20 sm:w-20" />
+          <span className="min-w-0">
+            <span className="sh-stretch block font-display text-[clamp(2.3rem,6.2vw,5.4rem)] font-black leading-[0.86] tracking-[-0.05em]">{club.name}</span>
+            <span className="mt-1.5 inline-flex items-center gap-1 text-note font-semibold text-muted group-hover:text-accent">{leagueLabel(club.league)}, changer de club<Icon name="next" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+          </span>
+        </button>
         <dl className="flex gap-8">
           <Total label="Valeur du onze" value={now.value} format={money} change={changed ? now.value - then.value : 0} better={(d) => d > 0} />
           <Total label="Âge moyen" value={now.age} format={(n) => `${num(n, 1)} ans`} change={changed ? now.age - then.age : 0} better={(d) => d < 0} />
         </dl>
       </div>
 
-      <FormationPicker value={formation} onChange={(key) => { setPicked(key); setSwaps((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith('p')))) }} />
-      <p className="mb-3 text-note text-muted">
-        {formation === usual ? 'Formation et titulaires estimés' : 'Titulaires estimés'} d’après les minutes jouées en {SEASON_LABEL}.
-        {changed && <> <button type="button" className="sh-link" onClick={() => setSwaps({})}>Revenir au onze du club</button></>}
-      </p>
+      <Stadium handle={stage} actors={actors} label={`${club.name}, formation ${formation}`} selected={seat.player ? `p${seat.player.id}` : seat.key}
+        onSelect={(key) => setSpotted(team.find((s) => (s.player ? `p${s.player.id}` : s.key) === key)?.key ?? null)}
+        onSwipe={(d) => turn(nextFormation(formation, d))} className="-mt-4 h-[35rem] sm:h-[42rem] lg:h-[46rem]">
+      </Stadium>
 
-      <div className="grid gap-x-8 gap-y-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="relative z-10 -mt-6 grid items-start gap-x-12 gap-y-8 px-4 sm:px-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:px-10">
         <div>
-          <div ref={ref}>
-            <Pitch portrait={portrait} label={`${club.name}, formation ${formation}`} className="w-full">
-              {places.map((place, i) => {
-                const p = seated[i]
-                const isNew = !!p && p.id !== before[i]?.id
-                return (
-                  <Link key={p ? `p${p.id}` : `v${i}`} data-glide={p ? `p${p.id}` : `v${i}`} to={p ? `/players/${p.id}` : `/players?role=${encodeURIComponent(place.role)}`}
-                    aria-label={p ? `${p.name}, ${inline(roleLabel(place.role))}, ${reading(levels.get(p.id))}` : `Aucun ${inline(roleLabel(place.role))}, chercher un joueur`}
-                    style={spot(place.x, place.y, portrait)}
-                    className="group absolute flex w-[4.25rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-control py-1 text-center focus-visible:outline-white sm:w-28">
-                    {p ? <Ringed player={p} level={levels.get(p.id)} fresh={isNew} /> : <Shirt kit="empty" className="h-10 w-11 lg:h-12 lg:w-[3.25rem]" />}
-                    <span className={cx('mt-1 line-clamp-2 text-note leading-tight', p ? 'font-semibold' : 'text-white/85')}>{p ? p.name : roleLabel(place.role)}</span>
-                  </Link>
-                )
-              })}
-            </Pitch>
-          </div>
-          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-note text-muted">
-            <span>L’anneau : sa valeur face aux joueurs de son poste dans son championnat.</span>
-            {[['bg-up', 'dans le haut'], ['bg-warn', 'au milieu'], ['bg-down', 'dans le bas']].map(([c, t]) => <span key={t} className="inline-flex items-center gap-1.5"><i aria-hidden="true" className={cx('h-2.5 w-2.5 rounded-full', c)} />{t}</span>)}
-          </p>
+          <FormationDial value={formation} onChange={turn} />
+          <p className="mt-2 max-w-[34ch] text-note text-muted">{formation === usual ? 'Formation et titulaires estimés' : 'Titulaires estimés'} d’après les minutes de {SEASON_LABEL}. La lumière au sol : leur valeur face au championnat, à leur poste.</p>
+          {changed && <button type="button" className="sh-link mt-2 text-note" onClick={() => setSwaps({})}>Revenir au onze du club</button>}
         </div>
 
-        <section aria-labelledby="renfort">
-          <h3 id="renfort" className="text-section">{weak.length ? `${plural(weak.length, 'poste')} à renforcer` : 'Rien d’urgent'}</h3>
-          {weak.length === 0 && <p className="mt-2 text-muted">Personne n’est en fin de contrat, vieillissant ou loin du niveau du championnat dans ce onze.</p>}
-          <ul className="mt-3 divide-y divide-line/15 xl:max-h-[40rem] xl:overflow-y-auto xl:pr-2">
-            {weak.map(({ place, i, was, player, reasons }) => {
-              const key = slot(was, i), swapped = !!player && player.id !== was?.id
-              const fits = targets.filter((t) => place.accepts.includes(t.subPosition ?? t.position ?? '') && !onPitch.has(t.id)).slice(0, 3)
-              return (
-                <li key={i} className="py-3.5">
-                  <p className="font-semibold">{roleLabel(place.role)}{was && <span className="font-normal text-muted">, {was.name}</span>}</p>
-                  <p className="text-note text-muted">{was ? sentence(reasons) : 'Personne dans l’effectif à ce poste.'}</p>
-                  {swapped ? (
-                    <p className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-accent/10 px-3 py-2 text-note"><span><strong className="text-accent">{player.name}</strong> à l’essai</span><Button size="sm" variant="ghost" onClick={() => sendBack(key)}>Annuler</Button></p>
-                  ) : fits.length > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {fits.map((t) => (
-                        <button key={t.id} type="button" onClick={(e) => bringIn(key, t, was, e.currentTarget)} aria-label={was ? `Essayer ${t.name} à la place de ${was.name}` : `Essayer ${t.name}, ${inline(roleLabel(place.role))}`}
-                          className="group flex items-center gap-2 rounded-full bg-raised py-1 pl-1 pr-3.5 text-note font-semibold transition-colors hover:bg-accent hover:text-bg">
-                          <PlayerPhoto id={t.id} name={t.name} className="!h-8 !w-8 transition-transform duration-200 group-hover:scale-110" />{t.name}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 text-note">
-                      {was && was.goalsP90 != null && <Link className="sh-link" to={`/mission?player=${was.id}`}>Lui trouver un remplaçant</Link>}
-                      <Link className="sh-link" to={`/players?role=${encodeURIComponent(place.role)}`}>Chercher à ce poste</Link>
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-          {weak.length > 0 && <p className="mt-3 text-note text-muted">Les joueurs proposés viennent de votre shortlist. Touchez-en un pour le voir entrer.</p>}
+        <section aria-live="polite" aria-label="Sous le projecteur" className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-x-6">
+            <div key={seat.key + (seat.player?.id ?? '')} className="is-in min-w-0 motion-safe:animate-[sh-page_420ms_both]">
+              <p className="font-semibold text-muted">{roleLabel(seat.place.role)}{swapped && seat.was ? `, à la place de ${seat.was.name}` : ''}</p>
+              <h3 className="font-display text-[clamp(2.1rem,5.4vw,4.6rem)] font-black leading-[0.9] tracking-[-0.045em]">
+                {seat.player ? <Link to={`/players/${seat.player.id}`} className="hover:text-accent">{seat.player.name}</Link> : 'Personne'}
+              </h3>
+            </div>
+            {weak.length > 1 && (
+              <button type="button" onClick={() => setSpotted(weak[(weak.indexOf(seat) + 1) % weak.length].key)} className="group mt-1 inline-flex items-center gap-1.5 font-bold text-down hover:text-fg">
+                {plural(weak.length, 'poste')} à renforcer<Icon name="next" className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              </button>
+            )}
+          </div>
+          <p className={cx('mt-2 text-lg', !swapped && (seat.reasons.length || !seat.was) ? 'text-down' : 'text-muted')}>
+            {swapped ? <>À l’essai. <button type="button" className="sh-link" onClick={() => setSwaps(({ [seat.key]: _, ...rest }) => rest)}>Le renvoyer sur le banc</button></>
+              : !seat.was ? 'L’effectif n’a personne à ce poste.' : seat.reasons.length ? sentence(seat.reasons) : 'Rien d’urgent à ce poste.'}
+          </p>
+          {fits.length > 0 ? (
+            <>
+              <ul className="mt-4 flex flex-wrap gap-x-2 gap-y-3 border-t-[3px] border-white/70 pt-1">
+                {fits.map((t) => <li key={t.id}><Bench player={t} onPress={() => bringIn(seat, t)} onDrop={(x, y) => carriedTo(t, x, y)} hint={seat.was ? `Essayer ${t.name} à la place de ${seat.was.name}` : `Essayer ${t.name}`} /></li>)}
+              </ul>
+              <p className="mt-2 text-note text-muted">Sur la touche : vos cibles pour ce poste. Touchez-en une pour la faire entrer{' '}<span className="hidden sm:inline">ou portez-la sur le terrain</span>.</p>
+            </>
+          ) : (
+            <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+              {seat.was?.goalsP90 != null && <Link className="sh-link" to={`/mission?player=${seat.was.id}`}>Lui trouver un remplaçant</Link>}
+              <Link className="sh-link" to={`/players?role=${encodeURIComponent(seat.place.role)}`}>Chercher à ce poste</Link>
+            </p>
+          )}
         </section>
       </div>
-    </>
+      {choosing && <ClubWall clubs={clubs} value={club.key} onPick={choose} onClose={() => setChoosing(false)} />}
+    </div>
   )
 }
 
-const slot = (p: Player | undefined, i: number) => (p ? `p${p.id}` : `v${i}`)
-
-const R = 46
-
-/** The photo in a ring that fills with his rank. */
-function Ringed({ player, level, fresh }: { player: Player; level?: Level; fresh: boolean }) {
-  const rank = level?.rank ?? null
-  const tone = rank === null ? 'text-line' : rank >= 67 ? 'text-up' : rank >= 34 ? 'text-warn' : 'text-down'
+/** Somebody warming up on the touchline. Mouse or finger can carry him to the pitch; a press is enough. */
+function Bench({ player, onPress, onDrop, hint }: { player: Player; onPress: () => void; onDrop: (x: number, y: number) => boolean; hint: string }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const down = (e: ReactPointerEvent) => { if (e.pointerType === 'mouse' && e.button === 0) { start.current = { x: e.clientX, y: e.clientY, moved: false }; ref.current?.setPointerCapture(e.pointerId) } }
+  const move = (e: ReactPointerEvent) => {
+    const s = start.current
+    if (!s || !ref.current) return
+    const dx = e.clientX - s.x, dy = e.clientY - s.y
+    if (Math.hypot(dx, dy) > 6) s.moved = true
+    if (s.moved) { ref.current.style.transition = 'none'; ref.current.style.zIndex = '40'; ref.current.style.transform = `translate(${dx}px, ${dy}px) scale(1.12) rotate(${Math.max(-10, Math.min(10, dx / 14))}deg)` }
+  }
+  const up = (e: ReactPointerEvent) => {
+    const el = ref.current
+    if (el) { el.style.transition = 'transform 420ms cubic-bezier(.3,1.4,.4,1)'; el.style.transform = ''; el.style.zIndex = '' }
+    if (start.current?.moved) onDrop(e.clientX, e.clientY)
+  }
   return (
-    <span className="relative grid h-14 w-14 place-items-center transition-transform duration-150 group-hover:-translate-y-0.5 lg:h-[4.25rem] lg:w-[4.25rem]">
-      {fresh && <i aria-hidden="true" className="absolute inset-0 rounded-full border-2 border-accent [animation:sh-pulse-ring_1.1s_ease-out_700ms_2_both]" />}
-      <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 -rotate-90">
-        <circle cx="50" cy="50" r={R} fill="none" stroke="rgb(255 255 255 / .22)" strokeWidth="7" />
-        <circle cx="50" cy="50" r={R} fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" pathLength={100} strokeDasharray={`${rank ?? 0} 100`} className={cx(tone, 'transition-[stroke-dasharray] duration-700', rank === null && 'opacity-0')} />
-      </svg>
-      <PlayerPhoto id={player.id} name={player.name} className="!h-11 !w-11 !bg-white !text-pitch lg:!h-[3.4rem] lg:!w-[3.4rem]" />
-    </span>
+    <button ref={ref} type="button" aria-label={hint} onPointerDown={down} onPointerMove={move} onPointerUp={up}
+      onClick={() => { if (!start.current?.moved) onPress(); start.current = null }}
+      className="group relative h-36 w-32 cursor-grab touch-manipulation active:cursor-grabbing">
+      <CutOut id={player.id} name={player.name} className="!bottom-8 group-hover:!scale-110" />
+      <span className="absolute inset-x-0 bottom-0 text-center leading-tight"><span className="block truncate font-bold group-hover:text-accent">{player.name}</span><span className="block text-note text-muted">{money(player.marketValue)}</span></span>
+    </button>
+  )
+}
+
+function ClubWall({ clubs, value, onPick, onClose }: { clubs: { key: string; name: string; league: string }[]; value: string; onPick: (key: string) => void; onClose: () => void }) {
+  const [q, setQ] = useState('')
+  const found = clubs.filter((c) => searchable(c.name).includes(searchable(q.trim())))
+  return (
+    <Wall title="Quel club ?" onClose={onClose} search={
+      <input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Chercher un club" placeholder="Tapez un nom"
+        onKeyDown={(e) => { if (e.key === 'Enter' && found.length === 1) onPick(found[0].key) }}
+        className="mt-4 w-full max-w-xl border-0 border-b-[3px] border-bg bg-transparent py-2 text-2xl font-bold text-bg placeholder:text-bg/60 focus:outline-none" />}>
+      {[...new Set(found.map((c) => c.league))].map((l) => <WallGroup key={l} label={leagueLabel(l)}>{found.filter((c) => c.league === l).map((c) => <WallWord key={c.key} on={c.key === value} onPick={() => onPick(c.key)}>{c.name}</WallWord>)}</WallGroup>)}
+      {found.length === 0 && <p className="text-2xl font-bold">Aucun club de ce nom dans les cinq championnats.</p>}
+    </Wall>
   )
 }
 
 function Total({ label, value, format, change, better }: { label: string; value: number; format: (n: number) => string; change: number; better: (d: number) => boolean }) {
-  const shown = format(Math.abs(change))
   return (
     <div>
-      <dt className="text-note text-muted">{label}</dt>
-      <dd className="font-display text-2xl font-black tracking-[-0.03em]"><CountUp value={value} format={format} duration={700} /></dd>
-      <dd className={cx('h-5 text-note font-semibold transition-opacity duration-300', change === 0 ? 'opacity-0' : better(change) ? 'text-up' : 'text-down')}>{change !== 0 && `${change > 0 ? '+' : '−'}${shown}`}</dd>
+      <dd className="font-display text-[clamp(1.7rem,3.4vw,2.8rem)] font-black leading-none tracking-[-0.04em]"><CountUp value={value} format={format} duration={700} /></dd>
+      <dt className="mt-1 text-note text-muted">{label}{change !== 0 && <strong className={cx('ml-1.5', better(change) ? 'text-up' : 'text-down')}>{change > 0 ? '+' : '−'}{format(Math.abs(change))}</strong>}</dt>
     </div>
   )
 }
 
 function totals(team: (Player | undefined)[]) {
   const ages = team.map((p) => (p ? ageOf(p) : null)).filter((a): a is number => a !== null)
-  return {
-    value: team.reduce((sum, p) => sum + (p?.marketValue ?? 0), 0),
-    age: ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : 0,
-  }
+  return { value: team.reduce((sum, p) => sum + (p?.marketValue ?? 0), 0), age: ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : 0 }
 }
 
+const slot = (p: Player | undefined, i: number) => (p ? `p${p.id}` : `v${i}`)
 const sentence = (reasons: string[]) => { const s = reasons.join(', '); return `${s[0].toLocaleUpperCase('fr')}${s.slice(1)}.` }
-const reading = (level?: Level) => (level?.rank == null ? 'valeur inconnue' : `valeur devant ${level.rank} % du championnat à son poste`)

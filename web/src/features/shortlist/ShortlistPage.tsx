@@ -6,7 +6,7 @@ import { downloadCsv, slugify } from '@/lib/csv'
 import { day, leagueLabel, money, num, playerLine, roleLabel } from '@/lib/format'
 import { useSaved } from '@/lib/saved'
 import {
-  Button, ButtonLink, Delta, EmptyState, ErrorState, Icon, LoadingRows, PageHeader, PlayerName, Segmented,
+  Button, ButtonLink, Delta, EmptyState, ErrorState, Icon, LoadingRows, PageHeader, PlayerName,
   TabPanel, Tabs, Tag, cx, showToast,
 } from '@/ui'
 import { AlertList } from './AlertList'
@@ -237,13 +237,13 @@ function Players() {
       )}
 
       {items.length > 0 && (
-        <section aria-labelledby="onze-titre" className="mb-6 rounded-panel border border-line/20 bg-surface p-4">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 id="onze-titre" className="text-section">Onze de départ</h2>
-              <p className="text-note text-muted">{board === 'club' ? 'Un vrai effectif, ses points faibles, et vos cibles à leur place.' : 'Votre shortlist, poste par poste. Un maillot en pointillé est un poste encore à couvrir.'}</p>
-            </div>
-            <Segmented label="Qui est sur le terrain" value={board} onChange={setBoard} options={[{ value: 'cibles', label: 'Ma shortlist' }, { value: 'club', label: 'Dans un club' }]} />
+        <section aria-labelledby="onze-titre" className="-mx-4 mb-14 sm:-mx-8 lg:-mx-10">
+          <h2 id="onze-titre" className="sr-only">Onze de départ</h2>
+          <div role="radiogroup" aria-label="Qui est sur le terrain" className="relative z-10 mb-4 flex flex-wrap gap-x-7 px-4 sm:px-8 lg:px-10">
+            {([['cibles', 'Mes cibles'], ['club', 'Dans un club']] as const).map(([v, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={board === v} onClick={() => setBoard(v)}
+                className={cx('sh-stretch font-display text-2xl font-black tracking-[-0.03em] sm:text-3xl', board === v ? 'is-on text-accent' : 'text-muted hover:text-fg')}>{label}</button>
+            ))}
           </div>
           {board === 'club' ? <SquadBoard items={items} /> : <ElevenBoard items={items} />}
         </section>

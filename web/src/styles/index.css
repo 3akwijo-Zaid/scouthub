@@ -160,6 +160,38 @@
 @keyframes sh-sheet { from { transform: translateY(28px); opacity: 0; } }
 @media (min-width: 640px) { .sh-dialog { margin: auto; max-width: 35rem; border-radius: 12px; } }
 
+/* The stadium (src/ui/Stadium.tsx): floodlights over a pitch in perspective, no frame around it. */
+.sh-stadium { touch-action: pan-y; background:
+  radial-gradient(38% 46% at 10% 0%, rgb(214 255 232 / 0.2), transparent 70%), radial-gradient(38% 46% at 90% 0%, rgb(214 255 232 / 0.2), transparent 70%),
+  radial-gradient(70% 40% at 50% 16%, rgb(var(--sh-accent) / 0.16), transparent 75%); mask: linear-gradient(transparent, #000 12%, #000 86%, transparent), linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-composite: intersect; }
+.sh-actor { position: absolute; left: -60px; top: -110px; width: 120px; height: 128px; transform-origin: 60px 110px; will-change: transform; display: block; }
+.sh-actor:focus-visible { outline-offset: 0; }
+.sh-actor-ring { position: absolute; left: 0; bottom: -2px; width: 120px; height: 40px; overflow: visible; }
+.sh-actor-alarm { fill: none; stroke: rgb(var(--sh-down)); stroke-width: 4; transform-origin: 60px 20px; animation: sh-alarm 1.9s ease-out infinite; }
+@keyframes sh-alarm { from { transform: scale(0.9); opacity: 0.9; } to { transform: scale(1.55); opacity: 0; } }
+/* The flash of a phone in the stand. */
+.sh-flash { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: 0; box-shadow: 0 0 10px 4px rgb(230 255 240 / 0.7); animation: sh-flash 5s linear infinite; }
+@keyframes sh-flash { 0%, 95%, 100% { opacity: 0; transform: scale(0.4); } 96.5% { opacity: 1; transform: scale(1.5); } 98% { opacity: 0.25; } }
+.sh-cutout { position: absolute; left: 50%; bottom: 16px; width: 104px; height: 104px; max-width: none; object-fit: contain; object-position: bottom; transform: translateX(-50%); transform-origin: bottom; border-radius: 52px 52px 0 0; mask: linear-gradient(#000 72%, transparent 99%); filter: drop-shadow(0 0 14px rgb(5 14 12 / 0.55)); transition: transform 260ms cubic-bezier(0.3, 1.4, 0.4, 1); }
+.sh-actor-shirt { position: absolute; left: 32px; bottom: 30px; width: 56px; height: 54px; transition: transform 260ms cubic-bezier(0.3, 1.4, 0.4, 1); }
+.sh-actor:hover .sh-cutout, .sh-actor[aria-pressed='true'] .sh-cutout { transform: translateX(-50%) scale(1.16); }
+.sh-actor:hover .sh-actor-shirt, .sh-actor[aria-pressed='true'] .sh-actor-shirt { transform: scale(1.16); }
+.sh-actor-name { position: absolute; left: 50%; bottom: -13px; translate: -50% 0; scale: var(--ns, 1); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 16px; line-height: 1.15; letter-spacing: -0.01em; color: #fff; text-shadow: 0 1px 3px rgb(4 14 10 / 0.95), 0 0 10px rgb(4 14 10 / 0.8); font-stretch: 82%; transition: font-stretch 300ms; }
+.sh-actor:hover .sh-actor-name, .sh-actor[aria-pressed='true'] .sh-actor-name { font-stretch: 112%; }
+
+/* The sky a transferred player flies through: a floodlight at each end. */
+.sh-sky { background: radial-gradient(34% 90% at 12% 100%, rgb(var(--sh-line) / 0.16), transparent 70%), radial-gradient(34% 100% at 88% 100%, rgb(var(--sh-accent) / 0.22), transparent 72%); mask: linear-gradient(#000 82%, transparent), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
+
+/* Numbers that roll like the flaps of an old scoreboard. */
+.sh-roll { display: inline-block; height: 0.86em; overflow: hidden; vertical-align: bottom; }
+.sh-roll > span { display: block; transition: transform 620ms cubic-bezier(0.3, 1.25, 0.4, 1); transform: translateY(calc(var(--n) * -0.86em)); }
+.sh-roll > span > i { display: block; height: 0.86em; line-height: 0.86em; font-style: normal; }
+
+/* A match ticket: half circles are punched where the stub is torn off. */
+.sh-ticket-body, .sh-ticket-stub { --hole: 9px; }
+.sh-ticket-body { border-radius: 18px 0 0 18px; background: rgb(var(--sh-mist)); overflow: hidden; mask: radial-gradient(circle calc(var(--hole) * 0.45) at right 50%, transparent 97%, #000) right 0 top 0 / 100% 14px repeat-y; }
+.sh-ticket-stub { border-radius: 0 18px 18px 0; mask: radial-gradient(circle calc(var(--hole) * 0.45) at left 50%, transparent 97%, #000) left 0 top 0 / 100% 14px repeat-y; }
+
 /* Visible only on paper (club report). */
 .sh-print-only { display: none; }
 
