@@ -124,9 +124,15 @@ function Players() {
   if (status !== 'ready') return <LoadingRows label="Chargement de la shortlist" />
   if (items.length === 0) {
     return (
-      <EmptyState title="Personne dans la shortlist" action={<ButtonLink to="/players">Chercher un joueur</ButtonLink>}>
-        Ajoutez un joueur avec le bouton en forme de maillot, dans la recherche ou sur sa fiche.
-      </EmptyState>
+      <>
+        <EmptyState title="Personne dans la shortlist" action={<ButtonLink to="/players">Chercher un joueur</ButtonLink>}>
+          Ajoutez un joueur avec le bouton en forme de maillot, dans la recherche ou sur sa fiche. En attendant, regardez à qui il manque quelqu’un.
+        </EmptyState>
+        <section aria-labelledby="onze-titre" className="-mx-4 mt-14 sm:-mx-8 lg:-mx-10">
+          <h2 id="onze-titre" className="sr-only">Le onze d’un club</h2>
+          <SquadBoard items={items} />
+        </section>
+      </>
     )
   }
 
