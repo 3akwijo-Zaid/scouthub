@@ -8,6 +8,7 @@ import 'core/api_client.dart';
 import 'core/outbox.dart';
 import 'core/pocket.dart';
 import 'core/session.dart';
+import 'features/requests/requests.dart';
 import 'features/watchlist/watchlist.dart';
 import 'shared/halftone.dart';
 import 'shared/services.dart';
@@ -22,8 +23,8 @@ Future<void> main() async {
   final session = Session(api, SecureVault());
   await session.restore();
   final outbox = Outbox(api, preferences, () async => documents);
-  final watchlist = Watchlist(api), pictures = Pictures(api), tilt = Tilt();
+  final watchlist = Watchlist(api), requests = Requests(api), pictures = Pictures(api), tilt = Tilt();
   runApp(ScoutHubApp(
-    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, pictures: pictures, tilt: tilt, child: child),
+    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, requests: requests, pictures: pictures, tilt: tilt, child: child),
   ));
 }

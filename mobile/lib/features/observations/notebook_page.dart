@@ -5,6 +5,7 @@ import '../../core/models.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import '../requests/ticket.dart';
 import 'observation_card.dart';
 
 /// The scout's notebook: what still waits in the phone, then what the server has.
@@ -33,11 +34,16 @@ class NotebookPage extends StatelessWidget {
                 backgroundColor: Night.raised,
                 onRefresh: () async {
                   await box.flush();
+                  await services.requests.load().catchError((Object _) {});
                   await reload();
                 },
-                child: sent.isEmpty
+                child: ListenableBuilder(
+                  listenable: services.requests,
+                  builder: (context, _) => sent.isEmpty
                     ? ListView(
                         children: [
+                          _Tickets(services.requests.toSee),
+                          if (services.requests.toSee.isEmpty)
                           Empty(
                             title: 'Votre carnet est vide',
                             text: 'Au stade, notez un joueur en moins d’une minute : cinq notes, ses zones, une photo. Ça marche aussi sans réseau.',
@@ -47,10 +53,11 @@ class NotebookPage extends StatelessWidget {
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-                        itemCount: sent.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, i) => ObservationCard(observation: sent[i]),
+                        itemCount: sent.length + 1,
+                        separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 0 : 12),
+                        itemBuilder: (context, i) => i == 0 ? _Tickets(services.requests.toSee, margin: 0) : ObservationCard(observation: sent[i - 1]),
                       ),
+                ),
               ),
             ),
           ),
@@ -58,6 +65,38 @@ class NotebookPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where recruiters send him.
+class _Tickets extends StatelessWidget {
+  const _Tickets(this.requests, {this.margin = 18});
+
+  final List<ObservationRequest> requests;
+  final double margin;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: margin),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final r in requests)
+          Padding(
+            key: ValueKey(r.id),
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Ticket(
+              request: r,
+              onTorn: () => context.push('/observer', extra: r),
+              onDecline: () async {
+                final reason = await askReason(context, r.requester);
+                if (reason == null || !context.mounted) return;
+                if (await attempt(context, () => Services.of(context).requests.decline(r, reason)) && context.mounted) toast(context, '${r.requester} est prévenu.');
+              },
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Notifies only when the server has received something new, not at each change of the box.

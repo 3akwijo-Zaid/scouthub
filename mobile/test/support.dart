@@ -10,6 +10,7 @@ import 'package:scouthub_mobile/core/api_client.dart';
 import 'package:scouthub_mobile/core/outbox.dart';
 import 'package:scouthub_mobile/core/pocket.dart';
 import 'package:scouthub_mobile/core/session.dart';
+import 'package:scouthub_mobile/features/requests/requests.dart';
 import 'package:scouthub_mobile/features/watchlist/watchlist.dart';
 import 'package:scouthub_mobile/shared/halftone.dart';
 import 'package:scouthub_mobile/shared/services.dart';
@@ -92,10 +93,11 @@ class Bench {
   final Directory folder;
   final tilt = StillTilt();
   late final pictures = Pictures(api);
+  late final requests = Requests(api);
 
   Widget app({String start = '/'}) => ScoutHubApp(
     start: start,
-    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, pictures: pictures, tilt: tilt, child: child),
+    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, requests: requests, pictures: pictures, tilt: tilt, child: child),
   );
 }
 
@@ -142,3 +144,24 @@ extension Phone on WidgetTester {
     }
   }
 }
+
+/// A recruiter waits for this one.
+Map<String, Object?> openRequest() {
+  final day = DateTime.now().add(const Duration(days: 3));
+  return {
+    'id': 1, 'playerId': id('talent'), 'playerName': 'Wael Mohya', 'playerRole': 'Attacking Midfield', 'club': 'Borussia Mönchengladbach', 'matchLabel': 'U19, samedi 15 h',
+    'dueOn': day.toIso8601String().substring(0, 10), 'question': 'Son attitude quand il perd le ballon', 'status': 'OPEN', 'requester': 'Rim El Fassi', 'scout': 'Aymen', 'received': true,
+  };
+}
+
+/// Two dozen centre-forwards of a league.
+Map<String, Object?> leaguePlayers() => {
+  'totalItems': 24, 'page': 0, 'pageSize': 100,
+  'content': [
+    for (var i = 0; i < 24; i++)
+      {
+        'id': 900 + i, 'name': 'Joueur $i', 'position': 'Attack', 'subPosition': 'Centre-Forward', 'league': 'IT1', 'minutes': 900 + i,
+        'goalsP90': 0.1 + i * 0.03, 'xgP90': 0.1 + i * 0.025, 'assistsP90': i * 0.01, 'progPassesP90': 1 + i * 0.1, 'progCarriesP90': 1 + i * 0.12, 'dribblesP90': i * 0.08, 'tacklesP90': i * 0.03, 'interceptionsP90': i * 0.01,
+      },
+  ],
+};

@@ -40,6 +40,9 @@ String day(DateTime date) {
   return '${d.day == 1 ? '1er' : d.day} ${_months[d.month - 1]}${d.year == DateTime.now().year ? '' : ' ${d.year}'}';
 }
 
+/// "janv.", for a small space
+String shortMonth(DateTime date) => const ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][date.month - 1];
+
 /// Two letters for a player without a photo.
 String initials(String name) {
   final words = name.trim().split(RegExp(r'[\s-]+'));

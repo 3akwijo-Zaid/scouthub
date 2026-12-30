@@ -82,6 +82,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
               itemBuilder: (context, i) => _alert(context, fresh[i]),
             ),
           ),
+        Padding(padding: const EdgeInsets.only(top: 14), child: _ElevenDoor(count: items.length)),
         if (stages.length > 1)
           Padding(
             padding: const EdgeInsets.only(top: 14),
@@ -135,4 +136,72 @@ class _WatchlistPageState extends State<WatchlistPage> {
       ),
     );
   }
+}
+
+/// The way to the stadium: a piece of pitch under a floodlight.
+class _ElevenDoor extends StatelessWidget {
+  const _ElevenDoor({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Composer votre onze',
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: () => context.push('/onze'),
+      child: SizedBox(
+        height: 104,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const CustomPaint(painter: _PitchPainter()),
+            Align(
+              alignment: const Alignment(0, 0.1),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const StretchTitle('Entrez sur le terrain', size: 25),
+                  const SizedBox(height: 6),
+                  Text('Placez ${count == 1 ? 'votre joueur' : 'vos $count joueurs'} avec le doigt', style: type(14, weight: 600)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _PitchPainter extends CustomPainter {
+  const _PitchPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    Offset at(double x, double y) => Offset(w / 2 + (x - 0.5) * w * (0.62 + 0.38 * y), h * y);
+    final grass = Path()..addPolygon([at(0, 0), at(1, 0), at(1, 1), at(0, 1)], true);
+    canvas
+      ..drawPath(grass, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B2E22), Color(0xFF14593F)]).createShader(Offset.zero & size))
+      ..save()
+      ..clipPath(grass);
+    for (var i = 0; i < 6; i += 2) {
+      canvas.drawPath(Path()..addPolygon([at(i / 6, 0), at((i + 1) / 6, 0), at((i + 1) / 6, 1), at(i / 6, 1)], true), Paint()..color = const Color(0x0DFFFFFF));
+    }
+    final chalk = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = const Color(0x66FFFFFF);
+    canvas
+      ..drawLine(at(0, 0.5), at(1, 0.5), chalk)
+      ..drawOval(Rect.fromCenter(center: at(0.5, 0.5), width: w * 0.3, height: h * 0.62), chalk)
+      ..drawRect(Offset.zero & size, Paint()..shader = RadialGradient(center: const Alignment(-0.7, -1.3), radius: 1.3, colors: [const Color(0xFFEAFFF2).withValues(alpha: 0.34), const Color(0x00EAFFF2)]).createShader(Offset.zero & size))
+      ..restore()
+      ..drawPath(grass, chalk);
+  }
+
+  @override
+  bool shouldRepaint(_PitchPainter old) => false;
 }

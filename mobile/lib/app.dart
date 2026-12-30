@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'core/api_client.dart';
 import 'core/models.dart';
 import 'features/auth/login_page.dart';
+import 'features/eleven/eleven_page.dart';
 import 'features/observations/notebook_page.dart';
 import 'features/observations/observe_page.dart';
 import 'features/players/player_file.dart';
@@ -11,6 +12,7 @@ import 'features/players/player_page.dart';
 import 'features/players/players_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/talents/talents_page.dart';
+import 'features/transfer/transfer_page.dart';
 import 'features/twins/twin_page.dart';
 import 'features/watchlist/watchlist_page.dart';
 import 'shared/flight.dart';
@@ -53,7 +55,19 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
         redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
         pageBuilder: (_, state) => _stripes(state, Ground(child: TwinPage(id: int.parse(state.pathParameters['id']!)))),
       ),
-      GoRoute(path: '/observer', pageBuilder: (_, state) => _stripes(state, Ground(child: ObservePage(player: state.extra as Player?)))),
+      GoRoute(
+        path: '/joueurs/:id/transfert',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: TransferPage(id: int.parse(state.pathParameters['id']!)))),
+      ),
+      GoRoute(path: '/onze', pageBuilder: (_, state) => _stripes(state, const Ground(child: ElevenPage()))),
+      GoRoute(
+        path: '/observer',
+        pageBuilder: (_, state) => _stripes(
+          state,
+          Ground(child: switch (state.extra) { final Player p => ObservePage(player: p), final ObservationRequest r => ObservePage(player: r.player, request: r), _ => const ObservePage() }),
+        ),
+      ),
       GoRoute(path: '/profil', pageBuilder: (_, state) => _stripes(state, const Ground(child: ProfilePage()))),
     ],
   );
@@ -142,8 +156,12 @@ class Shell extends StatelessWidget {
                       builder: (_, _) => _tab(2, 'Suivis', Badge(isLabelVisible: services.watchlist.unread > 0, label: Text('${services.watchlist.unread}'), backgroundColor: Night.accent, textColor: Night.bg, child: const Icon(Icons.notifications_rounded))),
                     ),
                     ListenableBuilder(
-                      listenable: services.outbox,
-                      builder: (_, _) => _tab(3, 'Carnet', Badge(isLabelVisible: services.outbox.waiting.isNotEmpty, label: Text('${services.outbox.waiting.length}'), backgroundColor: Night.warn, textColor: Night.bg, child: const Icon(Icons.menu_book_rounded))),
+                      listenable: Listenable.merge([services.outbox, services.requests]),
+                      builder: (_, _) {
+                        // what is stuck in the phone matters more than what is still to be seen
+                        final waiting = services.outbox.waiting.length, toSee = services.requests.toSee.length;
+                        return _tab(3, 'Carnet', Badge(isLabelVisible: waiting + toSee > 0, label: Text('${waiting > 0 ? waiting : toSee}'), backgroundColor: waiting > 0 ? Night.warn : Night.accent, textColor: Night.bg, child: const Icon(Icons.menu_book_rounded)));
+                      },
                     ),
                   ],
                 ),
@@ -213,6 +231,7 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
   void initState() {
     super.initState();
     _services.session.addListener(_userChanged);
+    _services.outbox.addListener(_answered);
     _userChanged();
     _services.tilt.start();
     _life = AppLifecycleListener(
@@ -224,13 +243,24 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
     );
   }
 
+  int _sent = 0;
+
+  /// An observation has reached the server: it may answer a request.
+  void _answered() {
+    if (_services.outbox.sent == _sent) return;
+    _sent = _services.outbox.sent;
+    _services.requests.load().catchError((Object _) {});
+  }
+
   void _userChanged() {
     final user = _services.session.user;
     _services.outbox.open(user?.email);
     if (user == null) {
       _services.watchlist.clear();
+      _services.requests.clear();
       _services.api.pocket?.clear();
     } else {
+      _services.requests.load().catchError((Object _) {}); // the notebook asks again
       _services.watchlist.load().then((_) => _pack()).catchError((Object _) {}); // the page itself will say so
     }
   }
@@ -254,6 +284,7 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
   @override
   void dispose() {
     _services.session.removeListener(_userChanged);
+    _services.outbox.removeListener(_answered);
     _life.dispose();
     _services.tilt.stop();
     super.dispose();

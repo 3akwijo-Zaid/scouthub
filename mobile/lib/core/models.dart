@@ -278,3 +278,36 @@ class Observation {
 
   Json toStorage() => {...toRequest(), 'photoPath': ?photoPath, 'error': ?error};
 }
+
+/// A recruiter asks a scout to go and see a player. The scout's next observation of this player answers it.
+class ObservationRequest {
+  const ObservationRequest({
+    required this.id, required this.playerId, required this.playerName, required this.requester, required this.scout, required this.open, required this.received,
+    this.playerRole, this.club, this.matchLabel, this.dueOn, this.question,
+  });
+
+  factory ObservationRequest.fromJson(Json j) => ObservationRequest(
+    id: _i(j['id'])!, playerId: _i(j['playerId'])!, playerName: j['playerName'] as String, requester: j['requester'] as String, scout: j['scout'] as String,
+    open: j['status'] == 'OPEN', received: j['received'] as bool, playerRole: j['playerRole'] as String?, club: j['club'] as String?,
+    matchLabel: j['matchLabel'] as String?, dueOn: j['dueOn'] == null ? null : DateTime.parse(j['dueOn'] as String), question: j['question'] as String?,
+  );
+
+  final int id, playerId;
+  final String playerName, requester, scout;
+  final String? playerRole, club, matchLabel, question;
+
+  /// A day, without a time.
+  final DateTime? dueOn;
+  final bool open;
+
+  /// The reader is the scout.
+  final bool received;
+
+  /// Whole days left, 0 today, negative when it is late.
+  int? get daysLeft {
+    final due = dueOn, now = DateTime.now();
+    return due == null ? null : DateTime.utc(due.year, due.month, due.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  }
+
+  Player get player => Player(id: playerId, name: playerName, subPosition: playerRole, club: club);
+}
