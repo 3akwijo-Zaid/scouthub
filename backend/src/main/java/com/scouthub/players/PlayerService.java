@@ -75,7 +75,7 @@ public class PlayerService {
         }
         String normalizedNationality = trimToEmpty(nationality);
         Pageable pageable = PageRequest.of(page, size, sortFor(sort, direction));
-        String searchQ = escapeLike(trimToEmpty(q));
+        String searchQ = escapeLike(PlayerRepository.plain(trimToEmpty(q)));
         String searchPosition = trimToEmpty(position);
         String searchLeague = trimToEmpty(league);
         Page<Player> result;

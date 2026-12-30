@@ -10,6 +10,9 @@ spring:
       ddl-auto: validate
     open-in-view: false
     show-sql: false
+    properties:
+      # A player without a known value is not the most expensive one: unknown goes last, in both directions
+      hibernate.order_by.default_null_ordering: last
   flyway:
     enabled: true
     locations: classpath:db/migration
