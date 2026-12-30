@@ -25,7 +25,7 @@ export function Shirt({ kit = 'home', label, className }: { kit?: Kit; label?: s
   const dashed = kit.startsWith('empty')
   return (
     <svg viewBox="0 0 48 46" className={cx('block', className)} aria-hidden="true">
-      <g stroke={k.stroke ?? 'none'} strokeWidth={dashed ? 2 : 1.3} strokeLinejoin="round" strokeDasharray={kit === 'empty' ? '3 2.4' : undefined}>
+      <g stroke={k.stroke ?? 'rgb(var(--sh-bg) / 0.6)'} strokeWidth={dashed ? 2.4 : 2.2} strokeLinejoin="round" strokeDasharray={kit === 'empty' ? '3 2.4' : undefined}>
         <path d={LEFT} fill={k.sleeves} />
         <path d={RIGHT} fill={k.sleeves} />
         <path d={BODY} fill={k.body} />

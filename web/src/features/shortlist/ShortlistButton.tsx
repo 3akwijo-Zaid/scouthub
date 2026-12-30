@@ -18,7 +18,7 @@ export function ShortlistButton({ player, compact = false }: { player: { id: num
     )
   }
   return (
-    <Button variant={inList ? 'secondary' : 'primary'} aria-pressed={inList} loading={busy} onClick={() => void toggle(player)}>
+    <Button variant={inList ? 'secondary' : 'primary'} className="border border-bg/40" aria-pressed={inList} loading={busy} onClick={() => void toggle(player)}>
       {!busy && <Shirt kit={inList ? 'home' : 'pitch'} className="h-5 w-6" />}
       {action}
     </Button>

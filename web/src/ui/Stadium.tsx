@@ -310,8 +310,8 @@ function Ring({ rank, alarm }: { rank?: number | null; alarm?: boolean }) {
   return (
     <svg viewBox="0 0 120 40" className="sh-actor-ring" aria-hidden="true">
       {alarm && <ellipse cx="60" cy="20" rx="50" ry="14" className="sh-actor-alarm" />}
-      <ellipse cx="60" cy="20" rx="50" ry="14" fill="rgb(5 14 12 / .45)" stroke="rgb(255 255 255 / .25)" strokeWidth="4" />
-      {rank != null && <ellipse cx="60" cy="20" rx="50" ry="14" fill="none" stroke="var(--tone)" strokeWidth="5.5" strokeLinecap="round" pathLength={100} strokeDasharray={`${rank} 100`} className="transition-[stroke-dasharray] duration-700" />}
+      <ellipse cx="60" cy="20" rx="50" ry="14" fill="rgb(5 14 12 / .25)" stroke="rgb(255 255 255 / .12)" strokeWidth="3" />
+      {rank != null && <ellipse cx="60" cy="20" rx="50" ry="14" fill="none" stroke="var(--tone)" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${rank} 100`} className="transition-[stroke-dasharray] duration-700" />}
     </svg>
   )
 }
