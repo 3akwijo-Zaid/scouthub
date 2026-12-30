@@ -7,11 +7,15 @@ L'application du scout au stade. Elle ne recopie pas le site : elle sert à rep�
 | **One to watch** | Les jeunes de la saison, une affiche à la fois. À droite on le suit, à gauche on passe. Le doigt découvre le joueur confirmé auquel il ressemble. |
 | **Joueurs** | Recherche dans toute la base, puis la fiche : saison en cours, profil, Statistical Twin. |
 | **Observer** | Cinq notes en tirant les coins d'une forme, ses zones sur un terrain, un avis, une photo, la position GPS. |
-| **Suivis** | La shortlist et les alertes de valeur ou de forme. |
+| **Statistical Twin** | Les deux visages sur une affiche, une ligne à déplacer entre eux, chaque chiffre face à face. Une image au format story à partager. |
+| **Suivis** | La shortlist et les alertes de valeur ou de forme. Une carte glissée à droite avance d'une étape, à gauche elle est écartée ; priorité et note dans son menu. |
 | **Carnet** | Ses observations, et celles qui attendent le réseau. |
 
 Une observation est d'abord gardée dans le téléphone, puis envoyée. Sans réseau, elle part toute seule quand il revient ;
 envoyée deux fois, elle n'est enregistrée qu'une fois. Elle apparaît sur la fiche du joueur dans l'application web (« Vu au stade »).
+
+Les joueurs suivis et les fiches déjà ouvertes restent dans le téléphone : sans réseau, on les relit et on les retrouve par leur nom.
+Un bandeau dit alors que ces données viennent du téléphone. Elles sont effacées à la déconnexion.
 
 Fonctions du téléphone : appareil photo, GPS, accéléromètre (le terrain et les affiches suivent l'inclinaison), vibrations,
 trousseau sécurisé pour le jeton. Le réglage « Supprimer les animations » d'Android ou « Réduire les animations » de l'iPhone arrête tous les effets.
