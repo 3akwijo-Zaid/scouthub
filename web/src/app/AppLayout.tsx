@@ -122,7 +122,7 @@ function Workspace({ user }: { user: User }) {
         </div>
       </header>
 
-      <main id="contenu" key={location.pathname} tabIndex={-1} className={cx('sh-page flex w-full flex-1 flex-col focus:outline-none', !wide && 'mx-auto max-w-[1360px] px-4 py-7 sm:px-8 lg:px-10 lg:py-10', compareCount > 0 && '!pb-40 md:!pb-28')}>
+      <main id="contenu" key={location.pathname} tabIndex={-1} className={cx('sh-page flex w-full flex-1 flex-col focus:outline-none', !wide && 'mx-auto max-w-[1360px] px-4 py-7 sm:px-8 lg:px-10 lg:py-10', compareCount > 0 && '!pb-64 md:!pb-36')}>
         <Outlet />
       </main>
 
