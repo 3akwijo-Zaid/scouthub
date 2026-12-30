@@ -53,6 +53,24 @@ typically wrong by a third, so the backend reads its estimate as a range, from h
 the value (`FAIR_VALUE_MARGIN = 2`), and only speaks when the market value is outside it. Players
 without complete features stay unenriched (`fairValue` / `signal` omitted).
 
+## Comparison with other estimators
+
+`scripts/compare_value_models.py` gives every estimator the same players, features and folds. On the 1 797 prepared
+players (reference date `2026-12-28`, statistics of the 95 uncertain matches included; full figures in
+`reports/value_model_comparison.json`):
+
+| Estimator | Log R² | Log RMSE | Median error (€) | Within a factor 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Median value (naive) | 0.00 | 1.237 | 73 % | 34 % |
+| Random forest | 0.66 | 0.716 | 44 % | 68 % |
+| XGBoost | 0.79 | 0.561 | 34 % | 80 % |
+| Gradient boosting | 0.81 | 0.542 | 33 % | 81 % |
+| **Ridge** | **0.81** | **0.533** | **32 %** | **82 %** |
+
+Ridge is kept: nothing tested here does better, and its coefficients can be read. Removing one group of inputs at a time
+shows what it relies on: without the club, R² falls to 0.66; without age or minutes, to 0.71; without the eight
+statistics, only to 0.79. It describes how the market prices a player more than how good he is.
+
 ## Serving behavior
 
 - Predictions are returned with `model_version: value-v1`; unknown response fields are
