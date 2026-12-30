@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/app.dart';
 import 'package:scouthub_mobile/core/api_client.dart';
+import 'package:scouthub_mobile/core/models.dart' show Json;
 import 'package:scouthub_mobile/core/outbox.dart';
 import 'package:scouthub_mobile/core/pocket.dart';
 import 'package:scouthub_mobile/core/session.dart';
