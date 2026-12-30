@@ -163,7 +163,7 @@ export function PlayerPage() {
             <Link to={`/twins?player=${player.id}&twin=${twin.player.id}`} className="group flex items-center gap-4 rounded-2xl bg-raised p-3 transition-colors hover:bg-accent hover:text-bg">
               <PlayerPhoto id={twin.player.id} name={twin.player.name} size="lg" className="ring-[3px] ring-accent transition-transform duration-300 group-hover:scale-110 group-hover:ring-bg" />
               <span className="min-w-0 flex-1">
-                <span className="block text-note">Son Statistical Twin</span>
+                <span className="block text-note">Son Statistical Twin{seasons?.statsSeason && `, saison ${seasons.statsSeason.replace('-', '–')}`}</span>
                 <span className="block truncate text-xl font-black tracking-[-0.03em]">{twin.player.name}</span>
                 <span className="block text-note">{num(twin.score, 1)} % de profil commun, {money(twin.player.marketValue)}</span>
               </span>
@@ -319,7 +319,7 @@ function Performance({ player, players, ready, season }: { player: Player; playe
         <div className="mt-6 grid gap-7 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-center xl:gap-10">
           <ul className="grid gap-1">{rows.map((r) => <PeerStrip key={r.key} metricKey={r.key} label={r.label} value={r.value} values={r.values} percentile={r.percentile} />)}</ul>
           <figure className="rounded-panel bg-bg/60 p-3 ring-1 ring-line/20">
-            <MetricRadar series={radarSeries} metrics={METRICS} height={330} ariaLabel={`Radar des percentiles de ${player.name}`} />
+            <MetricRadar series={radarSeries} metrics={METRICS} height={330} narrow ariaLabel={`Radar des percentiles de ${player.name}`} />
             <figcaption className="px-2 pb-1 text-center text-note text-muted">Percentiles parmi les pairs sélectionnés</figcaption>
           </figure>
         </div>

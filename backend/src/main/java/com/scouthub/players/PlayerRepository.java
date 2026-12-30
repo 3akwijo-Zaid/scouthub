@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 /**
  * Read access to players. The club is fetched with the page in one query so the
@@ -16,13 +17,35 @@ import java.time.LocalDate;
  * String filters use {@code ""} (never {@code null}) for "no filter": PostgreSQL receives an
  * untyped null parameter as bytea, and {@code lower()} fails on it (same rule as
  * {@code UserRepository.search}).
+ * <p>
+ * Names are compared without accents: "fermin" finds Fermín, "odegaard" finds Ødegaard. The service
+ * removes those of the search with {@link #plain}.
  */
 public interface PlayerRepository extends JpaRepository<Player, Long> {
 
+    String ACCENTED = "àáâãäåāăąçćčďđèéêëēėęěğģìíîïīįıķłľļñńňņòóôõöøőŕřśšşșťţțùúûüūůűųýÿźžż"
+            + "ÀÁÂÃÄÅĀĂĄÇĆČĎĐÈÉÊËĒĖĘĚĞĢÌÍÎÏĪĮĶŁĽĻÑŃŇŅÒÓÔÕÖØŐŔŘŚŠŞȘŤŢȚÙÚÛÜŪŮŰŲÝŸŹŽŻ";
+    String PLAIN = "aaaaaaaaacccddeeeeeeeeggiiiiiiiklllnnnnooooooorrsssstttuuuuuuuuyyzzz"
+            + "aaaaaaaaacccddeeeeeeeeggiiiiiiklllnnnnooooooorrsssstttuuuuuuuuyyzzz";
+    String NAME_MATCHES = "(:q = '' or cast(function('translate', lower(p.name), '" + ACCENTED + "', '" + PLAIN + "') as string)"
+            + " like concat('%', :q, '%') escape '!')";
+
+    /** The same text in lower case, without the accents that {@link #NAME_MATCHES} removes from names. */
+    static String plain(String text) {
+        StringBuilder result = new StringBuilder(text.length());
+        for (char c : text.toLowerCase(Locale.ROOT).toCharArray()) {
+            if (Character.getType(c) == Character.NON_SPACING_MARK) {
+                continue; // an accent sent apart from its letter
+            }
+            int at = ACCENTED.indexOf(c);
+            result.append(at < 0 ? c : PLAIN.charAt(at));
+        }
+        return result.toString();
+    }
+
     @EntityGraph(attributePaths = "club")
-    @Query("""
-            select p from Player p
-            where (:q = '' or lower(p.name) like lower(concat('%', :q, '%')) escape '!')
+    @Query("select p from Player p where " + NAME_MATCHES + """
+
               and (:position = '' or lower(p.position) = lower(:position))
               and (:league = '' or lower(p.league) = lower(:league))
               and (:clubId is null or p.club.id = :clubId)
@@ -35,9 +58,8 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     /** Same search with the richer filters of the players page (value, foot, nationality, contract). */
     @EntityGraph(attributePaths = "club")
-    @Query("""
-            select p from Player p
-            where (:q = '' or lower(p.name) like lower(concat('%', :q, '%')) escape '!')
+    @Query("select p from Player p where " + NAME_MATCHES + """
+
               and (:position = '' or lower(p.position) = lower(:position))
               and (:league = '' or lower(p.league) = lower(:league))
               and (:clubId is null or p.club.id = :clubId)

@@ -219,10 +219,10 @@ class Empty extends StatelessWidget {
   );
 }
 
-void toast(BuildContext context, String text) {
+void toast(BuildContext context, String text, {Duration duration = const Duration(seconds: 4)}) {
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+    ..showSnackBar(SnackBar(content: Text(text), duration: duration));
 }
 
 /// Runs something that talks to the server; a refusal becomes a message on screen. True when it went through.

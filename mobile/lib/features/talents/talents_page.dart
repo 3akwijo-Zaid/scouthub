@@ -59,7 +59,10 @@ class _TalentsPageState extends State<TalentsPage> {
     setState(() => _at++);
     if (!kept) return;
     final list = Services.of(context).watchlist;
-    if (await attempt(context, () => list.follow(talent.player.id)) && mounted) toast(context, '${talent.player.name} est suivi.');
+    if (await attempt(context, () => list.follow(talent.player.id)) && mounted) {
+      // short: the next card is already under the finger
+      toast(context, '${talent.player.name} est suivi.', duration: const Duration(milliseconds: 1400));
+    }
   }
 
   @override
@@ -201,37 +204,46 @@ class _AgeDialState extends State<AgeDial> {
     onIncrease: () => _step(1),
     onDecrease: () => _step(-1),
     excludeSemantics: true,
-    child: LayoutBuilder(
-      builder: (context, box) => GestureDetector(
-        onTapDown: (e) => _slide(e.localPosition.dx, box.maxWidth),
-        onTapUp: (_) => _commit(),
-        onHorizontalDragUpdate: (e) => _slide(e.localPosition.dx, box.maxWidth),
-        onHorizontalDragEnd: (_) => _commit(),
-        child: Container(
-          height: 50,
-          decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(25)),
-          child: Stack(
-            children: [
-              AnimatedAlign(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutBack,
-                alignment: Alignment(ages.indexOf(_shown) / (ages.length - 1) * 2 - 1, 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / ages.length,
-                  heightFactor: 1,
-                  child: DecoratedBox(decoration: BoxDecoration(color: Night.accent, borderRadius: BorderRadius.circular(25))),
-                ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _dial(),
+        const SizedBox(height: 7),
+        Text('Joueurs de $_shown ans ou moins', style: type(14.5, weight: 600, color: Night.muted)),
+      ],
+    ),
+  );
+
+  Widget _dial() => LayoutBuilder(
+    builder: (context, box) => GestureDetector(
+      onTapDown: (e) => _slide(e.localPosition.dx, box.maxWidth),
+      onTapUp: (_) => _commit(),
+      onHorizontalDragUpdate: (e) => _slide(e.localPosition.dx, box.maxWidth),
+      onHorizontalDragEnd: (_) => _commit(),
+      child: Container(
+        height: 50,
+        decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(25)),
+        child: Stack(
+          children: [
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutBack,
+              alignment: Alignment(ages.indexOf(_shown) / (ages.length - 1) * 2 - 1, 0),
+              child: FractionallySizedBox(
+                widthFactor: 1 / ages.length,
+                heightFactor: 1,
+                child: DecoratedBox(decoration: BoxDecoration(color: Night.accent, borderRadius: BorderRadius.circular(25))),
               ),
-              Row(
-                children: [
-                  for (final age in ages)
-                    Expanded(
-                      child: Center(child: Text('$age', style: type(19, weight: 860, color: age == _shown ? Night.bg : age < _shown ? Night.accent : Night.muted))),
-                    ),
-                ],
-              ),
-            ],
-          ),
+            ),
+            Row(
+              children: [
+                for (final age in ages)
+                  Expanded(
+                    child: Center(child: Text('$age', style: type(19, weight: 860, color: age == _shown ? Night.bg : age < _shown ? Night.accent : Night.muted))),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     ),
@@ -294,7 +306,7 @@ class TalentCard extends StatelessWidget {
                   Text(reason(talent), style: type(15, color: Night.fg, height: 1.4)),
                   if (model != null)
                     Text.rich(
-                      TextSpan(text: 'Cette saison, il ressemble à ', children: [TextSpan(text: model.name, style: type(15, weight: 800, color: Night.accent)), const TextSpan(text: '.')]),
+                      TextSpan(text: 'Cette saison, son aîné le plus proche est ', children: [TextSpan(text: model.name, style: type(15, weight: 800, color: Night.accent)), const TextSpan(text: '.')]),
                       style: type(15, height: 1.4),
                     ),
                   const SizedBox(height: 12),
