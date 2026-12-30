@@ -36,6 +36,18 @@ jobs:
       - name: Draw every screen
         if: ${{ !cancelled() }}
         run: flutter test --tags screens --update-goldens
+      - name: PREVIEW
+        if: ${{ !cancelled() }}
+        run: |
+          pip install -q pillow
+          python3 - <<'P'
+          import base64,glob,io,os
+          from PIL import Image
+          for f in sorted(glob.glob('test/screens/*.png')):
+              b=io.BytesIO(); Image.open(f).convert('RGB').resize((390,844)).save(b,'WEBP',quality=70)
+              t=base64.b64encode(b.getvalue()).decode(); n=os.path.basename(f)
+              for i in range(0,len(t),3000): print('PV',n,t[i:i+3000])
+          P
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -43,42 +55,3 @@ jobs:
           path: mobile/test/screens
           if-no-files-found: ignore
 
-  apk:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: temurin
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-arm,android-arm64
-      - uses: actions/upload-artifact@v4
-        with:
-          name: scouthub-apk
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
-
-  # Not signed: Apple only lets a phone run an app signed for its owner. mobile/README.md says how to sign it from Windows.
-  ipa:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
-      - name: Pack the IPA
-        run: |
-          mkdir -p build/ipa/Payload
-          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
-          cd build/ipa && zip -qry ScoutHub.ipa Payload && ls -lh ScoutHub.ipa
-      - uses: actions/upload-artifact@v4
-        with:
-          name: scouthub-ipa
-          path: mobile/build/ipa/ScoutHub.ipa
