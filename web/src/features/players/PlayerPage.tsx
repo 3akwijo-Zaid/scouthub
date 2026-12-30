@@ -14,11 +14,11 @@ import { useShortlist } from '@/features/shortlist/store'
 import { getSeasons, type PlayerSeasons } from '@/features/talents/api'
 import { twinsForPlayer } from '@/features/twins/api'
 import type { TwinMatch } from '@/features/twins/types'
-import { toApiError } from '@/lib/api'
+import { api, toApiError } from '@/lib/api'
 import { day, inline, leagueLabel, money, num, plural, roleLabel } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import {
-  Button, ButtonLink, Crest, cx, Delta, depth, EmptyState, FaceReveal, Facts, Icon,
+  Button, ButtonLink, CountUp, Crest, cx, Delta, depth, EmptyState, FaceReveal, Facts, Icon,
   LoadingRows, PageHeader, Pitch, PlayerPhoto, Portrait, Scene, Section, Shirt, spot,
   StatRow, Tag, showToast,
 } from '@/ui'
@@ -99,6 +99,26 @@ export function PlayerPage() {
     } catch { /* the user closed the share sheet */ }
   }
   const place = spotFor(player.subPosition) ?? spotFor({ Goalkeeper: 'Goalkeeper', Defender: 'Centre-Back', Midfield: 'Central Midfield', Attack: 'Centre-Forward' }[player.position ?? ''])
+  // The report is written and compiled as LaTeX by the backend; the browser only downloads it.
+  const [pdf, setPdf] = useState(false)
+  const downloadPdf = async () => {
+    setPdf(true)
+    try {
+      const answer = await api.get(`/reports/players/${player.id}/pdf`, { responseType: 'blob' })
+      const address = URL.createObjectURL(answer.data as Blob)
+      const link = document.createElement('a')
+      link.href = address
+      link.download = reportFileName(player)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(address)
+    } catch (e) {
+      showToast(toApiError(e).message)
+    } finally {
+      setPdf(false)
+    }
+  }
   const index = results.indexOf(id)
   const neighbour = (step: number) => (index >= 0 ? results[index + step] : undefined)
 
@@ -155,15 +175,15 @@ export function PlayerPage() {
               <span className="absolute -translate-x-1/2 -translate-y-1/2" style={spot(place.x, place.y)}><Shirt kit="pitch" className="h-11 w-12" /></span>
             </Pitch>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:w-full [&>*]:min-w-0">
             {established && !isGoalkeeper(player) && player.goalsP90 != null ? <ButtonLink to={`/releve?player=${player.id}`}>Voir sa relève</ButtonLink> : <FieldButton player={player} />}
             {!isGoalkeeper(player) && player.goalsP90 != null && club && <ButtonLink variant="secondary" to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>}
             <ShortlistButton player={player} />
             <CompareButton player={player} />
             <Button variant="secondary" onClick={() => void share()}>Partager</Button>
-            <Button variant="ghost" onClick={() => window.print()}>Imprimer</Button>
-            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink variant="ghost" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
-            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink variant="ghost" to={`/twins?player=${player.id}`}>Tous ses twins</ButtonLink>}
+            <Button variant="secondary" loading={pdf} onClick={() => void downloadPdf()}>Rapport PDF</Button>
+            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink variant="secondary" to={`/galaxy?player=${player.id}`}>Voir sur la carte</ButtonLink>}
+            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink variant="secondary" className="sm:col-span-2" to={`/twins?player=${player.id}`}>Tous ses twins</ButtonLink>}
           </div>
         </div>
       </header>
@@ -182,6 +202,13 @@ export function PlayerPage() {
       <PlayerObservations playerId={player.id} />
     </>
   )
+}
+
+/** Same formal name the backend puts in the PDF's Content-Disposition header. */
+function reportFileName(player: Player): string {
+  const slug = player.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `joueur-${player.id}`
+  return `scouthub-fiche-${slug}-${new Date().toISOString().slice(0, 10)}.pdf`
 }
 
 /** The recruiter sends somebody, the scout writes what he saw. */
@@ -244,40 +271,81 @@ function Performance({ player, players, ready, season }: { player: Player; playe
   }
   const best = rows.filter((r) => r.percentile !== null).sort((a, b) => b.percentile! - a.percentile!)
   const strong = best.filter((r) => r.percentile! >= 80).slice(0, 2).map((r) => inline(r.label))
+  const ranked = best.map((r) => r.percentile!)
+  const top = ranked.length ? ranked[0] : null
+  const average = ranked.length ? Math.round(ranked.reduce((s, v) => s + v, 0) / ranked.length) : 0
+  const forces = ranked.filter((v) => v >= 80).length
   const radarValues = Object.fromEntries(METRICS.map((m) => [m.key, rows.find((r) => r.key === m.key)?.percentile ?? null])) as Record<MetricKey, number | null>
   const radarSeries: RadarSeries[] = [{ id: `p${player.id}`, name: player.name, color: '#22c55e', values: radarValues }]
 
   return (
-    <Section id="perf" title={strong.length ? `Au-dessus du lot : ${strong.join(' et ')}` : 'Performance'}
-      actions={player.subPosition && !group.broadened && <Link className="sh-link text-note" to={`/players?role=${encodeURIComponent(player.subPosition)}`}>Voir les joueurs comparés</Link>}
-      note={<>
-        Par 90 minutes, saison {season}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}.
-        {group.broadened && ` Moins de ${MIN_PEERS} joueurs ont exactement son poste, la comparaison est élargie.`}
-      </>}>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-note text-muted">Minimum de minutes
-          <select className="sh-input !h-9 !w-auto !text-note" value={minMinutes} onChange={(e) => setMinMinutes(Number(e.target.value))}>
-            {[DEFAULT_MIN_MINUTES, 900, 1800, 2700].map((m) => <option key={m} value={m}>{m.toLocaleString('fr-FR')} min</option>)}
-          </select>
-        </label>
-        <Link to={`/comparer?ids=${player.id}`} className="sh-link text-note">Comparer avec un autre joueur</Link>
-      </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
-        <div>
-          <ul className="divide-y divide-line/15">{rows.map((r) => <PeerStrip key={r.key} metricKey={r.key} label={r.label} value={r.value} values={r.values} percentile={r.percentile} />)}</ul>
-          <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-note text-muted">
-            <span className="inline-flex items-center gap-2"><span className="h-4 w-[5px] bg-accent" aria-hidden="true" />{player.name}</span>
-            <span className="inline-flex items-center gap-2"><span className="h-4 w-px bg-blue/60 shadow-[3px_0_0_rgb(var(--sh-blue)/0.4),6px_0_0_rgb(var(--sh-blue)/0.4)]" aria-hidden="true" /><span className="ml-1.5">Joueurs comparés</span></span>
-            <span className="inline-flex items-center gap-2"><span className="h-4 border-l-2 border-dashed border-fg" aria-hidden="true" />Médiane</span>
-          </p>
+    <section id="perf" aria-labelledby="perf-title" className="relative isolate overflow-hidden rounded-[1.75rem] bg-mist">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <span className="sh-mown absolute -inset-[30%] opacity-60" />
+        <span className="absolute -left-40 -top-48 h-[30rem] w-[30rem] rounded-full bg-blue/20 blur-[120px]" />
+        <span className="absolute -bottom-56 -right-32 h-[30rem] w-[30rem] rounded-full bg-accent/20 blur-[120px]" />
+      </span>
+
+      <div className="p-5 sm:p-8 lg:p-10">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <h2 id="perf-title" className="max-w-[34rem] text-[clamp(1.9rem,3.4vw,2.9rem)] font-black leading-[0.92] tracking-[-0.045em]">
+            {strong.length ? <>Au-dessus du lot{'\u00A0:'}{'\u00A0'}<span className="text-accent">{strong.join(' et ')}</span></> : 'Performance'}
+          </h2>
+          <div className="flex flex-wrap items-center gap-2" aria-label="Actions de la section">
+            {player.subPosition && !group.broadened && (
+              <Link to={`/players?role=${encodeURIComponent(player.subPosition)}`} className="rounded-full bg-bg px-3 py-1.5 text-note font-semibold transition-colors hover:bg-raised">Voir les joueurs comparés</Link>
+            )}
+            <Link to={`/comparer?ids=${player.id}`} className="rounded-full bg-bg px-3 py-1.5 text-note font-semibold transition-colors hover:bg-raised">Comparer avec un autre joueur</Link>
+          </div>
         </div>
-        <figure className="rounded-panel bg-mist p-2">
-          <MetricRadar series={radarSeries} metrics={METRICS} height={310} ariaLabel={`Radar des percentiles de ${player.name}`} />
-          <figcaption className="px-2 pb-1 text-center text-note text-muted">Percentiles parmi les pairs sélectionnés</figcaption>
-        </figure>
+        <p className="mt-3 max-w-[70ch] text-note text-muted">
+          Par 90 minutes, saison {season}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}.
+          {group.broadened && ` Moins de ${MIN_PEERS} joueurs ont exactement son poste, la comparaison est élargie.`}
+        </p>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <label className="flex items-center gap-2 text-note text-muted">Minimum de minutes
+            <select className="sh-input !h-9 !w-auto !rounded-full !text-note" value={minMinutes} onChange={(e) => setMinMinutes(Number(e.target.value))}>
+              {[DEFAULT_MIN_MINUTES, 900, 1800, 2700].map((m) => <option key={m} value={m}>{m.toLocaleString('fr-FR')} min</option>)}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-center gap-2" aria-label="Légende">
+            <span className="inline-flex items-center gap-2 rounded-full bg-bg/60 px-3 py-1 text-note font-semibold"><span className="h-4 w-[5px] bg-accent" aria-hidden="true" />{player.name}</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-bg/60 px-3 py-1 text-note font-semibold"><span className="h-4 w-px bg-blue/60 shadow-[3px_0_0_rgb(var(--sh-blue)/0.4),6px_0_0_rgb(var(--sh-blue)/0.4)]" aria-hidden="true" /><span className="ml-1.5">Joueurs comparés</span></span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-bg/60 px-3 py-1 text-note font-semibold"><span className="h-4 border-l-2 border-dashed border-fg" aria-hidden="true" />Médiane</span>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-7 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-center xl:gap-10">
+          <ul className="grid gap-1">{rows.map((r) => <PeerStrip key={r.key} metricKey={r.key} label={r.label} value={r.value} values={r.values} percentile={r.percentile} />)}</ul>
+          <figure className="rounded-panel bg-bg/60 p-3 ring-1 ring-line/20">
+            <MetricRadar series={radarSeries} metrics={METRICS} height={330} ariaLabel={`Radar des percentiles de ${player.name}`} />
+            <figcaption className="px-2 pb-1 text-center text-note text-muted">Percentiles parmi les pairs sélectionnés</figcaption>
+          </figure>
+        </div>
+
+        <div className="mt-8 grid grid-cols-3 gap-4 border-t border-line/20 pt-6 sm:gap-10" aria-label="Résumé de la performance">
+          <Summary value={top ?? 0} label={top === null ? 'pas de comparaison' : 'meilleur rang'} note={`devant ${top ?? 0} % des joueurs comparés`} tone="text-accent" />
+          <Summary value={average} label="rang moyen" note={`sur les ${rows.length} statistiques`} tone="text-fg" />
+          <Summary value={forces} label={forces > 1 ? 'forces' : 'force'} note="devant au moins 80 % des pairs" tone={forces > 0 ? 'text-up' : 'text-fg'} />
+        </div>
+
+        <p className="mt-6 max-w-[70ch] text-note text-muted">Ces chiffres décrivent ce que le joueur produit avec le ballon. Ils ne disent rien du système de jeu ni des déplacements sans ballon : à vérifier en vidéo ou dans un rapport.</p>
       </div>
-      <p className="mt-3 max-w-[70ch] text-note text-muted">Ces chiffres décrivent ce que le joueur produit avec le ballon. Ils ne disent rien du système de jeu ni des déplacements sans ballon : à vérifier en vidéo ou dans un rapport.</p>
-    </Section>
+    </section>
+  )
+}
+
+/** One headline number of the performance panel, counted up like the rest of the site. */
+function Summary({ value, label, note, tone }: { value: number; label: string; note: string; tone: string }) {
+  return (
+    <div className="min-w-0">
+      <span className={cx('block font-display text-3xl font-black leading-none tracking-[-0.03em] [font-stretch:72%] sm:text-5xl', tone)}>
+        <CountUp value={value} format={(n) => String(Math.round(n))} />
+      </span>
+      <span className="mt-1.5 block text-note font-semibold leading-tight text-fg sm:text-body">{label}</span>
+      <span className="mt-0.5 hidden text-note leading-snug text-muted sm:block">{note}</span>
+    </div>
   )
 }
 
