@@ -6,6 +6,8 @@ import com.scouthub.common.ApiExceptionHandler;
 import com.scouthub.datasets.DatasetController;
 import com.scouthub.datasets.DatasetService;
 import com.scouthub.datasets.dto.DatasetSummary;
+import com.scouthub.observations.ObservationRequestController;
+import com.scouthub.observations.ObservationRequestService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -33,7 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The real security chain (JWT filter, URL rules, @PreAuthorize) in front of the controllers. */
-@WebMvcTest(controllers = {AuthController.class, UserAdminController.class, DatasetController.class})
+@WebMvcTest(controllers = {AuthController.class, UserAdminController.class, DatasetController.class,
+        ObservationRequestController.class})
 @Import({SecurityConfig.class, JwtService.class, ApiExceptionHandler.class})
 class SecurityWebTest {
 
@@ -44,6 +47,7 @@ class SecurityWebTest {
     @MockitoBean private AuthService authService;
     @MockitoBean private GoogleTokenVerifier google;
     @MockitoBean private DatasetService datasetService;
+    @MockitoBean private ObservationRequestService requestService;
 
     /** Stores a user with {@code role} in the mocked repository and returns a valid bearer header for them. */
     private String bearer(String email, Role role) {
@@ -228,5 +232,20 @@ class SecurityWebTest {
                         .header("Authorization", bearer("analyst@scouthub.ma", Role.ANALYST)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ownerEmail").value("analyst@scouthub.ma"));
+    }
+
+    // ── observation requests ──────────────────────────────────────────
+
+    @Test
+    void onlyARecruiterSendsAScout() throws Exception {
+        String body = "{\"playerId\":1,\"scoutId\":\"" + UUID.randomUUID() + "\"}";
+        mvc.perform(post("/observation-requests").header("Authorization", bearer("scout@scouthub.ma", Role.SCOUT))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        mvc.perform(get("/observation-requests/scouts").header("Authorization", bearer("scout@scouthub.ma", Role.SCOUT)))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/observation-requests").header("Authorization", bearer("recruteur@scouthub.ma", Role.RECRUITER))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated());
+        mvc.perform(get("/observation-requests").header("Authorization", bearer("scout@scouthub.ma", Role.SCOUT)))
+                .andExpect(status().isOk());
     }
 }
