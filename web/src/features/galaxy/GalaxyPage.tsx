@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { twinsForPlayer } from '@/features/twins/api'
 import type { TwinMatch } from '@/features/twins/types'
@@ -27,6 +27,8 @@ export function GalaxyPage() {
   const [zoneQuery, setZoneQuery] = useState('')
   const [resetNonce, setResetNonce] = useState(0)
   const phone = useMedia(PHONE)
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [overlays, setOverlays] = useState<{ x: number; y: number; w: number; h: number }[]>([])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -82,10 +84,45 @@ export function GalaxyPage() {
     setZone(z)
     setFocus({ x: z.x, y: z.y, closer: 1.1, nonce: Date.now() })
   }
-  const inset = useMemo(() => (phone ? { left: 0, right: 0, top: 120, bottom: selected ? 330 : 0 } : { left: 0, right: selected ? 380 : 0, top: 130, bottom: 0 }), [phone, selected])
+  const inset = useMemo(() => {
+    if (phone) {
+      if (selected) return { left: 12, right: 12, top: 110, bottom: 336 }
+      return { left: 12, right: 12, top: 96, bottom: zone ? 176 : 96 }
+    }
+    if (selected) return { left: 28, right: 388, top: 150, bottom: 64 }
+    return { left: 360, right: 32, top: 32, bottom: 72 }
+  }, [phone, selected, zone])
   const filtered = Boolean(position || league)
   const zoneMembers = useMemo(() => (zone ? players.filter((p) => p.cluster === zone.id && lit.has(p.id)).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)) : []), [zone, players, lit])
   const shownZones = useMemo(() => (zoneQuery.trim() ? zones.filter((z) => z.name.toLowerCase().includes(zoneQuery.trim().toLowerCase())) : zones).slice(0, 12), [zones, zoneQuery])
+  // the map draws its names and flies to a player around these boxes: they are the space the panels really take
+  useEffect(() => {
+    const root = frameRef.current
+    if (!root) return
+    let raf = 0
+    const measure = () => {
+      raf = 0
+      const base = root.getBoundingClientRect()
+      const next: { x: number; y: number; w: number; h: number }[] = []
+      root.querySelectorAll<HTMLElement>('[data-galaxy-overlay]').forEach((el) => {
+        const r = el.getBoundingClientRect()
+        if (r.width < 2 || r.height < 2) return
+        next.push({ x: Math.round(r.left - base.left), y: Math.round(r.top - base.top), w: Math.round(r.width), h: Math.round(r.height) })
+      })
+      setOverlays((prev) => {
+        const same = prev.length === next.length && prev.every((r, i) => r.x === next[i].x && r.y === next[i].y && r.w === next[i].w && r.h === next[i].h)
+        return same ? prev : next
+      })
+    }
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(measure) }
+    const ro = new ResizeObserver(schedule)
+    ro.observe(root)
+    root.querySelectorAll<HTMLElement>('[data-galaxy-overlay]').forEach((el) => ro.observe(el))
+    schedule()
+    window.addEventListener('resize', schedule)
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', schedule) }
+  }, [data, selected, zone, phone, listOpen, query, zoneQuery, position, league, filtered, zoneMembers.length, matches])
+
   const reset = () => {
     setQuery(''); setPosition(''); setLeague(''); setZone(null); setMatches(null); setResetNonce((n) => n + 1)
     if (selectedId !== null) setParams({}, { replace: true })
@@ -94,12 +131,12 @@ export function GalaxyPage() {
   const chip = (on: boolean) => cx('flex h-9 items-center gap-2 rounded-full px-3 text-note font-bold transition-colors', on ? 'bg-fg text-bg' : 'bg-mist/90 hover:bg-raised')
 
   return (
-    <div className="relative h-[calc(100dvh-8rem)] min-h-[30rem] overflow-hidden md:h-[calc(100dvh-4rem)]">
+    <div ref={frameRef} className="relative h-[calc(100dvh-8rem)] min-h-[30rem] overflow-hidden md:h-[calc(100dvh-4rem)]">
       {error ? <div className="p-6"><ErrorState onRetry={() => setReload((n) => n + 1)}>{error}</ErrorState></div> : !data ? <PageSpinner label="La carte se dessine…" /> : (
-        <GalaxyMap players={players} zones={zones} lit={lit} filtered={filtered} zone={zone?.id ?? null} selected={selected} twins={twins} focus={focus} resetNonce={resetNonce} inset={inset} onSelect={select} onZone={pickZone} />
+        <GalaxyMap players={players} zones={zones} lit={lit} filtered={filtered} zone={zone?.id ?? null} selected={selected} twins={twins} focus={focus} resetNonce={resetNonce} inset={inset} blocked={overlays} onSelect={select} onZone={pickZone} />
       )}
 
-      <div className="pointer-events-none absolute inset-x-4 top-4 z-20 md:left-10 md:right-auto md:top-7 md:w-[25rem]">
+      <div data-galaxy-overlay className="pointer-events-none absolute inset-x-4 top-4 z-30 md:left-10 md:right-auto md:top-7 md:w-[25rem]">
         <h1 className={cx('is-in font-black leading-[0.86] tracking-[-0.05em] text-[clamp(2.25rem,5vw,5rem)]', phone && selected && 'sr-only')}><WipeLines lines={['Player Galaxy']} /></h1>
         {data && (
           <div className="pointer-events-auto mt-3 md:mt-4">
@@ -108,7 +145,7 @@ export function GalaxyPage() {
               <label className="sr-only" htmlFor="galaxy-search">Chercher un joueur ou un club sur la carte</label>
               <input id="galaxy-search" type="search" autoComplete="off" className="sh-input !rounded-full !px-4" placeholder="Trouver un joueur sur la carte" value={query} onChange={(e) => setQuery(e.target.value)} />
               {query.trim().length >= 2 && (
-                <ul className="absolute inset-x-0 top-12 rounded-2xl bg-surface p-1.5 shadow-xl shadow-black/50" aria-label="Joueurs trouvés">
+                <ul data-galaxy-overlay className="absolute inset-x-0 top-12 rounded-2xl bg-surface p-1.5 shadow-xl shadow-black/50" aria-label="Joueurs trouvés">
                   {hits.length === 0 && <li className="px-3 py-2 text-note text-muted">Personne de ce nom sur la carte. Les gardiens et les joueurs à moins de {num(data.minMinutes)} minutes n’y sont pas.</li>}
                   {hits.map((p) => (
                     <li key={p.id}><button type="button" onClick={() => select(p)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-raised">
@@ -144,8 +181,8 @@ export function GalaxyPage() {
         )}
       </div>
 
-      {zone && !selected && (
-        <div className="absolute bottom-4 left-4 right-40 z-20 rounded-2xl bg-accent p-4 text-bg md:bottom-6 md:left-10 md:right-auto md:max-w-sm" aria-live="polite">
+      {zone && !selected && phone && (
+        <div data-galaxy-overlay className="absolute bottom-4 left-4 right-40 z-20 rounded-2xl bg-accent p-4 text-bg" aria-live="polite">
           <p className="font-display text-2xl font-black leading-none tracking-[-0.04em]">{zone.name}</p>
           <p className="mt-1.5 text-note font-medium">{plural(zone.size, 'joueur')}. {zone.text}</p>
           <Button size="sm" className="mt-3 !bg-bg !text-fg hover:!text-bg" onClick={() => setZone(null)}>Tout rallumer</Button>
@@ -153,7 +190,7 @@ export function GalaxyPage() {
       )}
 
       {phone && listOpen && !selected && (
-        <div className="absolute inset-x-3 bottom-3 top-40 z-20 flex flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl shadow-black/50">
+        <div data-galaxy-overlay className="absolute inset-x-3 bottom-3 top-40 z-20 flex flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl shadow-black/50">
           <div className="flex items-center justify-between gap-2 border-b border-line/20 px-4 py-2.5">
             <span className="font-semibold">Joueurs allumés ({lit.size})</span>
             <button type="button" onClick={() => setListOpen(false)} aria-label="Fermer la liste" className="grid h-8 w-8 place-items-center rounded-full bg-mist"><Icon name="close" className="h-4 w-4" /></button>
@@ -170,46 +207,57 @@ export function GalaxyPage() {
       )}
 
       {data && !selected && !phone && (
-        <aside className="absolute bottom-6 left-10 z-20 w-72 rounded-2xl bg-surface/95 p-3 shadow-xl shadow-black/40 backdrop-blur" aria-label="Zones de la carte">
-          <div className="flex items-center justify-between gap-2">
+        <aside data-galaxy-overlay className="absolute bottom-6 left-10 z-20 flex max-h-[calc(100%-25rem)] w-72 flex-col rounded-2xl bg-surface/95 p-3 shadow-xl shadow-black/40 backdrop-blur" aria-label="Zones de la carte">
+          <div className="flex shrink-0 items-center justify-between gap-2">
             <h2 className="text-base font-bold">Zones</h2>
             {(zone || filtered) && <button type="button" onClick={reset} className="text-note font-semibold text-accent hover:underline">Réinitialiser</button>}
           </div>
-          <input type="search" value={zoneQuery} onChange={(e) => setZoneQuery(e.target.value)} aria-label="Chercher une zone" placeholder="Chercher une zone…" className="sh-input !mt-2 !h-8 !text-note" />
-          <ul className="mt-2 max-h-44 overflow-y-auto">
-            {shownZones.map((z) => (
-              <li key={z.id}>
-                <button type="button" onClick={() => pickZone(z)} aria-pressed={zone?.id === z.id}
-                  className={cx('flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-note', zone?.id === z.id ? 'bg-accent text-bg' : 'hover:bg-mist')}>
-                  <span className="truncate font-semibold">{z.name}</span><span className="shrink-0 opacity-80">{z.size}</span>
-                </button>
-              </li>
-            ))}
-            {shownZones.length === 0 && <li className="px-2 py-2 text-note text-muted">Aucune zone de ce nom.</li>}
-          </ul>
-          {zone && zoneMembers.length > 0 && (
-            <div className="mt-2 border-t border-line/20 pt-2">
-              <p className="px-1 text-note text-muted">Les plus valués de la zone</p>
-              <ul className="mt-1">
-                {zoneMembers.slice(0, 5).map((p) => (
-                  <li key={p.id}><button type="button" onClick={() => select(p)} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left text-note hover:bg-mist">
-                    <PlayerPhoto id={p.id} name={p.name} size="sm" /><span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
-                  </button></li>
-                ))}
-              </ul>
+          <input type="search" value={zoneQuery} onChange={(e) => setZoneQuery(e.target.value)} aria-label="Chercher une zone" placeholder="Chercher une zone…" className="sh-input !mt-2 !h-8 shrink-0 !text-note" />
+          {zone && (
+            <div className="mt-2 shrink-0 rounded-xl bg-accent p-2.5 text-bg">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-display text-xl font-black leading-none tracking-[-0.04em]">{zone.name}</p>
+                <button type="button" onClick={() => setZone(null)} className="shrink-0 text-note font-bold underline decoration-1 underline-offset-2">Tout rallumer</button>
+              </div>
+              <p className="mt-1.5 text-note font-medium leading-snug">{plural(zone.size, 'joueur')}. {zone.text}</p>
             </div>
           )}
+          <div className="mt-2 min-h-0 overflow-y-auto">
+            <ul>
+              {shownZones.map((z) => (
+                <li key={z.id}>
+                  <button type="button" onClick={() => pickZone(z)} aria-pressed={zone?.id === z.id}
+                    className={cx('flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-note', zone?.id === z.id ? 'bg-accent text-bg' : 'hover:bg-mist')}>
+                    <span className="truncate font-semibold">{z.name}</span><span className="shrink-0 opacity-80">{z.size}</span>
+                  </button>
+                </li>
+              ))}
+              {shownZones.length === 0 && <li className="px-2 py-2 text-note text-muted">Aucune zone de ce nom.</li>}
+            </ul>
+            {zone && zoneMembers.length > 0 && (
+              <div className="mt-2 border-t border-line/20 pt-2">
+                <p className="px-1 text-note text-muted">Les plus valués de la zone</p>
+                <ul className="mt-1">
+                  {zoneMembers.slice(0, 5).map((p) => (
+                    <li key={p.id}><button type="button" onClick={() => select(p)} className="flex w-full items-center gap-2 rounded-lg px-1 py-1 text-left text-note hover:bg-mist">
+                      <PlayerPhoto id={p.id} name={p.name} size="sm" /><span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                    </button></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </aside>
       )}
 
       {selected && (
-        <div className="absolute inset-x-3 bottom-3 z-20 flex max-h-[20rem] flex-col md:inset-x-auto md:bottom-6 md:right-6 md:top-6 md:max-h-none md:w-[21.5rem]">
+        <div data-galaxy-overlay className="absolute inset-x-3 bottom-3 z-20 flex max-h-[20rem] flex-col md:inset-x-auto md:bottom-6 md:right-6 md:top-6 md:max-h-none md:w-[21.5rem]">
           <PlayerDetail player={selected} zone={zones.find((z) => z.id === selected.cluster)} twins={matches} onPick={(id) => { const p = byId.get(id); if (p) select(p) }} onClose={() => select(null)} />
         </div>
       )}
 
       {data && !zone && !selected && !phone && (
-        <details className="absolute bottom-6 left-[21rem] z-20 max-w-sm text-note text-muted">
+        <details data-galaxy-overlay className="absolute bottom-6 left-[21rem] z-20 max-w-sm text-note text-muted">
           <summary className="cursor-pointer rounded font-semibold text-fg">Comment la carte est calculée</summary>
           <p className="mt-2 rounded-2xl bg-surface p-4">Joueurs de champ avec au moins {num(data.minMinutes)} minutes et {data.features.length || 8} statistiques par 90 minutes. Projection UMAP, zones trouvées par HDBSCAN, version {data.modelVersion}. {plural(data.noiseCount, 'joueur')} plus pâles n’entrent dans aucune zone. Seule la distance compte : haut et bas ne veulent rien dire. La valeur et l’âge ne sont pas utilisés.</p>
         </details>
