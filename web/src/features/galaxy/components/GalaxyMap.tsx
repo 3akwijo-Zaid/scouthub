@@ -29,8 +29,10 @@ interface GalaxyMapProps {
   focus: Focus | null
   /** Bumped to return to the full map view. */
   resetNonce: number
-  /** Space covered by the panels, so that a chosen player lands in the visible part. */
+  /** Space covered by the panels, so that the map and a chosen player stay in the visible part. */
   inset: { left: number; right: number; bottom: number; top: number }
+  /** The boxes the panels actually occupy on screen; names are not drawn underneath them. */
+  blocked: { x: number; y: number; w: number; h: number }[]
   onSelect: (player: GalaxyPlayer | null) => void
   onZone: (zone: Zone) => void
 }
@@ -46,7 +48,7 @@ const VIEW = new OrthographicView({ id: 'galaxy', controller: { doubleClickZoom:
 const GLOW = { depthWriteEnabled: false, blendColorOperation: 'add', blendColorSrcFactor: 'src-alpha', blendColorDstFactor: 'one', blendAlphaOperation: 'add', blendAlphaSrcFactor: 'one', blendAlphaDstFactor: 'one' } as const
 
 /** Full-screen map of playing styles: named zones, a face for whoever is chosen, lines to his twins. */
-export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins, focus, resetNonce, inset, onSelect, onZone }: GalaxyMapProps) {
+export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins, focus, resetNonce, inset, blocked, onSelect, onZone }: GalaxyMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [camera, setCamera] = useState<Camera | null>(null)
@@ -72,12 +74,14 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
     const xs = players.map((p) => p.x)
     const ys = players.map((p) => p.y)
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    const phone = size.width < 768
-    const w = size.width - (phone ? 24 : 130)
-    const h = size.height - (phone ? 190 : 230)
+    const w = Math.max(80, size.width - inset.left - inset.right)
+    const h = Math.max(80, size.height - inset.top - inset.bottom)
     const scale = Math.min(w / Math.max(1, x1 - x0), h / Math.max(1, y1 - y0))
-    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - (phone ? 0 : 26 / scale), zoom: Math.log2(scale) }
-  }, [players, size])
+    // center the whole map in the free rectangle left by the panels
+    const cx = inset.left + w / 2
+    const cy = inset.top + h / 2
+    return { x: (x0 + x1) / 2 - (cx - size.width / 2) / scale, y: (y0 + y1) / 2 - (cy - size.height / 2) / scale, zoom: Math.log2(scale) }
+  }, [players, size, inset])
 
   // framed on the whole map until the user moves it himself
   useEffect(() => { if (full && !moved.current) setCamera(full) }, [full])
@@ -185,14 +189,17 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
   }
   const phone = size.width < 768
 
-  // the biggest zones are named first; a name that would cover another waits for the user to zoom in
+  // the biggest zones are named first; a name that would cover another or a panel waits for the user to move the map
   const named: { zone: Zone; left: number; top: number; half: number }[] = []
+  const around = phone ? 11 : 15
+  const covered = (left: number, top: number, half: number) => blocked.some((r) => left + half > r.x - 6 && left - half < r.x + r.w + 6 && top + around > r.y - 6 && top - around < r.y + r.h + 6)
   for (const z of [...zones].sort((a, b) => Number(b.id === zone) - Number(a.id === zone) || b.size - a.size)) {
     const spot = at(z.x, z.y)
     const top = spot.top
     const half = z.name.length * (phone ? 3.1 : 4.6) + 14
     // a name cut by the edge of the screen slides back in; one far outside stays outside
     const left = spot.left > 0 && spot.left < size.width ? Math.min(size.width - half - 4, Math.max(half + 4, spot.left)) : spot.left
+    if (covered(left, top, half)) continue
     if (!named.some((n) => Math.abs(n.left - left) < n.half + half && Math.abs(n.top - top) < (phone ? 24 : 32))) named.push({ zone: z, left, top, half })
   }
 
@@ -267,7 +274,7 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
         </div>
       )}
 
-      <div className={cx('absolute bottom-4 z-10 flex overflow-hidden rounded-full bg-mist md:bottom-6', selected ? 'right-4 hidden md:right-[24rem] md:flex' : 'right-4 md:right-6')}>
+      <div data-galaxy-overlay className={cx('absolute bottom-4 z-10 flex overflow-hidden rounded-full bg-mist md:bottom-6', selected ? 'right-4 hidden md:right-[24rem] md:flex' : 'right-4 md:right-6')}>
         <button type="button" className={tool} onClick={() => zoomBy(0.7)} aria-label="Zoomer">+</button>
         <button type="button" className={tool} onClick={() => zoomBy(-0.7)} aria-label="Dézoomer">−</button>
         <button type="button" className={tool} onClick={() => full && fly(full)} aria-label="Voir toute la carte" title="Voir toute la carte"><Icon name="expand" /></button>
