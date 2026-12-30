@@ -39,11 +39,11 @@ export function MirrorCard({ result, match, onDownload, downloading, onShare }: 
       <div className="p-5 sm:p-9">
         <Why result={result} match={match} />
 
-        <div className="mt-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="mt-10 flex flex-col items-center gap-3">
           <h3 className="font-display text-[clamp(1.5rem,2.6vw,2rem)] font-black leading-none tracking-[-0.04em]">Le duel par 90 minutes</h3>
-          <div className="flex flex-wrap items-center gap-2" aria-label="Légende">
-            <PlayerPill name={target.name} tone="target" />
-            <PlayerPill name={twin.name} tone="twin" />
+          <div className="flex w-full items-center justify-between gap-2" aria-label="Légende">
+            <PlayerPill id={target.id} name={target.name} tone="target" />
+            <PlayerPill id={twin.id} name={twin.name} tone="twin" />
           </div>
         </div>
 
