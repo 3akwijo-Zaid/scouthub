@@ -27,7 +27,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
             + "ÀÁÂÃÄÅĀĂĄÇĆČĎĐÈÉÊËĒĖĘĚĞĢÌÍÎÏĪĮĶŁĽĻÑŃŇŅÒÓÔÕÖØŐŔŘŚŠŞȘŤŢȚÙÚÛÜŪŮŰŲÝŸŹŽŻ";
     String PLAIN = "aaaaaaaaacccddeeeeeeeeggiiiiiiiklllnnnnooooooorrsssstttuuuuuuuuyyzzz"
             + "aaaaaaaaacccddeeeeeeeeggiiiiiiklllnnnnooooooorrsssstttuuuuuuuuyyzzz";
-    String NAME_MATCHES = "(:q = '' or function('translate', lower(p.name), '" + ACCENTED + "', '" + PLAIN + "')"
+    String NAME_MATCHES = "(:q = '' or cast(function('translate', lower(p.name), '" + ACCENTED + "', '" + PLAIN + "') as string)"
             + " like concat('%', :q, '%') escape '!')";
 
     /** The same text in lower case, without the accents that {@link #NAME_MATCHES} removes from names. */
