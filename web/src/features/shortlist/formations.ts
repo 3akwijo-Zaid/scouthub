@@ -62,13 +62,13 @@ export const BACK_LINES = [
   { label: 'Défense à 5', keys: Object.keys(FORMATIONS).filter((k) => k.startsWith('5')) },
 ]
 
-export type Candidate = { item: WatchItem; role: string }
+export type Candidate<T = WatchItem> = { item: T; role: string }
 
 /**
  * Puts the followed players on the places of a formation. Everyone first goes to his own role;
  * then a player is moved to another place he can hold when that lets one more player in.
  */
-export function lineUp(places: Place[], candidates: Candidate[]): (WatchItem | undefined)[] {
+export function lineUp<T>(places: Place[], candidates: Candidate<T>[]): (T | undefined)[] {
   const holder: number[] = places.map(() => -1)
   const used = new Set<number>()
   places.forEach((place, p) => {
@@ -89,7 +89,7 @@ export function lineUp(places: Place[], candidates: Candidate[]): (WatchItem | u
 }
 
 /** The formation the shortlist fills best. `current` wins a tie, so the hint never nags. */
-export function bestFormation(candidates: Candidate[], current: string): { key: string; covered: number } {
+export function bestFormation<T>(candidates: Candidate<T>[], current: string): { key: string; covered: number } {
   const covered = (key: string) => lineUp(FORMATIONS[key], candidates).filter(Boolean).length
   let best = { key: current, covered: covered(current) }
   for (const key of Object.keys(FORMATIONS)) {

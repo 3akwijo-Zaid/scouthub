@@ -1,10 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { inline, money, plural, roleLabel } from '@/lib/format'
-import { cx, Delta, PHONE, Pitch, PlayerPhoto, Shirt, spot, useCalm, useMedia } from '@/ui'
+import { cx, Delta, PHONE, Pitch, PlayerPhoto, Shirt, spot, useMedia } from '@/ui'
 import { usePlayers } from '@/features/players/store'
 import type { WatchItem } from './api'
-import { BACK_LINES, bestFormation, DEFAULT_FORMATION, FORMATIONS, lineUp } from './formations'
+import { FormationPicker, useGlide } from './board'
+import { bestFormation, DEFAULT_FORMATION, FORMATIONS, lineUp } from './formations'
 
 const SEEN = 'scouthub.eleven-seen'
 const FORM_KEY = 'scouthub.eleven-formation'
@@ -49,14 +50,7 @@ export function ElevenBoard({ items }: { items: WatchItem[] }) {
     }
   }, [items, players, formation])
 
-  const board = useGlide(formation)
-
-  // on a phone the formations scroll sideways: keep the chosen one in sight
-  const row = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const el = row.current, on = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (el && on) el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - on.offsetWidth) / 2
-  }, [formation])
+  const { ref: board } = useGlide(formation)
 
   const choose = (key: string) => {
     setFormation(key)
@@ -65,17 +59,7 @@ export function ElevenBoard({ items }: { items: WatchItem[] }) {
 
   return (
     <>
-      <div ref={row} className="-mx-1 mb-2 flex gap-x-5 gap-y-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
-        {BACK_LINES.map((line) => (
-          <div key={line.label} role="group" aria-label={line.label} className="flex shrink-0 items-center gap-1.5 sm:shrink sm:flex-wrap">
-            <span className="mr-1 whitespace-nowrap text-note text-muted">{line.label}</span>
-            {line.keys.map((key) => (
-              <button key={key} type="button" aria-pressed={formation === key} onClick={() => choose(key)}
-                className={cx('whitespace-nowrap rounded-full px-3 py-1 text-note font-bold tabular-nums transition-colors', formation === key ? 'bg-accent text-bg' : 'bg-mist text-fg hover:bg-raised')}>{key}</button>
-            ))}
-          </div>
-        ))}
-      </div>
+      <FormationPicker value={formation} onChange={choose} />
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-note text-muted">
         <p>
           <strong className="font-semibold text-fg">{totals.covered}/11</strong> postes couverts
@@ -123,27 +107,4 @@ export function ElevenBoard({ items }: { items: WatchItem[] }) {
       </div>
     </>
   )
-}
-
-/** Slides every shirt from where it stood to where the new formation puts it. */
-function useGlide(formation: string) {
-  const ref = useRef<HTMLDivElement>(null)
-  const last = useRef<{ formation: string; spots: Map<string, { x: number; y: number }> }>()
-  const calm = useCalm()
-  useLayoutEffect(() => {
-    const spots = new Map<string, { x: number; y: number }>()
-    const moved = last.current && last.current.formation !== formation
-    ref.current?.querySelectorAll<HTMLElement>('[data-glide]').forEach((el) => {
-      const key = el.dataset.glide!
-      const now = { x: el.offsetLeft, y: el.offsetTop }
-      spots.set(key, now)
-      const before = last.current?.spots.get(key)
-      if (calm || !moved) return
-      const end = 'translate(-50%, -50%)'
-      if (before) el.animate([{ transform: `${end} translate(${before.x - now.x}px, ${before.y - now.y}px)` }, { transform: end }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)' })
-      else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 })
-    })
-    last.current = { formation, spots }
-  })
-  return ref
 }

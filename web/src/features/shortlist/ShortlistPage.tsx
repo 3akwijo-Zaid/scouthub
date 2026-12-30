@@ -6,11 +6,12 @@ import { downloadCsv, slugify } from '@/lib/csv'
 import { day, leagueLabel, money, num, playerLine, roleLabel } from '@/lib/format'
 import { useSaved } from '@/lib/saved'
 import {
-  Button, ButtonLink, Delta, EmptyState, ErrorState, Icon, LoadingRows, PageHeader, PlayerName,
+  Button, ButtonLink, Delta, EmptyState, ErrorState, Icon, LoadingRows, PageHeader, PlayerName, Segmented,
   TabPanel, Tabs, Tag, cx, showToast,
 } from '@/ui'
 import { AlertList } from './AlertList'
 import { ElevenBoard } from './ElevenBoard'
+import { SquadBoard } from './SquadBoard'
 import type { PipelinePriority, PipelineStatus, WatchItem, WatchPatch } from './api'
 import { ShortlistButton } from './ShortlistButton'
 import { useShortlist } from './store'
@@ -111,6 +112,7 @@ function Players() {
   const { items, status, error, load, setThreshold, updateWatch } = useShortlist()
   const tools = useShortlistTools(items)
   const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [board, setBoard] = useState<'cibles' | 'club'>('cibles')
   const saved = useSaved((s) => s.items)
   const saveView = useSaved((s) => s.save)
   const removeSaved = useSaved((s) => s.remove)
@@ -236,11 +238,14 @@ function Players() {
 
       {items.length > 0 && (
         <section aria-labelledby="onze-titre" className="mb-6 rounded-panel border border-line/20 bg-surface p-4">
-          <div className="mb-1">
-            <h2 id="onze-titre" className="text-section">Onze de départ</h2>
-            <p className="text-note text-muted">Votre shortlist, poste par poste. Un maillot en pointillé est un poste encore à couvrir.</p>
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="onze-titre" className="text-section">Onze de départ</h2>
+              <p className="text-note text-muted">{board === 'club' ? 'Un vrai effectif, ses points faibles, et vos cibles à leur place.' : 'Votre shortlist, poste par poste. Un maillot en pointillé est un poste encore à couvrir.'}</p>
+            </div>
+            <Segmented label="Qui est sur le terrain" value={board} onChange={setBoard} options={[{ value: 'cibles', label: 'Ma shortlist' }, { value: 'club', label: 'Dans un club' }]} />
           </div>
-          <ElevenBoard items={items} />
+          {board === 'club' ? <SquadBoard items={items} /> : <ElevenBoard items={items} />}
         </section>
       )}
 
