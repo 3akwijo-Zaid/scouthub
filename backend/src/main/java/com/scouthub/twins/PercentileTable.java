@@ -4,8 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Percentile ranks of each per-90 metric over the reference pool (every outfield player
- * with complete stats). A value's percentile is the share of the pool below it, counting
+ * Percentile ranks of each per-90 metric over a group of players (see {@link TwinScale}). A value's percentile is the share of the pool below it, counting
  * ties as half ("mid-rank"), so 50 means typical and the same value always gets the same
  * percentile. Values outside the pool's range get 0 or 100.
  */
@@ -38,16 +37,6 @@ public final class PercentileTable {
         int upTo = upperBound(values, value);
         double rank = below + (upTo - below) / 2.0;
         return 100.0 * rank / values.length;
-    }
-
-    /** Percentiles of a full stats array (null entries stay null). */
-    public Double[] percentiles(Double[] stats) {
-        Double[] result = new Double[stats.length];
-        for (TwinMetric metric : TwinMetric.values()) {
-            Double value = stats[metric.ordinal()];
-            result[metric.ordinal()] = value == null ? null : percentile(metric, value);
-        }
-        return result;
     }
 
     private static int lowerBound(double[] values, double value) {

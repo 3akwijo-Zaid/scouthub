@@ -1,0 +1,84 @@
+name: Mobile CI
+
+# Every push that touches the app: analysis, tests, a picture of each screen, an APK for Android and an IPA for iPhone.
+# They are at the bottom of the run's page, under "Artifacts".
+on:
+  push:
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.7'
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --exclude-tags screens
+      - name: Draw every screen
+        if: ${{ !cancelled() }}
+        run: flutter test --tags screens --update-goldens
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: scouthub-screens
+          path: mobile/test/screens
+          if-no-files-found: ignore
+
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release --target-platform android-arm,android-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scouthub-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+
+  # Not signed: Apple only lets a phone run an app signed for its owner. mobile/README.md says how to sign it from Windows.
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Pack the IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qry ScoutHub.ipa Payload && ls -lh ScoutHub.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scouthub-ipa
+          path: mobile/build/ipa/ScoutHub.ipa

@@ -27,12 +27,17 @@ export const router = createBrowserRouter([
         children: [
           { path: 'profile', element: <ProfilePage /> },
           { path: 'dashboards', lazy: async () => ({ Component: (await import('@/features/dashboards')).DashboardsPage }) },
+          { path: 'mission', lazy: async () => ({ Component: (await import('@/features/mission')).MissionPage }) },
           // loaded on demand: they bring the charts library
           { path: 'datasets', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetsPage }) },
           { path: 'datasets/:id', lazy: async () => ({ Component: (await import('@/features/datasets')).DatasetDetailPage }) },
           { path: 'twins', lazy: async () => ({ Component: (await import('@/features/twins')).TwinsPage }) },
+          { path: 'talents', lazy: async () => ({ Component: (await import('@/features/talents')).TalentsPage }) },
           { path: 'players', lazy: async () => ({ Component: (await import('@/features/players')).PlayersPage }) },
           { path: 'players/:id', lazy: async () => ({ Component: (await import('@/features/players')).PlayerPage }) },
+          { path: 'comparer', lazy: async () => ({ Component: (await import('@/features/compare')).ComparePage }) },
+          { path: 'glossaire', lazy: async () => ({ Component: (await import('@/features/glossary')).GlossaryPage }) },
+          { path: 'qualite', lazy: async () => ({ Component: (await import('@/features/insights')).InsightsPage }) },
           { path: 'shortlist', lazy: async () => ({ Component: (await import('@/features/shortlist')).ShortlistPage }) },
           { path: 'galaxy', lazy: async () => ({ Component: (await import('@/features/galaxy')).GalaxyPage }) },
           { path: 'copilot', lazy: async () => ({ Component: (await import('@/features/copilot/CopilotPage')).CopilotPage }) },

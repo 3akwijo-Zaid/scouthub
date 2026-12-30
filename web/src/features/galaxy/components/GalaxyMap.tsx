@@ -1,239 +1,284 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DeckGL from '@deck.gl/react'
 import { OrthographicView, type OrthographicViewState, type PickingInfo, type ViewStateChangeParameters } from '@deck.gl/core'
-import { ScatterplotLayer } from '@deck.gl/layers'
-import { leagueLabel, money, playerLine } from '@/lib/format'
-import { Button } from '@/ui'
-import { clusterName, POSITION_ORDER, positionMeta } from '../format'
+import { LineLayer, ScatterplotLayer } from '@deck.gl/layers'
+import { spotFor } from '@/features/players/roles'
+import { money, playerLine } from '@/lib/format'
+import { cx, depth, Icon, PlayerPhoto, Scene, useCalm } from '@/ui'
+import { positionMeta, type Zone } from '../format'
 import type { GalaxyPlayer } from '../types'
 
-interface GalaxyMapProps {
-  /** Points that pass the active filters. */
-  players: GalaxyPlayer[]
-  /** Full projection, used for the initial framing and recentering. */
-  allPlayers: GalaxyPlayer[]
-  selectedId: number | null
-  /** Set when a player is picked from search so the map pans to that point. */
-  focusRequest: { playerId: number; nonce: number } | null
-  onSelect: (player: GalaxyPlayer | null) => void
-  onReset: () => void
-}
-
-interface ViewState {
-  target: [number, number, number]
-  zoom: number
-  minZoom: number
-  maxZoom: number
-}
-
-interface HoverState {
-  player: GalaxyPlayer
+export interface Focus {
   x: number
   y: number
+  /** Zoom steps on top of the full view. */
+  closer: number
+  nonce: number
 }
 
-const GALAXY_VIEW = new OrthographicView({ id: 'galaxy', controller: true })
-const TOOLTIP_WIDTH = 236
-
-function fitView(points: GalaxyPlayer[], width: number, height: number): ViewState {
-  if (!points.length || width <= 0 || height <= 0) {
-    return { target: [0, 0, 0], zoom: 4, minZoom: 2.5, maxZoom: 9 }
-  }
-  let minX = Infinity
-  let maxX = -Infinity
-  let minY = Infinity
-  let maxY = -Infinity
-  for (const point of points) {
-    if (point.x < minX) minX = point.x
-    if (point.x > maxX) maxX = point.x
-    if (point.y < minY) minY = point.y
-    if (point.y > maxY) maxY = point.y
-  }
-  const pad = Math.max(28, Math.min(84, Math.min(width, height) * 0.11))
-  const spanX = Math.max(maxX - minX, 1)
-  const spanY = Math.max(maxY - minY, 1)
-  const zoomX = Math.log2(Math.max(0.1, (width - pad * 2) / spanX))
-  const zoomY = Math.log2(Math.max(0.1, (height - pad * 2) / spanY))
-  const zoom = Number.isFinite(Math.min(zoomX, zoomY)) ? Math.min(zoomX, zoomY) : 4
-  return {
-    target: [(minX + maxX) / 2, (minY + maxY) / 2, 0],
-    zoom,
-    minZoom: zoom - 1.5,
-    maxZoom: zoom + 5,
-  }
+interface GalaxyMapProps {
+  players: GalaxyPlayer[]
+  zones: Zone[]
+  /** Players that pass the filters; the others stay on the map, dimmed. */
+  lit: Set<number>
+  filtered: boolean
+  zone: number | null
+  selected: GalaxyPlayer | null
+  /** Statistical Twins of the selected player that are on the map, closest first. */
+  twins: GalaxyPlayer[]
+  focus: Focus | null
+  /** Bumped to return to the full map view. */
+  resetNonce: number
+  /** Space covered by the panels, so that the map and a chosen player stay in the visible part. */
+  inset: { left: number; right: number; bottom: number; top: number }
+  /** The boxes the panels actually occupy on screen; names are not drawn underneath them. */
+  blocked: { x: number; y: number; w: number; h: number }[]
+  onSelect: (player: GalaxyPlayer | null) => void
+  onZone: (zone: Zone) => void
 }
 
-function pointColor(player: GalaxyPlayer): [number, number, number, number] {
-  const { rgb } = positionMeta(player.position)
-  return [rgb[0], rgb[1], rgb[2], player.cluster === -1 ? 90 : 205]
+interface Camera {
+  x: number
+  y: number
+  zoom: number
 }
 
-/** deck.gl OrthographicView scatter map: pan, zoom, hover tooltip, click to pin a player. */
-export function GalaxyMap({ players, allPlayers, selectedId, focusRequest, onSelect, onReset }: GalaxyMapProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const hasInteracted = useRef(false)
+const VIEW = new OrthographicView({ id: 'galaxy', controller: { doubleClickZoom: false } })
+/** Light adds up where players are dense, as in a photo of the sky. */
+const GLOW = { depthWriteEnabled: false, blendColorOperation: 'add', blendColorSrcFactor: 'src-alpha', blendColorDstFactor: 'one', blendAlphaOperation: 'add', blendAlphaSrcFactor: 'one', blendAlphaDstFactor: 'one' } as const
+
+/** Full-screen map of playing styles: named zones, a face for whoever is chosen, lines to his twins. */
+export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins, focus, resetNonce, inset, blocked, onSelect, onZone }: GalaxyMapProps) {
+  const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
-  const [viewState, setViewState] = useState<ViewState | null>(null)
-  const [hover, setHover] = useState<HoverState | null>(null)
+  const [camera, setCamera] = useState<Camera | null>(null)
+  const [hover, setHover] = useState<{ player: GalaxyPlayer; x: number; y: number } | null>(null)
+  const [landed, setLanded] = useState(false)
+  const [broken, setBroken] = useState(false)
+  const moved = useRef(false)
+  const flight = useRef(0)
+  const calm = useCalm()
 
   useEffect(() => {
-    const node = containerRef.current
+    const node = box.current
     if (!node) return
-    const measure = () => {
-      const rect = node.getBoundingClientRect()
-      setSize({ width: Math.round(rect.width), height: Math.round(rect.height) })
-    }
+    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight })
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(node)
-    return () => observer.disconnect()
+    return () => { observer.disconnect(); cancelAnimationFrame(flight.current) }
   }, [])
 
-  // Frame the full projection once the container is measured, and keep it framed on resize
-  // until the user has panned or zoomed by himself.
-  useEffect(() => {
-    if (hasInteracted.current || !size.width || !size.height || !allPlayers.length) return
-    setViewState(fitView(allPlayers, size.width, size.height))
-  }, [allPlayers, size.width, size.height])
+  const full = useMemo<Camera | null>(() => {
+    if (!size.width || !size.height || players.length === 0) return null
+    const xs = players.map((p) => p.x)
+    const ys = players.map((p) => p.y)
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    const w = Math.max(80, size.width - inset.left - inset.right)
+    const h = Math.max(80, size.height - inset.top - inset.bottom)
+    const scale = Math.min(w / Math.max(1, x1 - x0), h / Math.max(1, y1 - y0))
+    // center the whole map in the free rectangle left by the panels
+    const cx = inset.left + w / 2
+    const cy = inset.top + h / 2
+    return { x: (x0 + x1) / 2 - (cx - size.width / 2) / scale, y: (y0 + y1) / 2 - (cy - size.height / 2) / scale, zoom: Math.log2(scale) }
+  }, [players, size, inset])
 
-  useEffect(() => {
-    if (hover && !players.some((player) => player.id === hover.player.id)) setHover(null)
-  }, [players, hover])
+  // framed on the whole map until the user moves it himself
+  useEffect(() => { if (full && !moved.current) setCamera(full) }, [full])
 
-  // Centre on the requested player once the map has a size (it may be asked before the first layout),
-  // closer than the full view so that his neighbours can be told apart. Each request is handled once.
-  const handledFocus = useRef(0)
+  // the players leave their position on the pitch and settle by style, once
   useEffect(() => {
-    if (!focusRequest || !size.width || !size.height || handledFocus.current === focusRequest.nonce) return
-    const player = allPlayers.find((p) => p.id === focusRequest.playerId)
-    if (!player) return
-    handledFocus.current = focusRequest.nonce
-    hasInteracted.current = true
-    setViewState((previous) => {
-      const full = fitView(allPlayers, size.width, size.height)
-      return { ...full, zoom: Math.max(previous?.zoom ?? 0, full.zoom + 1.5), target: [player.x, player.y, 0] }
+    if (!full || landed) return
+    const timer = setTimeout(() => setLanded(true), calm ? 0 : 350)
+    return () => clearTimeout(timer)
+  }, [full, landed, calm])
+
+  const fly = useCallback((to: Camera) => {
+    moved.current = true
+    cancelAnimationFrame(flight.current)
+    setCamera((from) => {
+      if (!from || calm) return to
+      const t0 = performance.now()
+      const step = (t: number) => {
+        const k = Math.min(1, (t - t0) / 900)
+        const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
+        setCamera({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, zoom: from.zoom + (to.zoom - from.zoom) * e })
+        if (k < 1) flight.current = requestAnimationFrame(step)
+      }
+      flight.current = requestAnimationFrame(step)
+      return from
     })
-  }, [focusRequest, allPlayers, size.width, size.height])
+  }, [calm])
 
-  const handleViewStateChange = useCallback(({ viewState: next }: ViewStateChangeParameters<OrthographicViewState>) => {
-    hasInteracted.current = true
-    setViewState((previous) => {
-      const base = previous ?? fitView(allPlayers, size.width, size.height)
-      const target = Array.isArray(next.target) && next.target.length >= 2
-        ? [next.target[0], next.target[1], 0] as [number, number, number]
-        : base.target
-      const zoom = typeof next.zoom === 'number' ? next.zoom : base.zoom
-      return { ...base, target, zoom }
-    })
-  }, [allPlayers, size.width, size.height])
+  useEffect(() => {
+    if (resetNonce === 0 || !full) return
+    moved.current = false
+    fly(full)
+    // only when the reset button is pressed
+  }, [resetNonce])
 
-  const handleHover = useCallback((info: PickingInfo<GalaxyPlayer>) => {
-    if (info.object) setHover({ player: info.object, x: info.x, y: info.y })
-    else setHover(null)
+  // go to what was asked once the map has a size; each request is handled once
+  const handled = useRef(0)
+  useEffect(() => {
+    if (!focus || !full || handled.current === focus.nonce) return
+    handled.current = focus.nonce
+    const zoom = full.zoom + focus.closer
+    const scale = 2 ** zoom
+    fly({ x: focus.x + (inset.right - inset.left) / 2 / scale, y: focus.y + (inset.bottom - inset.top) / 2 / scale, zoom })
+  }, [focus, full, fly, inset])
+
+  const onView = useCallback(({ viewState }: ViewStateChangeParameters<OrthographicViewState>) => {
+    cancelAnimationFrame(flight.current)
+    moved.current = true
+    const target = viewState.target as number[] | undefined
+    setCamera((c) => ({ x: target?.[0] ?? c?.x ?? 0, y: target?.[1] ?? c?.y ?? 0, zoom: typeof viewState.zoom === 'number' ? viewState.zoom : c?.zoom ?? 4 }))
   }, [])
 
-  const handleClick = useCallback((info: PickingInfo<GalaxyPlayer>) => {
-    onSelect(info.object ?? null)
-  }, [onSelect])
+  const home = useMemo(() => {
+    // where each player stands on a pitch drawn over the map, with a little disorder
+    if (!full) return new Map<number, [number, number]>()
+    const scale = 2 ** full.zoom
+    const w = size.width / scale
+    const h = size.height / scale
+    return new Map(players.map((p): [number, [number, number]] => {
+      const s = spotFor(p.subPosition) ?? { x: 50, y: 50 }
+      const jitter = (n: number) => (((p.id * n) % 997) / 997 - 0.5)
+      return [p.id, [full.x + ((s.x - 50) / 100 + jitter(7919) * 0.12) * w * 0.8, full.y + ((s.y - 50) / 100 + jitter(104729) * 0.16) * h * 0.72]]
+    }))
+  }, [players, full, size])
+
+  const keep = useMemo(() => new Set([selected?.id, ...twins.map((t) => t.id)]), [selected, twins])
 
   const layers = useMemo(() => {
-    const selected = selectedId == null ? null : players.find((player) => player.id === selectedId) ?? null
-    const scatter = new ScatterplotLayer<GalaxyPlayer>({
-      id: 'galaxy-points',
+    const alpha = (p: GalaxyPlayer) => {
+      if (selected) return keep.has(p.id) ? 255 : 46
+      if (zone !== null) return p.cluster === zone && lit.has(p.id) ? 255 : 28
+      if (filtered) return lit.has(p.id) ? 255 : 26
+      return p.cluster === -1 ? 95 : 210
+    }
+    const color = (p: GalaxyPlayer, a: number): [number, number, number, number] => [...positionMeta(p.position).rgb, a]
+    const position = (p: GalaxyPlayer): [number, number] => (landed ? [p.x, p.y] : home.get(p.id) ?? [p.x, p.y])
+    const small = size.width < 768
+    const why = [selected?.id, zone, filtered, lit, twins]
+    const common = {
       data: players,
-      getPosition: (player) => [player.x, player.y],
-      getFillColor: (player) => pointColor(player),
-      getRadius: (player) => (player.cluster === -1 ? 4 : 5.5),
-      radiusUnits: 'pixels',
-      radiusMinPixels: 2,
-      radiusMaxPixels: 10,
-      stroked: false,
-      pickable: true,
-      autoHighlight: true,
-      highlightColor: [255, 255, 255, 255],
-      onHover: handleHover,
-    })
-    const halo = new ScatterplotLayer<GalaxyPlayer>({
-      id: 'galaxy-selected',
-      data: selected ? [selected] : [],
-      getPosition: (player) => [player.x, player.y],
-      getRadius: 12,
-      radiusUnits: 'pixels',
-      filled: false,
-      stroked: true,
-      getLineColor: [255, 255, 255, 255],
-      getLineWidth: 2.5,
-      lineWidthUnits: 'pixels',
-      pickable: false,
-    })
-    return [scatter, halo]
-  }, [players, selectedId, handleHover])
+      getPosition: position,
+      radiusUnits: 'pixels' as const,
+      transitions: calm ? undefined : { getPosition: { duration: 1700, easing: (t: number) => 1 - (1 - t) ** 3 }, getFillColor: 320 },
+    }
+    return [
+      new ScatterplotLayer<GalaxyPlayer>({
+        ...common, id: 'glow', getRadius: small ? 7 : 13, getFillColor: (p) => color(p, alpha(p) * 0.09), parameters: GLOW,
+        updateTriggers: { getPosition: [landed, home], getFillColor: why },
+      }),
+      new LineLayer<GalaxyPlayer>({
+        id: 'links', data: selected ? twins : [], getSourcePosition: () => [selected?.x ?? 0, selected?.y ?? 0], getTargetPosition: (t) => [t.x, t.y],
+        getColor: [34, 197, 94, 220], getWidth: 2, widthUnits: 'pixels',
+      }),
+      new ScatterplotLayer<GalaxyPlayer>({
+        ...common, id: 'players', getRadius: (p) => (p.cluster === -1 ? 3 : 4) * (small ? 0.62 : 1), getFillColor: (p) => color(p, alpha(p)),
+        pickable: true, autoHighlight: true, highlightColor: [255, 255, 255, 255],
+        updateTriggers: { getPosition: [landed, home], getFillColor: why },
+      }),
+    ]
+  }, [players, selected, twins, zone, filtered, lit, landed, home, calm, keep, size.width])
 
-  const zoomBy = (delta: number) => {
-    hasInteracted.current = true
-    setViewState((previous) => {
-      const base = previous ?? fitView(allPlayers, size.width, size.height)
-      const zoom = Math.min(base.maxZoom, Math.max(base.minZoom, base.zoom + delta))
-      return { ...base, zoom }
-    })
+  const at = (x: number, y: number) => {
+    const scale = 2 ** (camera?.zoom ?? 0)
+    return { left: (x - (camera?.x ?? 0)) * scale + size.width / 2, top: (y - (camera?.y ?? 0)) * scale + size.height / 2 }
+  }
+  const phone = size.width < 768
+
+  // the biggest zones are named first; a name that would cover another or a panel waits for the user to move the map
+  const named: { zone: Zone; left: number; top: number; half: number }[] = []
+  const around = phone ? 11 : 15
+  const covered = (left: number, top: number, half: number) => blocked.some((r) => left + half > r.x - 6 && left - half < r.x + r.w + 6 && top + around > r.y - 6 && top - around < r.y + r.h + 6)
+  for (const z of [...zones].sort((a, b) => Number(b.id === zone) - Number(a.id === zone) || b.size - a.size)) {
+    const spot = at(z.x, z.y)
+    const top = spot.top
+    const half = z.name.length * (phone ? 3.1 : 4.6) + 14
+    // a name cut by the edge of the screen slides back in; one far outside stays outside
+    const left = spot.left > 0 && spot.left < size.width ? Math.min(size.width - half - 4, Math.max(half + 4, spot.left)) : spot.left
+    if (covered(left, top, half)) continue
+    if (!named.some((n) => Math.abs(n.left - left) < n.half + half && Math.abs(n.top - top) < (phone ? 24 : 32))) named.push({ zone: z, left, top, half })
   }
 
-  const recenter = () => {
-    hasInteracted.current = true
-    setViewState(fitView(players.length ? players : allPlayers, size.width, size.height))
+  // faces that would hide each other are pushed apart; the line still ends at the true place
+  const faces = selected ? [selected, ...twins].map((p) => ({ player: p, ...at(p.x, p.y) })) : []
+  for (let round = 0; round < 12; round++) {
+    faces.forEach((a, i) => faces.slice(i + 1).forEach((b) => {
+      const dx = (b.left - a.left) / 1.5 // names are wider than faces
+      const dy = b.top - a.top
+      const min = a.player === selected ? 88 : 74
+      const d = Math.hypot(dx, dy)
+      if (d >= min) return
+      const [ux, uy] = d > 1 ? [dx / d, dy / d] : [0, 1]
+      const push = (min - d) / (a.player === selected ? 1 : 2)
+      b.left += ux * push * 1.5
+      b.top += uy * push
+      if (a.player !== selected) { a.left -= ux * push * 1.5; a.top -= uy * push }
+    }))
   }
 
-  const selectedPlayer = selectedId == null ? null : players.find((player) => player.id === selectedId) ?? null
-  const canInteract = players.length > 0 && viewState !== null
-  const tooltipLeft = hover
-    ? Math.max(8, Math.min(Math.max(8, size.width - TOOLTIP_WIDTH - 8), hover.x + 14))
-    : 0
-  const tooltipTop = hover ? Math.max(8, Math.min(Math.max(8, size.height - 132), hover.y - 18)) : 0
-
-  const tool = 'grid h-11 w-11 place-items-center text-xl font-semibold hover:bg-mist disabled:opacity-40 sm:h-10 sm:w-10'
+  const zoomBy = (delta: number) => camera && full && fly({ ...camera, zoom: Math.min(full.zoom + 5, Math.max(full.zoom - 1, camera.zoom + delta)) })
+  const tool = 'grid h-11 w-11 place-items-center text-xl font-bold hover:bg-accent hover:text-bg'
 
   return (
-    <div>
-      <div ref={containerRef} role="region" aria-label="Carte des styles de jeu"
-        className="relative h-[26rem] w-full overflow-hidden rounded-panel bg-mist sm:h-[34rem] xl:h-[40rem] [&_canvas]:outline-none">
-        {canInteract && (
-          <DeckGL width={size.width} height={size.height} views={GALAXY_VIEW} viewState={viewState} layers={layers}
-            onViewStateChange={handleViewStateChange} onClick={handleClick} getCursor={({ isHovering }) => (isHovering ? 'pointer' : 'grab')} />
-        )}
+    <div ref={box} role="region" aria-label="Carte des styles de jeu" className="absolute inset-0 overflow-hidden bg-[radial-gradient(90%_80%_at_55%_45%,#16223f_0%,rgb(var(--sh-bg))_70%)] [&_canvas]:outline-none">
+      <Scene className="absolute inset-0"><span className="sh-depth sh-dust absolute -inset-10" style={depth(26)} /><span className="sh-depth sh-dust absolute -inset-16 opacity-60 [background-size:310px_310px]" style={depth(52)} /></Scene>
+      {camera && full && !broken && (
+        <DeckGL width={size.width} height={size.height} views={VIEW} layers={layers} pickingRadius={8}
+          viewState={{ target: [camera.x, camera.y, 0], zoom: camera.zoom, minZoom: full.zoom - 1, maxZoom: full.zoom + 5 }}
+          onViewStateChange={onView} getCursor={({ isHovering, isDragging }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab')}
+          onHover={(i: PickingInfo<GalaxyPlayer>) => setHover(i.object ? { player: i.object, x: i.x, y: i.y } : null)}
+          onClick={(i: PickingInfo<GalaxyPlayer>) => onSelect(i.object ?? null)}
+          onError={(e) => { if (/webgl|context|adapter/i.test(e.message)) setBroken(true) }} />
+      )}
+      {broken && (
+        <p className="absolute inset-0 grid place-items-center p-8 text-center text-lg">
+          <span className="max-w-md">Votre navigateur ne peut pas dessiner la carte (WebGL est désactivé). Activez l’accélération graphique dans ses réglages, ou cherchez un joueur depuis la page Joueurs.</span>
+        </p>
+      )}
 
-        <div className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-control border border-line/40 bg-surface">
-          <button type="button" className={tool} onClick={() => zoomBy(0.6)} disabled={!canInteract} aria-label="Zoomer">+</button>
-          <button type="button" className={`${tool} border-y border-line/30`} onClick={() => zoomBy(-0.6)} disabled={!canInteract} aria-label="Dézoomer">−</button>
-          <button type="button" className={tool} onClick={recenter} disabled={!canInteract} aria-label="Recentrer sur les joueurs affichés" title="Recentrer">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="4" /><path d="M12 3v4M12 17v4M3 12h4M17 12h4" strokeLinecap="round" />
-            </svg>
+      {landed && camera && named.map(({ zone: z, left, top }) => {
+        const off = selected !== null || (zone !== null && zone !== z.id)
+        return (
+          <button key={z.id} type="button" style={{ left, top }} onClick={() => onZone(z)} aria-pressed={zone === z.id} aria-label={`${z.name}, ${z.size} joueurs`} disabled={selected !== null}
+            className={cx('absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-bg/65 px-3 py-1 font-display font-black tracking-[-0.03em] transition-[font-stretch,opacity,background-color,color] duration-300 [font-stretch:72%] hover:z-10 hover:bg-fg hover:text-bg hover:[font-stretch:118%]',
+              phone ? 'text-xs' : 'text-lg', off && 'pointer-events-none opacity-0', zone === z.id && '!bg-accent !text-bg')}>
+            {z.name}
           </button>
+        )
+      })}
+
+      {selected && camera && [...faces].reverse().map(({ player: p, left, top }) => {
+        const main = p.id === selected.id
+        return (
+          <button key={p.id} type="button" style={{ left, top }} onClick={() => onSelect(p)} aria-label={main ? `${p.name}, joueur choisi` : `${p.name}, Statistical Twin de ${selected.name}`}
+            className="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center hover:z-20">
+            <PlayerPhoto id={p.id} name={p.name} size="lg" className={cx('ring-[3px] transition-transform duration-200 group-hover:scale-110', main ? '!h-20 !w-20 ring-fg' : '!h-12 !w-12 ring-accent')} />
+            <span className={cx('relative -mt-2 whitespace-nowrap rounded-full px-2 text-xs font-bold leading-5', main ? 'bg-fg text-bg' : 'bg-accent text-bg')}>{p.name}</span>
+          </button>
+        )
+      })}
+
+      {hover && !keep.has(hover.player.id) && (
+        <div role="tooltip" className="pointer-events-none absolute z-30 flex w-64 items-center gap-3 rounded-2xl bg-fg p-2 text-bg shadow-xl shadow-black/50"
+          style={{ left: Math.min(Math.max(8, size.width - 270), hover.x + 16), top: Math.min(size.height - 90, Math.max(8, hover.y - 36)) }}>
+          <PlayerPhoto id={hover.player.id} name={hover.player.name} size="lg" />
+          <span className="min-w-0">
+            <span className="block truncate font-bold leading-tight">{hover.player.name}</span>
+            <span className="block text-xs leading-snug">{playerLine(hover.player)}</span>
+            <span className="block text-note font-bold">{money(hover.player.marketValue)}</span>
+          </span>
         </div>
+      )}
 
-        {players.length === 0 && (
-          <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 p-6 text-center">
-            <p className="font-semibold">Personne ne correspond à ces filtres.</p>
-            <Button variant="secondary" size="sm" onClick={onReset}>Effacer les filtres</Button>
-          </div>
-        )}
-
-        {hover && (
-          <div role="tooltip" style={{ left: tooltipLeft, top: tooltipTop, width: TOOLTIP_WIDTH }}
-            className="pointer-events-none absolute z-20 rounded-control border border-line/35 bg-surface px-3 py-2 text-note">
-            <p className="font-semibold">{hover.player.name}</p>
-            <p className="text-muted">{playerLine(hover.player)}{hover.player.league ? ` (${leagueLabel(hover.player.league)})` : ''}</p>
-            <p>{clusterName(hover.player.cluster)}, {money(hover.player.marketValue)}</p>
-          </div>
-        )}
-        {selectedPlayer && <span className="sr-only" aria-live="polite">Joueur choisi : {selectedPlayer.name}.</span>}
+      <div data-galaxy-overlay className={cx('absolute bottom-4 z-10 flex overflow-hidden rounded-full bg-mist md:bottom-6', selected ? 'right-4 hidden md:right-[24rem] md:flex' : 'right-4 md:right-6')}>
+        <button type="button" className={tool} onClick={() => zoomBy(0.7)} aria-label="Zoomer">+</button>
+        <button type="button" className={tool} onClick={() => zoomBy(-0.7)} aria-label="Dézoomer">−</button>
+        <button type="button" className={tool} onClick={() => full && fly(full)} aria-label="Voir toute la carte" title="Voir toute la carte"><Icon name="expand" /></button>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-note">
-        {POSITION_ORDER.map((position) => (
-          <li key={position} className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: positionMeta(position).hex }} aria-hidden="true" />{positionMeta(position).label}</li>
-        ))}
-        <li className="inline-flex items-center gap-2 text-muted"><span className="h-2 w-2 rounded-full bg-muted/50" aria-hidden="true" />Plus pâle : style à part, hors groupe</li>
-      </ul>
     </div>
   )
 }

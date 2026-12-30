@@ -1,0 +1,3 @@
+tags:
+  # draws every screen into test/screens: flutter test --tags screens --update-goldens
+  screens:

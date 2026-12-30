@@ -42,6 +42,7 @@ class SecurityWebTest {
 
     @MockitoBean private UserRepository users;
     @MockitoBean private AuthService authService;
+    @MockitoBean private GoogleTokenVerifier google;
     @MockitoBean private DatasetService datasetService;
 
     /** Stores a user with {@code role} in the mocked repository and returns a valid bearer header for them. */
@@ -53,7 +54,7 @@ class SecurityWebTest {
     }
 
     private static UserResponse userResponse(String email, Role role) {
-        return new UserResponse(UUID.randomUUID(), email, null, role, true, null, null);
+        return new UserResponse(UUID.randomUUID(), email, null, role, true, null, null, true, false);
     }
 
     // ── public routes ─────────────────────────────────────────────────
@@ -89,6 +90,39 @@ class SecurityWebTest {
                         .content("{\"email\":\"new@scouthub.ma\",\"password\":\"motdepasse1\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.user.email").value("new@scouthub.ma"));
+    }
+
+    @Test
+    void googleLoginIsPublic() throws Exception {
+        var profile = new GoogleTokenVerifier.GoogleProfile("sub-1", "scout@gmail.com", "Scout");
+        when(google.verify("google-token")).thenReturn(profile);
+        when(authService.loginWithGoogle(profile, null)).thenReturn(
+                new AuthResponse("jwt", Instant.now(), userResponse("scout@gmail.com", Role.SCOUT)));
+
+        mvc.perform(post("/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"credential\":\"google-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt"));
+    }
+
+    @Test
+    void googleButtonSettingIsPublic() throws Exception {
+        when(google.clientId()).thenReturn("client.apps.googleusercontent.com");
+        when(google.iosClientId()).thenReturn("iphone.apps.googleusercontent.com");
+
+        mvc.perform(get("/auth/google"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clientId").value("client.apps.googleusercontent.com"))
+                .andExpect(jsonPath("$.iosClientId").value("iphone.apps.googleusercontent.com"));
+    }
+
+    @Test
+    void refusedGoogleTokenIs401() throws Exception {
+        when(google.verify("forged")).thenThrow(AuthException.googleRefused());
+
+        mvc.perform(post("/auth/google").contentType(MediaType.APPLICATION_JSON).content("{\"credential\":\"forged\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Connexion Google refusée"));
     }
 
     // ── authentication ────────────────────────────────────────────────

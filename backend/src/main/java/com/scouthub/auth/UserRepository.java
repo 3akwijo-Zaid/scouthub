@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
     boolean existsByEmail(@Param("email") String email);
 
+    Optional<User> findByGoogleSub(String googleSub);
+
     boolean existsByRole(Role role);
 
     /**

@@ -36,7 +36,7 @@ api.interceptors.response.use(undefined, (error: unknown) => {
     const url = error.config?.url ?? ''
     const sentToken = Boolean(error.config?.headers?.Authorization)
     // a wrong password on /auth/login is not an expired session
-    if (sentToken && !url.startsWith('/auth/login') && !url.startsWith('/auth/register')) onUnauthorized?.()
+    if (sentToken && !url.startsWith('/auth/login') && !url.startsWith('/auth/register') && !url.startsWith('/auth/google')) onUnauthorized?.()
   }
   return Promise.reject(error)
 })
@@ -62,6 +62,8 @@ export function toApiError(error: unknown): ApiError {
     const status = error.response?.status ?? null
     const problem = error.response?.data as Problem | undefined
     if (!error.response) return { status, message: 'Serveur injoignable. Vérifiez votre connexion.', fields: {} }
+    // the proxy in front of the API answers 500 to 504 without a body when the API is down or unreachable
+    if (error.response.status >= 500 && !problem?.detail) return { status, message: 'Le serveur ne répond pas. Réessayez dans un instant.', fields: {} }
     return {
       status,
       message: problem?.detail ?? 'Une erreur inattendue est survenue.',

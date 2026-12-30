@@ -2,6 +2,8 @@ package com.scouthub.auth;
 
 import com.scouthub.auth.dto.AuthDtos.AuthResponse;
 import com.scouthub.auth.dto.AuthDtos.ChangePasswordRequest;
+import com.scouthub.auth.dto.AuthDtos.GoogleConfig;
+import com.scouthub.auth.dto.AuthDtos.GoogleLoginRequest;
 import com.scouthub.auth.dto.AuthDtos.LoginRequest;
 import com.scouthub.auth.dto.AuthDtos.RegisterRequest;
 import com.scouthub.auth.dto.AuthDtos.UpdateProfileRequest;
@@ -13,6 +15,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -27,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService service;
+    private final GoogleTokenVerifier google;
 
-    public AuthController(AuthService service) {
+    public AuthController(AuthService service, GoogleTokenVerifier google) {
         this.service = service;
+        this.google = google;
     }
 
     @PostMapping("/register")
@@ -46,6 +51,20 @@ public class AuthController {
         return service.login(request);
     }
 
+    @GetMapping("/google")
+    @SecurityRequirements
+    @Operation(summary = "Identifiants du bouton Google, web et iPhone (nul : pas encore réglé)")
+    public GoogleConfig googleConfig() {
+        return new GoogleConfig(google.clientId(), google.iosClientId());
+    }
+
+    @PostMapping("/google")
+    @SecurityRequirements
+    @Operation(summary = "Se connecter ou créer un compte avec Google")
+    public AuthResponse loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return service.loginWithGoogle(google.verify(request.credential()), request.password());
+    }
+
     @GetMapping("/me")
     @Operation(summary = "Profil de l'utilisateur connecté")
     public UserResponse me(Authentication authentication) {
@@ -56,6 +75,18 @@ public class AuthController {
     @Operation(summary = "Modifier son profil")
     public UserResponse updateMe(@Valid @RequestBody UpdateProfileRequest request, Authentication authentication) {
         return service.updateProfile(authentication.getName(), request);
+    }
+
+    @PutMapping("/me/google")
+    @Operation(summary = "Relier son compte à Google")
+    public UserResponse linkGoogle(@Valid @RequestBody GoogleLoginRequest request, Authentication authentication) {
+        return service.linkGoogle(authentication.getName(), google.verify(request.credential()));
+    }
+
+    @DeleteMapping("/me/google")
+    @Operation(summary = "Ne plus se connecter avec Google (il faut un mot de passe)")
+    public UserResponse unlinkGoogle(Authentication authentication) {
+        return service.unlinkGoogle(authentication.getName());
     }
 
     @PutMapping("/me/password")

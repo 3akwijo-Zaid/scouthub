@@ -21,10 +21,10 @@ export function MarketStrip({ leagues, selected, onSelect }: {
           <button key={l.code} type="button" onClick={() => onSelect(l.code)} aria-pressed={on}
             style={{ flexGrow: Math.max(share, 0.08) * 100, flexBasis: 0 }}
             className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)_auto_2.5rem] items-baseline gap-x-4 px-4 py-3 text-left transition-colors focus-visible:-outline-offset-4 md:flex md:flex-col md:justify-end md:pb-3.5 md:pt-9',
-              on ? 'bg-action text-white focus-visible:outline-white' : 'bg-raised hover:brightness-125')}>
+              on ? 'bg-action text-bg focus-visible:outline-white' : 'bg-raised hover:brightness-125')}>
             <span className="max-w-full truncate font-semibold">{l.name}</span>
             <span className="whitespace-nowrap font-display text-xl font-bold md:text-2xl">{money(l.totalMarketValue)}</span>
-            <span className={cx('text-right text-note', on ? 'text-white' : 'text-muted')}>{Math.round(share * 100)} %</span>
+            <span className={cx('text-right text-note', on ? 'text-bg' : 'text-muted')}>{Math.round(share * 100)} %</span>
           </button>
         )
       })}

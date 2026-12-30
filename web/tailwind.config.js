@@ -25,15 +25,15 @@ export default {
         warn: token('warn'),
       },
       fontFamily: {
-        sans: ['"Libre Franklin Variable"', 'system-ui', 'sans-serif'],
-        display: ['"Besley Variable"', 'Georgia', 'serif'],
+        sans: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         // one scale for the whole app
         note: ['0.8125rem', { lineHeight: '1.45' }],
         body: ['0.9375rem', { lineHeight: '1.55' }],
-        section: ['1.25rem', { lineHeight: '1.3' }],
-        title: ['2.125rem', { lineHeight: '1.12' }],
+        section: ['1.3125rem', { lineHeight: '1.25' }],
+        title: ['clamp(2.25rem, 4.6vw, 4rem)', { lineHeight: '0.98' }],
       },
       borderRadius: { control: '7px', panel: '12px' },
       // Height tiers, so full-screen pages (login, sign-up) compact instead of overflowing.

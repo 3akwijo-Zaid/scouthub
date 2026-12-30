@@ -28,7 +28,7 @@ public class TwinRepository {
 
     private static final String SELECT = """
             select p.id, p.name, p.position, p.sub_position, c.name as club, p.club_id,
-                   coalesce(p.league, c.league) as league, p.birth_date, p.market_value_eur, p.minutes,
+                   coalesce(p.league, c.league) as league, coalesce(p.birth_date, make_date(p.birth_year, 7, 1)) as birth_date, p.market_value_eur, p.minutes,
                    coalesce(m.is_goalkeeper, false) as fbref_goalkeeper, %s
             from players p
             left join clubs c on c.id = p.club_id
@@ -38,6 +38,14 @@ public class TwinRepository {
     private static final String COMPLETE_STATS = Stream.of(TwinMetric.values())
             .map(m -> "p." + m.column() + " is not null")
             .collect(Collectors.joining(" and "));
+
+    /** Once a season is loaded: only players seen in it, described by the same season as each other. */
+    private static final String CURRENT = """
+              and (not exists (select 1 from player_seasons)
+                   or exists (select 1 from player_seasons s where s.player_id = p.id
+                              and s.season = (select max(season) from player_seasons)))
+              and p.stats_season = (select max(stats_season) from players where xg_p90 is not null)
+            """;
 
     private final JdbcTemplate jdbc;
 
@@ -51,8 +59,7 @@ public class TwinRepository {
                 where %s
                   and lower(coalesce(p.position, '')) <> 'goalkeeper'
                   and coalesce(m.is_goalkeeper, false) = false
-                order by p.id
-                """.formatted(COMPLETE_STATS);
+                """.formatted(COMPLETE_STATS) + CURRENT + " order by p.id";
         return jdbc.query(sql, (rs, i) -> toCandidate(rs));
     }
 

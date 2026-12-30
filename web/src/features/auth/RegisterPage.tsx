@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { toApiError } from '@/lib/api'
 import { Alert, Button, Field, ROLE_LABELS, RoleBadge, cx } from '@/ui'
 import { AuthLayout, AuthSwitchLink, ONBOARDING_STEPS } from './AuthLayout'
+import { GoogleSignIn } from './GoogleSignIn'
 import { safeNext } from './guards'
 import { useSession } from './session'
 import type { Role } from './types'
@@ -81,6 +82,7 @@ export function RegisterPage() {
     return (
       <AuthLayout mode="register" step={0} title="Créer un compte" intro="Commencez par vos identifiants de connexion."
         lead={progress} footer={footer}>
+        <GoogleSignIn>
         <AccountStep values={account} errors={accountErrors}
           onChange={(key, value) => {
             setAccount((v) => ({ ...v, [key]: value }))
@@ -88,6 +90,7 @@ export function RegisterPage() {
           }}
           onErrors={setAccountErrors}
           onNext={() => setStep(1)} />
+        </GoogleSignIn>
       </AuthLayout>
     )
   }
@@ -256,10 +259,10 @@ function ProfileStep({ values, errors, formError, submitting, onChange, onErrors
 const START: Record<Mission, { title: string; text: string; to: string }[]> = {
   SCOUT: [
     { title: 'Écrire un rapport', text: 'Notez une observation, Copilot saura la retrouver.', to: '/copilot?ecrire=1' },
-    { title: 'Trouver des joueurs similaires', text: 'Situez un joueur observé parmi ceux de la base.', to: '/twins' },
+    { title: 'Ouvrir Statistical Twin', text: 'Situez un joueur observé parmi ceux de la base.', to: '/twins' },
   ],
   RECRUITER: [
-    { title: 'Trouver un joueur', text: 'Par poste, âge, championnat et temps de jeu.', to: '/players' },
+    { title: 'Lancer une mission', text: 'Un joueur part : classez ses remplaçants selon votre budget.', to: '/mission' },
     { title: 'Comparer les effectifs', text: 'Valeur, âge et contrats, club par club.', to: '/dashboards' },
   ],
   ANALYST: [
@@ -317,7 +320,7 @@ function OnboardingProgress({ step }: { step: number }) {
         <span className="font-semibold text-fg">Étape {step + 1} sur {total}</span> : {ONBOARDING_STEPS[step].title.toLowerCase()}
       </p>
       <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }}
-        role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1}
+        role="progressbar" aria-label="Avancement de l’inscription" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1}
         aria-valuetext={`Étape ${step + 1} sur ${total} : ${ONBOARDING_STEPS[step].title}`}>
         {ONBOARDING_STEPS.map((s, i) => (
           <span key={s.title} className={cx('h-1.5 rounded-full transition-colors', i <= step ? 'bg-accent' : 'bg-raised')} />

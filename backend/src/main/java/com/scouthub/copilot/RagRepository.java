@@ -21,12 +21,20 @@ public class RagRepository {
     }
 
     /** Row of {@code GET /reports} (no body): the report plus its number of indexed chunks. */
-    public record ReportSummaryRow(long id, String title, Long playerId, int chunks, OffsetDateTime createdAt) {
+    public record ReportSummaryRow(long id, String title, Long playerId, int chunks, OffsetDateTime createdAt,
+                                   String authorEmail, OffsetDateTime updatedAt) {
+        public ReportSummaryRow(long id, String title, Long playerId, int chunks, OffsetDateTime createdAt) {
+            this(id, title, playerId, chunks, createdAt, null, null);
+        }
     }
 
     /** Row of {@code GET /reports/{id}}: the full report plus its number of indexed chunks. */
     public record ReportDetailRow(long id, String title, String body, Long playerId, int chunks,
-                                  OffsetDateTime createdAt) {
+                                  OffsetDateTime createdAt, String authorEmail, OffsetDateTime updatedAt) {
+        public ReportDetailRow(long id, String title, String body, Long playerId, int chunks,
+                               OffsetDateTime createdAt) {
+            this(id, title, body, playerId, chunks, createdAt, null, null);
+        }
     }
 
     private final JdbcTemplate jdbc;
@@ -65,51 +73,105 @@ public class RagRepository {
     }
 
     public long countReports(Long playerId) {
-        Long total;
-        if (playerId == null) {
-            total = jdbc.queryForObject("SELECT count(*) FROM scout_reports", Long.class);
-        } else {
-            total = jdbc.queryForObject("SELECT count(*) FROM scout_reports WHERE player_id = ?", Long.class, playerId);
+        return countReports(playerId, null);
+    }
+
+    public long countReports(Long playerId, String query) {
+        StringBuilder sql = new StringBuilder("SELECT count(*) FROM scout_reports r WHERE 1 = 1");
+        List<Object> args = new java.util.ArrayList<>();
+        if (playerId != null) {
+            sql.append(" AND r.player_id = ?");
+            args.add(playerId);
         }
+        if (query != null && !query.isBlank()) {
+            sql.append(" AND (r.title ILIKE ? ESCAPE '\\' OR r.body ILIKE ? ESCAPE '\\')");
+            String like = "%" + escapeLike(query.trim()) + "%";
+            args.add(like);
+            args.add(like);
+        }
+        Long total = jdbc.queryForObject(sql.toString(), Long.class, args.toArray());
         return total == null ? 0 : total;
     }
 
     /** Newest reports first; {@code limit}/{@code offset} are already validated by the service. */
     public List<ReportSummaryRow> findReports(Long playerId, int limit, int offset) {
-        String sql = "SELECT r.id, r.title, r.player_id, r.created_at, COUNT(c.id) AS chunks "
-                + "FROM scout_reports r LEFT JOIN report_chunks c ON c.report_id = r.id "
-                + (playerId == null ? "" : "WHERE r.player_id = ? ")
-                + "GROUP BY r.id, r.title, r.player_id, r.created_at "
-                + "ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?";
-        if (playerId == null) {
-            return jdbc.query(sql, (rs, rowNum) -> new ReportSummaryRow(
-                    rs.getLong("id"),
-                    rs.getString("title"),
-                    rs.getObject("player_id", Long.class),
-                    rs.getInt("chunks"),
-                    rs.getObject("created_at", OffsetDateTime.class)), limit, offset);
+        return findReports(playerId, null, limit, offset);
+    }
+
+    public List<ReportSummaryRow> findReports(Long playerId, String query, int limit, int offset) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT r.id, r.title, r.player_id, r.created_at, r.updated_at, u.email AS author_email,
+                       COUNT(c.id) AS chunks
+                FROM scout_reports r
+                LEFT JOIN report_chunks c ON c.report_id = r.id
+                LEFT JOIN users u ON u.id = r.author_id
+                WHERE 1 = 1
+                """);
+        List<Object> args = new java.util.ArrayList<>();
+        if (playerId != null) {
+            sql.append(" AND r.player_id = ?");
+            args.add(playerId);
         }
-        return jdbc.query(sql, (rs, rowNum) -> new ReportSummaryRow(
+        if (query != null && !query.isBlank()) {
+            sql.append(" AND (r.title ILIKE ? ESCAPE '\\' OR r.body ILIKE ? ESCAPE '\\')");
+            String like = "%" + escapeLike(query.trim()) + "%";
+            args.add(like);
+            args.add(like);
+        }
+        sql.append(" GROUP BY r.id, r.title, r.player_id, r.created_at, r.updated_at, u.email")
+                .append(" ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?");
+        args.add(limit);
+        args.add(offset);
+        return jdbc.query(sql.toString(), (rs, rowNum) -> new ReportSummaryRow(
                 rs.getLong("id"),
                 rs.getString("title"),
                 rs.getObject("player_id", Long.class),
                 rs.getInt("chunks"),
-                rs.getObject("created_at", OffsetDateTime.class)), playerId, limit, offset);
+                rs.getObject("created_at", OffsetDateTime.class),
+                rs.getString("author_email"),
+                rs.getObject("updated_at", OffsetDateTime.class)), args.toArray());
     }
 
     public Optional<ReportDetailRow> findReport(long id) {
-        String sql = "SELECT r.id, r.title, r.body, r.player_id, r.created_at, COUNT(c.id) AS chunks "
-                + "FROM scout_reports r LEFT JOIN report_chunks c ON c.report_id = r.id "
-                + "WHERE r.id = ? "
-                + "GROUP BY r.id, r.title, r.body, r.player_id, r.created_at";
+        String sql = """
+                SELECT r.id, r.title, r.body, r.player_id, r.created_at, r.updated_at, u.email AS author_email,
+                       COUNT(c.id) AS chunks
+                FROM scout_reports r
+                LEFT JOIN report_chunks c ON c.report_id = r.id
+                LEFT JOIN users u ON u.id = r.author_id
+                WHERE r.id = ?
+                GROUP BY r.id, r.title, r.body, r.player_id, r.created_at, r.updated_at, u.email
+                """;
         return jdbc.query(sql, (rs, rowNum) -> new ReportDetailRow(
                         rs.getLong("id"),
                         rs.getString("title"),
                         rs.getString("body"),
                         rs.getObject("player_id", Long.class),
                         rs.getInt("chunks"),
-                        rs.getObject("created_at", OffsetDateTime.class)), id)
+                        rs.getObject("created_at", OffsetDateTime.class),
+                        rs.getString("author_email"),
+                        rs.getObject("updated_at", OffsetDateTime.class)), id)
                 .stream().findFirst();
+    }
+
+    public int updateReport(long id, Long playerId, String title, String body) {
+        return jdbc.update("""
+                        UPDATE scout_reports
+                        SET player_id = ?, title = ?, body = ?, updated_at = now()
+                        WHERE id = ?""",
+                playerId, title, body, id);
+    }
+
+    public void deleteChunks(long reportId) {
+        jdbc.update("DELETE FROM report_chunks WHERE report_id = ?", reportId);
+    }
+
+    public int deleteReport(long id) {
+        return jdbc.update("DELETE FROM scout_reports WHERE id = ?", id);
+    }
+
+    static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     /** Closest chunks by cosine distance; only rows with an embedding are considered. */

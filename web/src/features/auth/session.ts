@@ -30,6 +30,8 @@ interface SessionState {
   /** `remember = false` ends the session when the browser is closed. */
   login: (email: string, password: string, remember?: boolean) => Promise<User>
   register: (payload: RegisterPayload) => Promise<User>
+  /** `credential` comes from the Google button; `password` links Google to an account that already has one. */
+  google: (credential: string, password?: string, remember?: boolean) => Promise<User>
   logout: (notice?: string) => void
   refresh: () => Promise<void>
   setUser: (user: User) => void
@@ -106,6 +108,11 @@ export const useSession = create<SessionState>((set, get) => {
     async register(payload) {
       const { data } = await api.post<AuthResponse>('/auth/register', payload)
       return start(data)
+    },
+
+    async google(credential, password, remember = true) {
+      const { data } = await api.post<AuthResponse>('/auth/google', { credential, password })
+      return start(data, remember)
     },
 
     logout(notice) {

@@ -30,12 +30,62 @@ docker compose --profile ai exec ollama ollama pull qwen2.5:3b        # réponse
 docker compose --profile monitoring up -d   # + Prometheus + Grafana
 ```
 
+## Application mobile
+
+L'application Flutter des scouts est dans `mobile/` : installation sur Android et iPhone, adresse du serveur et connexion Google
+sont expliquées dans [mobile/README.md](mobile/README.md).
+
+## Connexion avec Google
+
+Le bouton est toujours affiché. Tant que les identifiants ci-dessous manquent, il le dit et la connexion se fait par e-mail.
+
+1. Dans la [console Google Cloud](https://console.cloud.google.com/auth/clients), créer un projet, puis les clients OAuth :
+
+   | Pour | Type de client | À remplir | Dans `.env` |
+   |---|---|---|---|
+   | Le site | **Application Web** | Origines JavaScript autorisées : `http://localhost` et `http://localhost:5173` | `GOOGLE_CLIENT_ID` |
+   | L'iPhone | **iOS** | ID du bundle : `com.scouthub.scouthubMobile` | `GOOGLE_IOS_CLIENT_ID` |
+   | Android | **Android** | Voir [mobile/README.md](mobile/README.md) | rien |
+
+   Aucune URI de redirection ni code secret n'est nécessaire.
+2. Copier les identifiants dans `.env`. Ils finissent par `.apps.googleusercontent.com`.
+3. Relancer l'API : `docker compose up -d --build backend`
+   L'API ignore un identifiant laissé à sa valeur d'exemple et l'écrit dans ses logs.
+4. Si une adresse d'organisation (par exemple `@esi.ac.ma`) est refusée, publier l'application dans l'onglet **Audience**.
+
+Un nouveau compte Google reçoit le rôle Scout. Si un compte avec mot de passe existe déjà pour la même adresse,
+ce mot de passe est demandé une fois pour relier les deux.
+
 ## Mock API (Sprint 0 — Role B sans backend)
 
 ```bash
 npx @stoplight/prism-cli mock docs/api/openapi.yaml
 # → mock server sur http://localhost:4010
 ```
+
+## Passer à la saison 2026-27
+
+La base livrée par la préparation décrit la saison 2024-25. Une commande la met à jour :
+
+```bash
+docker compose up -d --build
+docker compose exec ml python scripts/update_season.py fbref             # clubs, joueurs et chiffres de 2026-27
+docker compose exec ml python scripts/update_season.py fbref --refresh   # la même chose, avec le fichier du jour
+```
+
+Elle déplace les joueurs dans leur club actuel, ajoute ceux qui manquent (dont les moins de 18 ans de la page
+**One to watch**) et note les chiffres de la saison. Un joueur absent des cinq championnats cette saison n'est plus proposé
+comme remplaçant. Les valeurs marchandes restent celles du 30/06/2025 : cette source n'en donne pas.
+
+FBref n'a plus les xG ni les passes et conduites progressives. Pour que le Statistical Twin compare aussi la saison en cours,
+créer une clé gratuite sur [pitchapi.dev](https://pitchapi.dev/get-api-key), la mettre dans `PITCHAPI_KEY` (`.env`), puis :
+
+```bash
+docker compose up -d ml
+docker compose exec ml python scripts/update_season.py pitchapi   # environ 3 000 requêtes sur les 15 000 du jour
+```
+
+À refaire dans cet ordre après un nouvel import des trois fichiers de la préparation, qui remet les clubs de 2024-25.
 
 ## Préparation et import des joueurs (Role A + Role C)
 

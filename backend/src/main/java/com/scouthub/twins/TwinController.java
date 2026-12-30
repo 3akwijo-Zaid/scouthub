@@ -21,7 +21,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/twins")
-@Tag(name = "Twins", description = "Jumeau statistique d'un joueur")
+@Tag(name = "Twins", description = "Statistical Twin d'un joueur")
 public class TwinController {
 
     private final TwinService service;
@@ -31,7 +31,7 @@ public class TwinController {
     }
 
     @GetMapping("/players/{id}")
-    @Operation(summary = "Jumeaux statistiques d'un joueur de la base (ou remplaçants s'il quitte le club)")
+    @Operation(summary = "Statistical Twins d'un joueur de la base (ou remplaçants s'il quitte le club)")
     public TwinResponse forPlayer(@PathVariable("id") long id,
                                   @RequestParam(value = "position", required = false) String position,
                                   @RequestParam(value = "maxAge", required = false) Integer maxAge,
@@ -45,7 +45,7 @@ public class TwinController {
     }
 
     @PostMapping("/search")
-    @Operation(summary = "Jumeaux statistiques d'un joueur scouté absent de la base (statistiques saisies)")
+    @Operation(summary = "Statistical Twins d'un joueur scouté absent de la base (statistiques saisies)")
     public TwinResponse forProfile(@Valid @RequestBody ScoutedProfile profile,
                                    @RequestParam(value = "position", required = false) String position,
                                    @RequestParam(value = "maxAge", required = false) Integer maxAge,

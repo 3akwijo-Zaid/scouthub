@@ -6,12 +6,14 @@ import com.scouthub.dashboards.DashboardQueryException;
 import com.scouthub.datasets.DatasetAccessDeniedException;
 import com.scouthub.datasets.DatasetImportException;
 import com.scouthub.copilot.OllamaUnavailableException;
+import com.scouthub.copilot.ReportAccessDeniedException;
 import com.scouthub.copilot.ReportNotFoundException;
 import com.scouthub.alerts.AlertNotFoundException;
 import com.scouthub.alerts.AlertQueryException;
 import com.scouthub.copilot.ReportQueryException;
 import com.scouthub.datasets.DatasetNotFoundException;
 import com.scouthub.galaxy.GalaxyUnavailableException;
+import com.scouthub.observations.ObservationException;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.players.PlayerQueryException;
 import com.scouthub.twins.TwinQueryException;
@@ -80,7 +82,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(TwinUnavailableException.class)
     public ProblemDetail twinUnavailable(TwinUnavailableException e) {
-        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Jumeau indisponible", e.getMessage());
+        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Statistical Twin indisponible", e.getMessage());
     }
 
     @ExceptionHandler(GalaxyUnavailableException.class)
@@ -103,9 +105,19 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
     }
 
+    @ExceptionHandler(ObservationException.class)
+    public ProblemDetail observation(ObservationException e) {
+        return problem(e.status(), e.status() == HttpStatus.NOT_FOUND ? "Ressource introuvable" : "Requête invalide", e.getMessage());
+    }
+
     @ExceptionHandler(ReportNotFoundException.class)
     public ProblemDetail reportNotFound(ReportNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "Ressource introuvable", e.getMessage());
+    }
+
+    @ExceptionHandler(ReportAccessDeniedException.class)
+    public ProblemDetail reportForbidden(ReportAccessDeniedException e) {
+        return problem(HttpStatus.FORBIDDEN, "Accès refusé", e.getMessage());
     }
 
     @ExceptionHandler(ReportQueryException.class)

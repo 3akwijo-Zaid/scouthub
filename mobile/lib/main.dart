@@ -1,0 +1,28 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app.dart';
+import 'core/api_client.dart';
+import 'core/outbox.dart';
+import 'core/session.dart';
+import 'features/watchlist/watchlist.dart';
+import 'shared/halftone.dart';
+import 'shared/services.dart';
+import 'shared/tilt.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+  final preferences = await SharedPreferences.getInstance();
+  final api = ApiClient(preferences);
+  final session = Session(api, SecureVault());
+  await session.restore();
+  final outbox = Outbox(api, preferences, getApplicationDocumentsDirectory);
+  final watchlist = Watchlist(api), pictures = Pictures(api), tilt = Tilt();
+  runApp(ScoutHubApp(
+    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, pictures: pictures, tilt: tilt, child: child),
+  ));
+}

@@ -73,6 +73,7 @@ export function Delta({ pct, className }: { pct?: number | null; className?: str
   if (rounded === 0) return <span className={cx('text-muted', className)}>stable</span>
   return (
     <span className={cx('whitespace-nowrap font-semibold', rounded > 0 ? 'text-up' : 'text-down', className)}>
+      <span aria-hidden="true" className="mr-0.5 text-[0.75em]">{rounded > 0 ? '▲' : '▼'}</span>
       {rounded > 0 ? '+' : '−'}{Math.abs(rounded).toLocaleString('fr-FR')} %
     </span>
   )

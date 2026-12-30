@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toApiError } from '@/lib/api'
 import { Alert, Button, Checkbox, Field } from '@/ui'
 import { AuthLayout, AuthSwitchLink } from './AuthLayout'
+import { GoogleSignIn } from './GoogleSignIn'
 import { safeNext } from './guards'
 import { useSession } from './session'
 import { checkEmail, firstInvalid, type FieldErrors } from './validation'
@@ -66,6 +67,7 @@ export function LoginPage() {
   return (
     <AuthLayout mode="login" title="Connexion" intro="Retrouvez votre shortlist et vos rapports."
       footer={<>Pas encore de compte ? <AuthSwitchLink to="/register">Créer un compte</AuthSwitchLink></>}>
+      <GoogleSignIn remember={remember}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6 short:gap-4">
         {notice && !formError && <Alert tone="warn">{notice}</Alert>}
         {formError && <Alert ref={alertRef} tone="danger">{formError}</Alert>}
@@ -82,6 +84,7 @@ export function LoginPage() {
           {submitting ? 'Connexion' : 'Se connecter'}
         </Button>
       </form>
+      </GoogleSignIn>
     </AuthLayout>
   )
 }

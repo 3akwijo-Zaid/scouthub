@@ -115,7 +115,8 @@ class PlayerServiceTest {
         verify(repository).search(eq(""), eq(""), eq(""), isNull(), eq(marketValue));
 
         PageRequest youngest = PageRequest.of(0, 20,
-                Sort.by(Sort.Direction.DESC, "birthDate").and(Sort.by(Sort.Direction.ASC, "id")));
+                Sort.by(Sort.Direction.DESC, "birthYear").and(Sort.by(Sort.Direction.DESC, "birthDate"))
+                        .and(Sort.by(Sort.Direction.ASC, "id")));
         when(repository.search("", "", "", null, youngest)).thenReturn(new PageImpl<>(List.of()));
 
         service.search(null, null, null, null, 0, 20, "age", "asc");

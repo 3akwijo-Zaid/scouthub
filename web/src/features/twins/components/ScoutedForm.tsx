@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react'
+import { roleLabel } from '@/lib/format'
 import { Button, Select } from '@/ui'
 import { METRICS, type MetricKey, type ScoutedProfile } from '../types'
 
-const POSITIONS = [
-  { value: 'Attack', label: 'Attaquant' },
-  { value: 'Midfield', label: 'Milieu' },
-  { value: 'Defender', label: 'Défenseur' },
-]
+/** Precise positions: a striker and a winger are not judged on the same statistics. */
+const POSITIONS = ['Centre-Forward', 'Left Winger', 'Right Winger', 'Attacking Midfield', 'Central Midfield', 'Defensive Midfield', 'Left-Back', 'Right-Back', 'Centre-Back']
 
 /**
  * Per-90 values of a scouted player who is not in the base (Botola, academy, lower league).
@@ -15,7 +13,7 @@ const POSITIONS = [
 export function ScoutedForm({ onSubmit, loading }: { onSubmit: (p: ScoutedProfile) => void; loading: boolean }) {
   const [name, setName] = useState('')
   const [club, setClub] = useState('')
-  const [position, setPosition] = useState('Midfield')
+  const [position, setPosition] = useState('Central Midfield')
   const [values, setValues] = useState<Partial<Record<MetricKey, string>>>({})
   const [error, setError] = useState<string | null>(null)
 
@@ -50,7 +48,7 @@ export function ScoutedForm({ onSubmit, loading }: { onSubmit: (p: ScoutedProfil
         <label className="grid gap-1.5"><span className="sh-label">Club</span>
           <input className="sh-input" value={club} onChange={(e) => setClub(e.target.value)} placeholder="Facultatif" maxLength={150} /></label>
         <Select label="Poste" value={position} onChange={setPosition}>
-          {POSITIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+          {POSITIONS.map((p) => <option key={p} value={p}>{roleLabel(p)}</option>)}
         </Select>
       </div>
       <fieldset>
@@ -67,7 +65,7 @@ export function ScoutedForm({ onSubmit, loading }: { onSubmit: (p: ScoutedProfil
         </div>
       </fieldset>
       {error && <p role="alert" className="font-medium text-down">{error}</p>}
-      <div><Button type="submit" loading={loading}>Trouver des joueurs similaires</Button></div>
+      <div><Button type="submit" loading={loading}>Trouver son Statistical Twin</Button></div>
     </form>
   )
 }

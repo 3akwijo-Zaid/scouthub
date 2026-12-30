@@ -1,30 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Logo, cx } from '@/ui'
-import { LoginShowcase, TeamSketch } from './LoginShowcase'
+import { PAIRS } from '@/features/home/pairs'
+import { money, num } from '@/lib/format'
+import { Curtain, cx, FaceReveal, Ground, Logo, WipeLines } from '@/ui'
 
-/*
- * Auth shell — one grid, three aligned bands.
- *
- *   md and up (12 columns)                                    phones
- *   ┌──────────── brand · 7 cols ───────────┬── form · 5 ──┐   ┌──────────────┐
- *   │ logo                          (4rem)  │ back to home │   │ logo    home │
- *   ├───────────────────────────────────────┼──────────────┤   ├──────────────┤
- *   │ headline                              │  ┌ 400px ┐   │   │  form        │
- *   │ login: product preview (LoginShowcase) │  │ form  │   │   │              │
- *   │ sign-up: the wizard steps              │  └───────┘   │   ├──────────────┤
- *   ├───────────────────────────────────────┼──────────────┤   │ help line    │
- *   │ hosting note                (3.5rem)  │ help line    │   └──────────────┘
- *   └───────────────────────────────────────┴──────────────┘
- *
- * Both panes use the same row template, so the top and bottom bands line up across the split.
- */
-// Height tiers (tailwind.config.js): `short:` ≤ 860px, `tiny:` ≤ 700px tall — spacing tightens so both
-// pages fit the window without scrolling on laptops and in small panes.
-// dvh, not vh: on phones the browser bar is accounted for, so the bottom band never hides behind it.
-const BANDS = 'grid min-h-dvh grid-rows-[4rem_1fr_3.5rem] md:grid-rows-[5.5rem_1fr_3.5rem] short:grid-rows-[3.75rem_1fr_2.75rem] tiny:grid-rows-[3.25rem_1fr_2.75rem]'
-const GUTTER = 'px-5 sm:px-10 xl:px-16'
-
+// One screen, two halves: a player who becomes his Statistical Twin under the pointer, and the form.
+// Height tiers (tailwind.config.js): `short:` ≤ 860px, `tiny:` ≤ 700px, so the page fits a laptop window without scrolling.
 type Mode = 'login' | 'register' | 'forgot'
 
 export function AuthLayout({ mode, step = 0, title, intro, lead, footer, children }: {
@@ -51,39 +32,30 @@ export function AuthLayout({ mode, step = 0, title, intro, lead, footer, childre
   }, [title])
 
   return (
-    // Pinned to the window on tablets and up (when at least 600px tall): every step was measured to fit,
-    // so the page never scrolls or moves. Phones and very short windows keep normal scrolling.
-    <div className="grid min-h-dvh md:grid-cols-12 md:[@media(min-height:600px)]:h-dvh md:[@media(min-height:600px)]:overflow-hidden">
+    <div className="grid min-h-dvh md:grid-cols-[minmax(0,1.15fr)_minmax(26rem,0.85fr)] md:[@media(min-height:600px)]:h-dvh md:[@media(min-height:600px)]:overflow-hidden">
+      <Curtain trigger="auth" />
       <BrandPane mode={mode} step={step} />
 
-      <main className={cx(BANDS, GUTTER, 'bg-bg md:col-span-5')}>
-        {/* phones: logo + home link form the header; from md the logo lives in the brand pane */}
-        <div className="flex items-center justify-between">
-          <Link to="/" className="md:invisible" aria-label="Accueil ScoutHub"><Logo /></Link>
-          <Link to="/" className="rounded-md py-2 text-note font-medium text-muted transition-colors hover:text-fg">
-            <span className="sm:hidden">Accueil</span>
-            <span className="hidden sm:inline">Retour à l’accueil</span>
-          </Link>
+      <div className="relative isolate flex min-h-0 flex-col bg-bg">
+      <Ground className="absolute" />
+      <main className="flex min-h-0 flex-1 flex-col px-5 sm:px-10 md:overflow-y-auto xl:px-16">
+        <div className="hidden h-20 shrink-0 items-center justify-end short:h-14 md:flex">
+          <Link to="/" className="sh-stretch rounded py-2 font-semibold text-muted hover:text-accent">Accueil</Link>
         </div>
-
-        {/* phones: the form starts right under the header; from md it is centred in the pane */}
-        <div className="flex items-start justify-center pb-10 pt-8 md:items-center md:py-8 short:pt-6 short:md:py-4">
-          <div className={cx('w-full', mode === 'register' ? 'max-w-[460px]' : 'max-w-[400px]')}>
-            {/* phones: the team sits above the form, like an app welcome screen */}
-            {mode === 'login' && <div className="mb-7 md:hidden" aria-hidden="true"><TeamSketch className="mx-auto w-full max-w-[17rem]" /></div>}
+        <div className="flex flex-1 items-start justify-center py-9 md:items-center md:py-6 short:md:py-2">
+          <div className={cx('w-full', mode === 'register' ? 'max-w-[29rem]' : 'max-w-[25rem]')}>
             {lead && <div className="mb-8 short:mb-4">{lead}</div>}
-            <h1 ref={titleRef} tabIndex={-1}
-              className="text-[1.75rem] leading-tight focus:outline-none sm:text-title">{title}</h1>
-            <p className="mt-2 text-muted short:mt-1">{intro}</p>
+            <h1 ref={titleRef} tabIndex={-1} className="text-[clamp(2.75rem,5vw,4.5rem)] font-black leading-[0.9] focus:outline-none short:text-[2.5rem]">
+              <span className="is-in block"><WipeLines key={title} lines={[title]} delay={350} /></span>
+            </h1>
+            <p className="mt-4 text-lg text-muted short:mt-2 short:text-base">{intro}</p>
             <div className="mt-8 short:mt-5">{children}</div>
             {footer && <p className="mt-6 text-muted short:mt-4">{footer}</p>}
           </div>
         </div>
-
-        <p className="flex items-center text-note text-muted">
-          Un souci d’accès ? Contactez l’administrateur.
-        </p>
+        <p className="flex h-14 shrink-0 items-center text-note text-muted short:h-11">Un souci d’accès ? Contactez l’administrateur.</p>
       </main>
+      </div>
     </div>
   )
 }
@@ -100,19 +72,27 @@ export function AuthSwitchLink({ to, children, className = 'sh-link' }: {
 }
 
 function BrandPane({ mode, step }: { mode: Mode; step: number }) {
+  const [pair] = useState(() => PAIRS[Math.floor(Math.random() * PAIRS.length)])
+  const { star, twin, score } = pair
   return (
-    // sticky: when the form scrolls on a short screen, the brand pane stays in place
-    <aside className={cx(BANDS, GUTTER, 'hidden bg-mist text-white md:sticky md:top-0 md:col-span-7 md:grid md:h-dvh md:min-h-0')}>
-      <div className="flex items-center">
-        <Link to="/" aria-label="Accueil ScoutHub" className="rounded-lg"><Logo size="lg" inverse /></Link>
+    <FaceReveal front={star} back={twin} radius={0.24} className="h-[38dvh] md:h-dvh">
+      <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/25 to-bg/50" />
+      <Link to="/" aria-label="Accueil ScoutHub" className="absolute left-5 top-5 rounded-lg sm:left-8 md:left-10 md:top-8"><Logo size="lg" inverse /></Link>
+      <div className="pointer-events-none absolute inset-x-5 bottom-5 sm:inset-x-8 md:inset-x-10 md:bottom-9">
+        {mode === 'register' ? <OnboardingPanel step={step} /> : (
+          <p className="is-in font-display text-[clamp(2.25rem,6.4vw,7rem)] font-black leading-[0.86] tracking-[-0.045em]">
+            <span className="block [font-stretch:122%]"><WipeLines lines={['La mission']} delay={350} /></span>
+            <span className="block text-accent [font-stretch:64%]"><WipeLines lines={['reprend maintenant.']} delay={500} /></span>
+          </p>
+        )}
+        <div className="mt-6 hidden flex-wrap items-end justify-between gap-x-8 gap-y-2 md:flex">
+          <p className="leading-snug">
+            <strong>{star.name}</strong>, {money(star.value)}<br />
+            <span className="text-accent"><strong>{twin.name}</strong>, {money(twin.value)}, {num(score, 1)} % de profil commun</span>
+          </p>
+        </div>
       </div>
-
-      {mode === 'register' ? <OnboardingPanel step={step} /> : <LoginShowcase />}
-
-      <p className="flex items-center text-note text-white/80">
-        Vos rapports et vos données restent sur nos serveurs.
-      </p>
-    </aside>
+    </FaceReveal>
   )
 }
 
@@ -123,51 +103,15 @@ export const ONBOARDING_STEPS = [
   { title: 'Bienvenue', text: 'Votre rôle et par où commencer.' },
 ] as const
 
-/** Sign-up: same title-first structure, the wizard's steps in place of the radar; follows the current step. */
 function OnboardingPanel({ step }: { step: number }) {
   return (
-    <div className="grid grid-rows-[auto_1fr] gap-10 py-12 short:gap-6 short:py-6">
-      <div>
-        <p className="font-display text-5xl font-bold leading-[1.02] xl:text-6xl short:text-4xl short:xl:text-5xl">
-          <span className="block">Votre compte,</span>
-          <span className="block">en trois étapes.</span>
-        </p>
-        <p className="mt-5 max-w-[38ch] text-lg text-white/80 short:mt-3 short:text-base tiny:hidden">
-          Une minute pour vous inscrire, puis nous vous montrons par où commencer.
-        </p>
-      </div>
-
-      <ol className="flex max-w-lg flex-col justify-center" aria-label="Étapes de l’inscription">
-        {ONBOARDING_STEPS.map((item, i) => {
-          const state = i < step ? 'done' : i === step ? 'current' : 'todo'
-          const last = i === ONBOARDING_STEPS.length - 1
-          return (
-            <li key={item.title} className="grid grid-cols-[2.5rem_1fr] gap-x-4" aria-current={state === 'current' ? 'step' : undefined}>
-              <div className="flex flex-col items-center">
-                <span className={cx(
-                  'grid h-10 w-10 shrink-0 place-items-center rounded-full border font-display text-lg font-bold transition-colors',
-                  state === 'current' && 'border-accent bg-accent text-bg',
-                  state === 'done' && 'border-accent text-accent',
-                  state === 'todo' && 'border-white/50 text-white/85',
-                )}>
-                  {state === 'done' ? (
-                    <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4"
-                      strokeLinecap="round" strokeLinejoin="round" aria-label="terminée"><path d="M3.5 8.5l3 3 6-7" /></svg>
-                  ) : i + 1}
-                </span>
-                {!last && <span aria-hidden="true" className={cx('my-2 w-px flex-1', i < step ? 'bg-accent' : 'bg-white/30')} />}
-              </div>
-              <div className={cx(!last && 'pb-8 short:pb-4')}>
-                <p className={cx('mt-2 font-semibold', state === 'todo' ? 'text-white/85' : 'text-white')}>
-                  {item.title}
-                  {state === 'current' && <span className="ml-2 text-sm font-normal text-accent">en cours</span>}
-                </p>
-                <p className="mt-1 text-white/80">{item.text}</p>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-    </div>
+    <ol aria-label="Étapes de l’inscription" className="font-display text-[clamp(1.75rem,4.6vw,5rem)] font-black leading-[0.95] tracking-[-0.04em]">
+      {ONBOARDING_STEPS.map((item, i) => (
+        <li key={item.title} aria-current={i === step ? 'step' : undefined}
+          className={cx('transition-[font-stretch,color] duration-500', i === step ? 'text-accent [font-stretch:122%]' : i < step ? 'text-fg [font-stretch:66%]' : 'text-fg/55 [font-stretch:66%]')}>
+          {item.title}{i < step && <span className="sr-only">, terminé</span>}
+        </li>
+      ))}
+    </ol>
   )
 }

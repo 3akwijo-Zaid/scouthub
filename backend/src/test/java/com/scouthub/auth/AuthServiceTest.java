@@ -1,5 +1,6 @@
 package com.scouthub.auth;
 
+import com.scouthub.auth.GoogleTokenVerifier.GoogleProfile;
 import com.scouthub.auth.dto.AuthDtos.AuthResponse;
 import com.scouthub.auth.dto.AuthDtos.ChangePasswordRequest;
 import com.scouthub.auth.dto.AuthDtos.LoginRequest;
@@ -96,6 +97,73 @@ class AuthServiceTest {
                 .isInstanceOf(AuthException.class).hasMessageContaining("désactivé");
     }
 
+    // ── Google ────────────────────────────────────────────────────────
+
+    private static final GoogleProfile GOOGLE = new GoogleProfile("sub-1", "Hakim@Gmail.com", "Hakim B.");
+
+    @Test
+    void firstGoogleLoginCreatesAScoutWithoutPassword() {
+        AuthResponse response = service.loginWithGoogle(GOOGLE, null);
+
+        assertThat(response.user().email()).isEqualTo("hakim@gmail.com");
+        assertThat(response.user().fullName()).isEqualTo("Hakim B.");
+        assertThat(response.user().role()).isEqualTo(Role.SCOUT);
+        assertThat(response.user().hasPassword()).isFalse();
+    }
+
+    @Test
+    void googleAccountIsRecognisedEvenIfItsEmailChanged() {
+        User u = existing("ancienne@adresse.ma", "motdepasse1", Role.ANALYST);
+        when(users.findByGoogleSub("sub-1")).thenReturn(Optional.of(u));
+
+        AuthResponse response = service.loginWithGoogle(GOOGLE, null);
+
+        assertThat(response.user().email()).isEqualTo("ancienne@adresse.ma");
+        assertThat(response.user().role()).isEqualTo(Role.ANALYST);
+        assertThat(u.getLastLoginAt()).isNotNull();
+    }
+
+    @Test
+    void existingAccountIsLinkedOnlyWithItsPassword() {
+        User u = existing("hakim@gmail.com", "motdepasse1", Role.ADMIN);
+
+        assertThatThrownBy(() -> service.loginWithGoogle(GOOGLE, null))
+                .isInstanceOf(AuthException.class).hasMessageContaining("mot de passe existe déjà");
+        assertThatThrownBy(() -> service.loginWithGoogle(GOOGLE, "mauvais-mdp"))
+                .isInstanceOf(AuthException.class).hasMessage("E-mail ou mot de passe incorrect.");
+        assertThat(u.getGoogleSub()).isNull();
+
+        assertThat(service.loginWithGoogle(GOOGLE, "motdepasse1").user().role()).isEqualTo(Role.ADMIN);
+        assertThat(u.getGoogleSub()).isEqualTo("sub-1");
+    }
+
+    @Test
+    void emailLinkedToAnotherGoogleAccountIsRefused() {
+        existing("hakim@gmail.com", "motdepasse1", Role.SCOUT).setGoogleSub("sub-2");
+
+        assertThatThrownBy(() -> service.loginWithGoogle(GOOGLE, "motdepasse1"))
+                .isInstanceOf(AuthException.class).hasMessageContaining("autre compte Google");
+    }
+
+    @Test
+    void disabledAccountCannotLogInWithGoogle() {
+        User u = existing("hakim@gmail.com", "motdepasse1", Role.SCOUT);
+        u.setEnabled(false);
+        when(users.findByGoogleSub("sub-1")).thenReturn(Optional.of(u));
+
+        assertThatThrownBy(() -> service.loginWithGoogle(GOOGLE, null))
+                .isInstanceOf(AuthException.class).hasMessageContaining("désactivé");
+    }
+
+    @Test
+    void googleOnlyAccountHasNoPasswordLogin() {
+        User u = User.fromGoogle("hakim@gmail.com", "sub-1", null);
+        when(users.findByEmail("hakim@gmail.com")).thenReturn(Optional.of(u));
+
+        assertThatThrownBy(() -> service.login(new LoginRequest("hakim@gmail.com", "motdepasse1")))
+                .isInstanceOf(AuthException.class).hasMessage("E-mail ou mot de passe incorrect.");
+    }
+
     @Test
     void changePasswordChecksTheCurrentOne() {
         User u = existing("scout@scouthub.ma", "motdepasse1", Role.SCOUT);
@@ -104,6 +172,34 @@ class AuthServiceTest {
                 .isInstanceOf(AuthException.class);
         service.changePassword("scout@scouthub.ma", new ChangePasswordRequest("motdepasse1", "nouveau-mdp"));
         assertThat(encoder.matches("nouveau-mdp", u.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void googleAccountChoosesItsFirstPasswordThenMayDropGoogle() {
+        User u = User.fromGoogle("hakim@gmail.com", "sub-1", null);
+        when(users.findByEmail("hakim@gmail.com")).thenReturn(Optional.of(u));
+
+        assertThatThrownBy(() -> service.unlinkGoogle("hakim@gmail.com"))
+                .isInstanceOf(AuthException.class).hasMessageContaining("mot de passe");
+        service.changePassword("hakim@gmail.com", new ChangePasswordRequest(null, "nouveau-mdp"));
+        assertThat(encoder.matches("nouveau-mdp", u.getPasswordHash())).isTrue();
+        assertThatThrownBy(() -> service.changePassword("hakim@gmail.com", new ChangePasswordRequest(null, "encore-un-autre")))
+                .isInstanceOf(AuthException.class).hasMessageContaining("actuel");
+
+        assertThat(service.unlinkGoogle("hakim@gmail.com").hasGoogle()).isFalse();
+    }
+
+    @Test
+    void googleIsAddedToTheLoggedInAccountUnlessSomebodyElseHasIt() {
+        User u = existing("scout@scouthub.ma", "motdepasse1", Role.SCOUT);
+
+        assertThat(service.linkGoogle("scout@scouthub.ma", GOOGLE).hasGoogle()).isTrue();
+        assertThat(u.getGoogleSub()).isEqualTo("sub-1");
+
+        when(users.findByGoogleSub("sub-1")).thenReturn(Optional.of(u));
+        existing("autre@scouthub.ma", "motdepasse1", Role.SCOUT);
+        assertThatThrownBy(() -> service.linkGoogle("autre@scouthub.ma", GOOGLE))
+                .isInstanceOf(AuthException.class).hasMessageContaining("déjà relié");
     }
 
     @Test

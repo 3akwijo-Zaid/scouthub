@@ -28,35 +28,49 @@ public final class TwinDtos {
             Integer minutes) {
     }
 
-    /** One metric of the target: raw per-90 value and its percentile in the pool. */
+    /** One metric of the target: raw per-90 value and its percentile among the players of his role. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record MetricValue(String key, String label, Double value, Double percentile) {
     }
 
-    /** One metric of a twin compared with the target. */
+    /**
+     * One metric of a twin compared with the target. Percentiles are among the players of the target's
+     * role; {@code lost} is what the gap costs, in points of the score.
+     */
     public record MetricGap(
             String key,
             String label,
             double targetValue,
             double twinValue,
             double targetPercentile,
-            double twinPercentile) {
+            double twinPercentile,
+            double lost) {
     }
 
     /**
-     * A twin. {@code score} is 0 to 100 (100 = same percentile on every compared metric).
+     * A twin. {@code score} is 0 to 100: 100 minus the points lost on each metric and {@code roleCost},
+     * the points lost because he plays in a neighbouring role.
      * {@code valueRatio} is the twin's market value divided by the target's, when both are known.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record TwinMatch(TwinPlayer player, double score, Double valueRatio, List<MetricGap> breakdown) {
+    public record TwinMatch(TwinPlayer player, double score, int roleCost, Double valueRatio,
+                            List<MetricGap> breakdown) {
     }
 
+    /**
+     * {@code strengths} are the metrics (keys) where the target stands out in his role; a player who does
+     * not reach half of each is {@code setAside}. {@code candidates} counts everyone who passes the filters,
+     * those set aside included. {@code peers} names the role the percentiles refer to.
+     */
     public record TwinResponse(
             TwinPlayer target,
             List<MetricValue> targetProfile,
             List<String> comparedOn,
+            List<String> strengths,
+            String peers,
             int poolSize,
             int candidates,
+            int setAside,
             List<TwinMatch> twins) {
     }
 

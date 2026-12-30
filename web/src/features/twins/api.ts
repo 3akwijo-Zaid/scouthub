@@ -3,18 +3,18 @@ import type { ScoutedProfile, TwinFilters, TwinResponse } from './types'
 
 const LIMIT = 12
 
-function params(filters: TwinFilters) {
+function params(filters: TwinFilters, limit = LIMIT) {
   return {
     position: filters.position || undefined,
     maxAge: filters.maxAge || undefined,
     maxValue: filters.maxValue || undefined,
     excludeOwnClub: filters.excludeOwnClub || undefined,
-    limit: LIMIT,
+    limit,
   }
 }
 
-export async function twinsForPlayer(id: number, filters: TwinFilters): Promise<TwinResponse> {
-  const { data } = await api.get<TwinResponse>(`/twins/players/${id}`, { params: params(filters) })
+export async function twinsForPlayer(id: number, filters: TwinFilters, limit?: number): Promise<TwinResponse> {
+  const { data } = await api.get<TwinResponse>(`/twins/players/${id}`, { params: params(filters, limit) })
   return data
 }
 

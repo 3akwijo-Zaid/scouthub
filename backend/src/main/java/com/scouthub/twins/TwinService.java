@@ -29,7 +29,8 @@ import java.util.Set;
  *       ({@code excludeOwnClub}, budget and age caps);</li>
  *   <li>a scouted player who is not in the base, described by his per-90 values.</li>
  * </ul>
- * Scoring is done by {@link TwinEngine}; this class loads the pool and applies the filters.
+ * Scoring is done by {@link TwinEngine} on the scale of the target's role ({@link TwinScale}); this class
+ * loads the pool and applies the filters.
  */
 @Service
 public class TwinService {
@@ -65,17 +66,16 @@ public class TwinService {
         TwinCandidate target = row.identity();
         if (row.goalkeeper()) {
             throw new TwinUnavailableException(target.name()
-                    + " est gardien : la base ne contient pas de statistiques de gardien, pas de jumeau possible.");
+                    + " est gardien : la base ne contient pas de statistiques de gardien, pas de Statistical Twin possible.");
         }
         long known = Arrays.stream(row.stats()).filter(Objects::nonNull).count();
         if (known < MIN_METRICS) {
             throw new TwinUnavailableException("Les statistiques FBref de " + target.name()
-                    + " ne sont pas encore vérifiées : pas de jumeau possible pour l'instant.");
+                    + " ne sont pas encore vérifiées : pas de Statistical Twin possible pour l'instant.");
         }
-        String position = resolvePosition(filters.position(), target.position());
         Long excludedClub = filters.excludeOwnClub() ? target.clubId() : null;
         String excludedClubName = filters.excludeOwnClub() && target.clubId() == null ? target.club() : null;
-        return search(toPlayer(target), row.stats(), filters, position, playerId, excludedClub, excludedClubName);
+        return search(toPlayer(target), row.stats(), filters, playerId, excludedClub, excludedClubName);
     }
 
     @Transactional(readOnly = true)
@@ -85,14 +85,16 @@ public class TwinService {
 
     private TwinResponse searchForProfile(ScoutedProfile profile, Filters filters) {
         String name = isBlank(profile.name()) ? "Joueur scouté" : profile.name().trim();
-        TwinPlayer target = new TwinPlayer(null, name, blankToNull(profile.position()), null,
+        // the form sends a precise position ("Left Winger"); a broad one ("Attack") works too
+        boolean precise = TwinRole.of(profile.position()) != null;
+        TwinPlayer target = new TwinPlayer(null, name, precise ? null : blankToNull(profile.position()),
+                precise ? profile.position().trim() : null,
                 blankToNull(profile.club()), null, null, null, null, null);
-        String position = resolvePosition(filters.position(), profile.position());
         String excludedClubName = filters.excludeOwnClub() ? blankToNull(profile.club()) : null;
-        return search(target, profile.stats(), filters, position, null, null, excludedClubName);
+        return search(target, profile.stats(), filters, null, null, excludedClubName);
     }
 
-    private TwinResponse search(TwinPlayer target, Double[] targetStats, Filters filters, String position,
+    private TwinResponse search(TwinPlayer target, Double[] targetStats, Filters filters,
                                 Long excludedId, Long excludedClubId, String excludedClubName) {
         int limit = limit(filters.limit());
         Set<TwinMetric> metrics = metrics(filters.metrics());
@@ -102,50 +104,63 @@ public class TwinService {
         if (pool.isEmpty()) {
             throw new TwinUnavailableException("Aucun joueur avec des statistiques complètes : importez d'abord les joueurs.");
         }
-        PercentileTable table = new PercentileTable(pool);
-        Double[] targetPercentiles = table.percentiles(targetStats);
-        List<TwinMetric> used = TwinEngine.usable(targetPercentiles, metrics);
+        List<TwinMetric> used = TwinEngine.usable(targetStats, metrics);
         if (used.size() < MIN_METRICS) {
             throw new TwinUnavailableException("Il faut au moins " + MIN_METRICS
-                    + " statistiques connues pour chercher un jumeau (" + used.size() + " disponible(s)).");
+                    + " statistiques connues pour chercher un Statistical Twin (" + used.size() + " disponible(s)).");
         }
+        TwinRole role = TwinRole.of(target.subPosition());
+        TwinScale scale = TwinScale.of(role != null ? role : TwinRole.ofLine(target.position()), pool);
+        List<TwinMetric> strengths = TwinEngine.strengths(targetStats, used, scale);
 
         List<TwinCandidate> candidates = new ArrayList<>();
+        int setAside = 0;
         for (TwinCandidate c : pool) {
-            if (keep(c, filters, position, excludedId, excludedClubId, excludedClubName)) {
-                candidates.add(c);
+            if (keep(c, filters, target, excludedId, excludedClubId, excludedClubName)) {
+                if (TwinEngine.shares(strengths, targetStats, c)) {
+                    candidates.add(c);
+                } else {
+                    setAside++;
+                }
             }
         }
 
+        // a position the user asked for is not held against the players who have it
+        TwinRole expected = isBlank(filters.position()) ? role : null;
         List<TwinMatch> twins = new ArrayList<>();
-        for (TwinEngine.Scored s : TwinEngine.rank(targetPercentiles, metrics, candidates, table, limit)) {
+        for (TwinEngine.Scored s : TwinEngine.rank(targetStats, used, scale, expected, candidates, limit)) {
             List<MetricGap> breakdown = new ArrayList<>(used.size());
             for (TwinMetric m : used) {
-                breakdown.add(new MetricGap(m.key(), m.label(),
-                        round(targetStats[m.ordinal()], 3), round(s.candidate().stat(m), 3),
-                        round(targetPercentiles[m.ordinal()], 1), round(s.percentiles()[m.ordinal()], 1)));
+                double mine = targetStats[m.ordinal()];
+                double his = s.candidate().stat(m);
+                breakdown.add(new MetricGap(m.key(), m.label(), round(mine, 3), round(his, 3),
+                        round(scale.ranks().percentile(m, mine), 1), round(scale.ranks().percentile(m, his), 1),
+                        round(s.lost()[m.ordinal()], 1)));
             }
-            twins.add(new TwinMatch(toPlayer(s.candidate()), round(s.score(), 1),
+            twins.add(new TwinMatch(toPlayer(s.candidate()), round(s.score(), 1), s.roleCost(),
                     valueRatio(target.marketValue(), s.candidate().marketValue()), breakdown));
         }
 
         List<MetricValue> profile = new ArrayList<>();
         for (TwinMetric m : TwinMetric.values()) {
-            Double value = targetStats[m.ordinal()];
-            Double pct = targetPercentiles[m.ordinal()];
-            profile.add(new MetricValue(m.key(), m.label(),
-                    value == null ? null : round(value, 3), pct == null ? null : round(pct, 1)));
+            profile.add(value(m, targetStats[m.ordinal()], scale));
         }
         return new TwinResponse(target, profile, used.stream().map(TwinMetric::key).toList(),
-                table.size(), candidates.size(), twins);
+                strengths.stream().map(TwinMetric::key).toList(), scale.peers(),
+                pool.size(), candidates.size() + setAside, setAside, twins);
     }
 
-    private static boolean keep(TwinCandidate c, Filters f, String position, Long excludedId,
+    private static MetricValue value(TwinMetric m, Double value, TwinScale scale) {
+        return new MetricValue(m.key(), m.label(), value == null ? null : round(value, 3),
+                value == null ? null : round(scale.ranks().percentile(m, value), 1));
+    }
+
+    private static boolean keep(TwinCandidate c, Filters f, TwinPlayer target, Long excludedId,
                                 Long excludedClubId, String excludedClubName) {
         if (excludedId != null && c.id() == excludedId) {
             return false;
         }
-        if (position != null && (c.position() == null || !c.position().equalsIgnoreCase(position))) {
+        if (!TwinScale.enoughMinutes(c) || !rightPosition(c, f.position(), target)) {
             return false;
         }
         if (!isBlank(f.league()) && (c.league() == null || !c.league().equalsIgnoreCase(f.league().trim()))) {
@@ -169,13 +184,23 @@ public class TwinService {
         return true;
     }
 
-    /** Requested position, else the target's; "any" (or an unknown target position) = no filter. */
-    static String resolvePosition(String requested, String targetPosition) {
-        String value = isBlank(requested) ? targetPosition : requested.trim();
-        if (isBlank(value) || value.equalsIgnoreCase(ANY_POSITION)) {
-            return null;
+    /**
+     * Requested line ("Attack", "any"), else the target's own role or a neighbouring one. A full-back is
+     * only replaced by a full-back of the same side.
+     */
+    static boolean rightPosition(TwinCandidate c, String requested, TwinPlayer target) {
+        if (!isBlank(requested)) {
+            return requested.trim().equalsIgnoreCase(ANY_POSITION) || requested.trim().equalsIgnoreCase(c.position());
         }
-        return value.trim();
+        TwinRole wanted = TwinRole.of(target.subPosition());
+        if (wanted == null) {
+            return isBlank(target.position()) || target.position().equalsIgnoreCase(c.position());
+        }
+        TwinRole his = TwinScale.roleOf(c);
+        if (wanted == TwinRole.FULL_BACK) {
+            return target.subPosition().equalsIgnoreCase(c.subPosition());
+        }
+        return his == wanted || (his != null && wanted.near(his));
     }
 
     static int limit(Integer requested) {

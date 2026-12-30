@@ -3,6 +3,8 @@ __pycache__/
 venv/
 tests/
 notebooks/
-data/
+data/*
+!data/season
+data/season/cache/
 mlruns/
 .pytest_cache/

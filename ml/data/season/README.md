@@ -1,0 +1,8 @@
+# Saison en cours
+
+`fbref_2026_27.csv` : statistiques FBref des joueurs des cinq grands championnats, saison 2026-27.
+
+- Source : [Football Players Stats (2026-2027)](https://www.kaggle.com/datasets/hubertsidorowicz/football-players-stats-2026-2027), Hubert Sidorowicz, licence MIT indiquée par l'auteur, mis à jour chaque jour.
+- Copie du 29/12/2026 : 2 395 lignes, une par joueur et par club.
+- Colonnes utilisées : `Player`, `Nation`, `Pos`, `Squad`, `Comp`, `Born`, `MP`, `Starts`, `Min`, `Gls`, `Ast`, `Sh`, `TklW`, `Int`.
+- Limites : année de naissance sans le jour ; ni xG, ni passes et conduites progressives, ni dribbles (retirés de FBref en janvier 2026). PitchAPI les apporte, voir `scripts/update_season.py`.

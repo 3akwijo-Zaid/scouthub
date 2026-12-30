@@ -37,12 +37,25 @@ public final class AuthDtos {
             @NotBlank(message = "Le mot de passe est obligatoire.") String password) {
     }
 
+    /** {@code password} is only sent to link Google to an account that already has one. */
+    public record GoogleLoginRequest(
+            @NotBlank(message = "Le jeton Google est obligatoire.")
+            @Size(max = 8192, message = "Le jeton Google est trop long.")
+            String credential,
+            String password) {
+    }
+
+    /** An id is null while the administrator has not set it: the button then says so. */
+    public record GoogleConfig(String clientId, String iosClientId) {
+    }
+
     public record UpdateProfileRequest(
             @Size(max = 150, message = "Le nom est trop long.") String fullName) {
     }
 
+    /** {@code currentPassword} is left out by an account opened with Google that has no password yet. */
     public record ChangePasswordRequest(
-            @NotBlank(message = "Le mot de passe actuel est obligatoire.") String currentPassword,
+            String currentPassword,
             @NotBlank(message = "Le nouveau mot de passe est obligatoire.")
             @Size(min = PASSWORD_MIN, max = PASSWORD_MAX, message = "Le mot de passe doit faire entre 8 et 72 caractères.")
             String newPassword) {
@@ -53,10 +66,11 @@ public final class AuthDtos {
     }
 
     public record UserResponse(UUID id, String email, String fullName, Role role, boolean enabled,
-                               OffsetDateTime createdAt, OffsetDateTime lastLoginAt) {
+                               OffsetDateTime createdAt, OffsetDateTime lastLoginAt, boolean hasPassword,
+                               boolean hasGoogle) {
         public static UserResponse of(User u) {
             return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.isEnabled(),
-                    u.getCreatedAt(), u.getLastLoginAt());
+                    u.getCreatedAt(), u.getLastLoginAt(), u.getPasswordHash() != null, u.getGoogleSub() != null);
         }
     }
 

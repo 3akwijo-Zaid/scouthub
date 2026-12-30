@@ -2,6 +2,7 @@ package com.scouthub.twins;
 
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.twins.dto.TwinDtos.ScoutedProfile;
+import com.scouthub.twins.dto.TwinDtos.TwinPlayer;
 import com.scouthub.twins.dto.TwinDtos.TwinResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -148,6 +149,50 @@ class TwinServiceTest {
         assertTrue(e.getMessage().contains("au moins 3"));
     }
 
+    private static TwinCandidate at(long id, String position, String subPosition, int minutes, double... stats) {
+        return new TwinCandidate(id, "P" + id, position, subPosition, "Club " + id, id, "FR1",
+                TODAY.minusYears(25), 20_000_000L, minutes, stats);
+    }
+
+    @Test
+    void aStarStrikerOnlyGetsPlayersWhoScore() {
+        double[] star = {0.96, 0.1, 0.8, 4.3, 4.6, 0.3, 0.1, 2.6};
+        List<TwinCandidate> pool = new java.util.ArrayList<>(List.of(
+                at(1, "Attack", "Centre-Forward", 2900, star),
+                at(2, "Attack", "Centre-Forward", 1700, 1.0, 0.3, 0.85, 6, 5.5, 0.6, 0.4, 2.2),   // the one
+                at(3, "Attack", "Right Winger", 2000, 0.37, 0.1, 0.21, 4.3, 4.6, 0.3, 0.1, 2.6),  // same style, does not score
+                at(4, "Attack", "Right Winger", 2000, 0.8, 0.2, 0.7, 4, 4, 0.4, 0.1, 2),          // neighbouring role
+                at(5, "Attack", "Centre-Forward", 400, star),                                     // hardly played
+                at(6, "Midfield", "Defensive Midfield", 2000, star)));                            // another job
+        for (int i = 10; i < 22; i++) {
+            pool.add(at(i, "Attack", "Centre-Forward", 1800, 0.2 + i * 0.01, 0.1, 0.25, 1.5, 1, 0.5, 0.2, 0.5));
+        }
+        target(pool.get(0), java.util.Arrays.stream(star).boxed().toArray(Double[]::new), false);
+        when(repository.loadPool()).thenReturn(pool);
+
+        TwinResponse r = service.forPlayer(1, TwinService.Filters.none());
+
+        assertTrue(r.strengths().contains("goalsP90"));
+        assertEquals("avants-centres", r.peers());
+        assertEquals(List.of(2L, 4L), r.twins().stream().map(t -> t.player().id()).toList());
+        assertEquals(0, r.twins().get(0).roleCost());
+        assertEquals(TwinEngine.NEAR_ROLE_COST, r.twins().get(1).roleCost());
+        assertEquals(r.candidates() - 2, r.setAside());
+    }
+
+    @Test
+    void aFullBackIsReplacedOnHisOwnSide() {
+        TwinCandidate left = at(1, "Defender", "Left-Back", 2000, 0, 0, 0, 0, 0, 0, 0, 0);
+        TwinCandidate right = at(2, "Defender", "Right-Back", 2000, 0, 0, 0, 0, 0, 0, 0, 0);
+        TwinPlayer target = new TwinPlayer(9L, "Cible", "Defender", "Right-Back", null, null, null, null, null, null);
+
+        assertTrue(TwinService.rightPosition(right, null, target));
+        assertFalse(TwinService.rightPosition(left, null, target));
+        assertTrue(TwinService.rightPosition(left, "Defender", target));   // asked for explicitly
+        assertTrue(TwinService.rightPosition(left, "any", target));
+        assertFalse(TwinService.rightPosition(left, " Attack ", target));
+    }
+
     @Test
     void validatesFilters() {
         assertEquals(10, TwinService.limit(null));
@@ -157,10 +202,6 @@ class TwinServiceTest {
         assertThrows(TwinQueryException.class, () -> TwinService.metrics(List.of("goalsP90", "nope", "xgP90")));
         assertThrows(TwinQueryException.class, () -> TwinService.metrics(List.of("goalsP90", "xgP90")));
         assertEquals(3, TwinService.metrics(List.of("GOALSP90", " xgP90 ", "tacklesP90")).size());
-        assertNull(TwinService.resolvePosition("any", "Midfield"));
-        assertEquals("Midfield", TwinService.resolvePosition(null, "Midfield"));
-        assertEquals("Attack", TwinService.resolvePosition(" Attack ", "Midfield"));
-        assertNull(TwinService.resolvePosition(null, null));
         assertNull(TwinService.valueRatio(null, 5L));
         assertFalse(TwinService.valueRatio(10L, 5L) == null);
     }

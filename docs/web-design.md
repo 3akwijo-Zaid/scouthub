@@ -4,12 +4,35 @@ One look and one vocabulary for every page. A page is built from `@/ui`; it does
 
 ## Look
 
-- **Night navy, one green.** Bright green: selection, links, focus, the player being studied. Darker green: buttons. Blue: the players he is compared with. Red only means down, always with a sign or a word.
-- **Besley** for titles, names and headline numbers. **Libre Franklin** for everything else.
-- **The pitch** (`Pitch`, `Shirt`) is the only loud element. Use it when position matters: the shortlist, the role filter, the player page, the public pages. Not as decoration.
+- **Night navy, one green.** The green is for actions, selection, links, focus and the player being studied; text on it is navy. Blue: the players he is compared with. In a face-to-face the answer is green: the player who leaves is blue, his Statistical Twin green. Red only means down, always with a sign or a word.
+- **One typeface, Archivo**, used at its two extremes: wide and black for what the page is about, narrow and black for the answer. Regular width for everything else.
+- **Faces first.** A player is shown by his photo, large. Without a photo, his initials take its place.
+- **Posters.** Photos are 192 px heads. In a card they stay in colour (`Portrait`); larger, they are printed in one ink with a dot screen (`Poster`), which keeps them sharp at any size: blue for who leaves, green for who replaces him.
+- **The pitch** (`Pitch`, `Shirt`) is used when position matters: the shortlist, the role filter, the player page. Not as decoration.
 - Space separates sections, not boxes. `sh-panel` is for one object to look at as a whole (two players face to face).
 
 Tokens are in `web/src/styles/index.css`; chart colours are in `web/src/features/datasets/chartStyle.ts`.
+
+## Purpose
+
+The app answers one question: a player leaves, who replaces him, and at what price? `/mission` is the main path (player, budget, priorities, ranked candidates, decision note). Every other page feeds it: the map, the player page and the shortlist all lead to "Le remplacer".
+
+## Motion
+
+The page answers the mouse. The pieces are in `@/ui` (`motion.tsx`, `FaceReveal.tsx`); a page does not write its own.
+
+| Piece | What it does | Where |
+| --- | --- | --- |
+| `FaceReveal` | The cursor uncovers the Statistical Twin under the player | Landing, login, mission, player page |
+| `Scene` + `depth(n)` | Layers slide with the mouse, each at its own depth | Behind portraits, the map |
+| `Ground` | The navy ground is a pitch at night: faint stripes and markings, lit in green around the mouse | Behind every page |
+| `CursorHalo` | A ring that follows the cursor and grows on what can be clicked | Everywhere, mouse only |
+| `Tilt` | A card leans towards the cursor | Player cards |
+| `WipeLines`, `Reveal` | A title or a block uncovered once, when it is first seen | Titles, landing |
+| `SearchStory` | The base sorts itself by style while the user scrolls | Landing |
+| `useFlip` | Rows travel to their new rank | Mission board |
+
+Rules: nothing depends on motion to be understood or used; touch and keyboard get the same content; with "reduce motion" on, everything is shown in its final state (`useCalm`).
 
 ## Building a page
 
@@ -40,8 +63,11 @@ One word per idea in the interface. The API and the code keep their own names.
 | Cohorte | dataset, fichier, jeu de données | An imported player file. "Fichier" only for the CSV itself |
 | Shortlist | épinglés, watchlist, suivis | The players a user keeps an eye on |
 | Alerte | notification | A value or output change in the shortlist |
-| Joueurs similaires (menu: Jumeaux) | jumeau statistique, twin | Players with the same profile per 90 minutes |
-| Player Galaxy | carte UMAP, projection | The map of playing styles; its groups are "groupes", never "clusters" |
+| Statistical Twin | jumeau, joueur similaire, sosie | A player of the same role with the same strengths and the same profile per 90 minutes. Never translated |
+| Force | point fort, atout | A statistic where a player stands out in his role |
+| Mission | recherche, projet | Finding the replacement of one player |
+| Note de décision | rapport | The summary at the end of a mission |
+| Player Galaxy | carte UMAP, projection | The map of playing styles; its groups are "zones" with a name, never "clusters" |
 | Joueur observé | joueur scouté | Someone seen live who is not in the base |
 | Valeur | valorisation, valeur marchande | Market value |
 | Juste valeur | fair value, prédiction | The value our model estimates |

@@ -45,7 +45,7 @@ public class DashboardRepository {
             with base as (
                 select p.id, p.name, p.position, p.sub_position, p.club_id, c.name as club,
                        coalesce(p.league, c.league) as league, c.country,
-                       date_part('year', age(current_date, p.birth_date))::int as age,
+                       date_part('year', age(current_date, coalesce(p.birth_date, make_date(p.birth_year, 7, 1))))::int as age,
                        p.market_value_eur as mv, p.minutes, p.goals_p90, p.assists_p90,
                        p.contract_expiration
                 from players p

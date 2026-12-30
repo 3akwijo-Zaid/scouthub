@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '@/features/auth/session'
+import { downloadCsv, slugify } from '@/lib/csv'
 import { day, num, plural } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import {
-  Alert, Button, Dialog, ErrorState, Facts, LoadingRows, PageHeader, Section, StatRow, TabPanel, Tabs, Tag, cx, showToast,
+  Alert, Button, Dialog, ErrorState, Facts, Icon, InfoTip, LoadingRows, PageHeader, Section, StatRow, TabPanel, Tabs, Tag, cx, showToast,
 } from '@/ui'
 import { deleteDataset, errorMessage, getAnalysisRows, getDataset } from './api'
 import { formatNumber, formatPercent } from './chartData'
@@ -37,7 +38,10 @@ export function DatasetDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [analysis, setAnalysis] = useState<{ rows: Row[]; complete: boolean } | null>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('analyse')
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = new URLSearchParams(window.location.search).get('onglet')
+    return t === 'analyse' || t === 'graphiques' || t === 'donnees' || t === 'colonnes' || t === 'qualite' ? t : 'analyse'
+  })
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -80,6 +84,25 @@ export function DatasetDetailPage() {
     }
   }
 
+  const changeTab = (next: Tab) => {
+    setTab(next)
+    const url = new URL(window.location.href)
+    if (next === 'analyse') url.searchParams.delete('onglet'); else url.searchParams.set('onglet', next)
+    window.history.replaceState(null, '', url)
+  }
+
+  const share = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); showToast('Lien de la cohorte copié.') }
+    catch { showToast('Copie impossible : sélectionnez l’adresse de la page.'); }
+  }
+
+  const exportCsv = () => {
+    if (!analysis || analysis.rows.length === 0) { showToast('Aucune ligne à exporter pour l’instant.'); return }
+    const names = columns.map((c) => c.name)
+    downloadCsv(`${slugify(dataset.title)}-${analysis.rows.length}-lignes.csv`, names.map((n) => ({ key: n, label: n })), analysis.rows)
+    showToast(`${plural(analysis.rows.length, 'ligne exportée', 'lignes exportées')}.${analysis.complete ? '' : ' Export limité aux premières lignes chargées.'}`)
+  }
+
   const waiting = analysisError
     ? <ErrorState>Les lignes n’ont pas pu être chargées. {analysisError}</ErrorState>
     : <LoadingRows rows={6} label="Chargement des lignes" />
@@ -87,7 +110,11 @@ export function DatasetDetailPage() {
   return (
     <>
       <PageHeader title={dataset.title} back={BACK}
-        lead={dataset.description ?? `Fichier ${dataset.fileName}`} />
+        lead={dataset.description ?? `Fichier ${dataset.fileName}`}
+        actions={<>
+          <Button variant="secondary" onClick={() => void share()}>Partager</Button>
+          <Button variant="secondary" onClick={exportCsv}><Icon name="download" className="h-4 w-4" />Exporter CSV</Button>
+        </>} />
 
       <p className="-mt-3 mb-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
         <span>{plural(dataset.rowCount, 'ligne')}, {plural(dataset.columnCount, 'colonne')}</span>
@@ -96,7 +123,7 @@ export function DatasetDetailPage() {
         </button>
       </p>
 
-      <Tabs id="cohorte" label="Sections de la cohorte" value={tab} onChange={setTab} options={[
+      <Tabs id="cohorte" label="Sections de la cohorte" value={tab} onChange={(v) => changeTab(v as Tab)} options={[
         { value: 'analyse', label: 'Analyser' },
         ...(recommendations.length ? [{ value: 'graphiques' as const, label: 'Graphiques conseillés' }] : []),
         { value: 'donnees', label: 'Lignes' },
@@ -148,6 +175,9 @@ function Quality({ detail, quality, onDelete }: { detail: DatasetDetail; quality
           <ul className="grid max-w-3xl list-disc gap-1.5 pl-5 marker:text-warn">{quality.issues.map((i) => <li key={i}>{i}</li>)}</ul>
         )}
       </Section>
+      <Section id="legende" title="Lire les colonnes" note="Chaque statistique est calculée sur les lignes du fichier importé, pas sur la base ScoutHub.">
+        <p className="text-note text-muted">Survolez ou ouvrez les « i » dans l’onglet Colonnes pour la définition de chaque indicateur. Les valeurs aberrantes sont signalées sans être supprimées.</p>
+      </Section>
       <Section id="origine" title="Origine">
         <Facts className="max-w-3xl" items={[
           { label: 'Fichier', value: dataset.fileName },
@@ -162,13 +192,25 @@ function Quality({ detail, quality, onDelete }: { detail: DatasetDetail; quality
   )
 }
 
+const COLUMN_HELP: Record<string, string> = {
+  Manquantes: 'Cellules vides ou non renseignées dans cette colonne.',
+  Distinctes: 'Nombre de valeurs différentes observées.',
+  Invalides: 'Valeurs qui ne correspondent pas au type de la colonne (par exemple du texte dans une colonne numérique).',
+  Minimum: 'Plus petite valeur numérique de la colonne.',
+  Moyenne: 'Somme des valeurs divisée par leur nombre (sensible aux valeurs extrêmes).',
+  Médiane: 'Valeur qui coupe la colonne en deux : la moitié des lignes est en dessous, l’autre au-dessus.',
+  Maximum: 'Plus grande valeur numérique de la colonne.',
+  Aberrantes: 'Valeurs très éloignées du reste de la colonne (règle de l’écart interquartile). À vérifier, pas forcément fausses.',
+  'Valeurs fréquentes': 'Les valeurs qui reviennent le plus souvent dans la colonne.',
+}
+
 function ColumnsTable({ columns, rowCount }: { columns: ColumnInfo[]; rowCount: number }) {
   const num1 = ['Manquantes', 'Distinctes', 'Invalides', 'Minimum', 'Moyenne', 'Médiane', 'Maximum', 'Aberrantes']
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Statistiques des colonnes">
       <table className="sh-table">
         <thead>
-          <tr><th scope="col">Colonne</th><th scope="col">Type</th>{num1.map((h) => <th key={h} scope="col" className="text-right">{h}</th>)}<th scope="col">Valeurs fréquentes</th></tr>
+          <tr><th scope="col">Colonne</th><th scope="col">Type</th>{num1.map((h) => <th key={h} scope="col" className="text-right"><span className="inline-flex items-center gap-1">{h}<InfoTip label={h}>{COLUMN_HELP[h]}</InfoTip></span></th>)}<th scope="col"><span className="inline-flex items-center gap-1">Valeurs fréquentes<InfoTip label="Valeurs fréquentes">{COLUMN_HELP['Valeurs fréquentes']}</InfoTip></span></th></tr>
         </thead>
         <tbody>
           {columns.map(({ name, profile: p }) => (

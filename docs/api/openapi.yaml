@@ -57,6 +57,13 @@ components:
         password: { type: string, minLength: 8, maxLength: 72 }
         fullName: { type: string, maxLength: 150 }
 
+    GoogleLoginRequest:
+      type: object
+      required: [credential]
+      properties:
+        credential: { type: string, maxLength: 8192, description: ID token given by the Google button }
+        password:   { type: string, description: Only to link Google to an account that already has a password }
+
     UpdateProfileRequest:
       type: object
       properties:
@@ -93,6 +100,101 @@ components:
         enabled:     { type: boolean }
         createdAt:   { type: string, format: date-time }
         lastLoginAt: { type: [string, 'null'], format: date-time }
+        hasPassword: { type: boolean, description: false for an account opened with Google }
+        hasGoogle:   { type: boolean, description: true once the account is linked to Google }
+
+    Talent:
+      type: object
+      properties:
+        id:           { type: integer, format: int64 }
+        name:         { type: string }
+        age:          { type: integer }
+        nationality:  { type: string }
+        position:     { type: string }
+        subPosition:  { type: string }
+        club:         { type: string }
+        clubId:       { type: integer, format: int64 }
+        league:       { type: string }
+        marketValue:  { type: integer, format: int64 }
+        matches:      { type: integer }
+        starts:       { type: integer }
+        minutes:      { type: integer }
+        goals:        { type: integer }
+        assists:      { type: integer }
+        score:        { type: number }
+        production:   { type: number, description: Left out for goalkeepers }
+        playingShare: { type: number, description: "% of the minutes played by his club" }
+        figures:
+          type: array
+          items:
+            type: object
+            properties:
+              key:        { type: string }
+              label:      { type: string }
+              total:      { type: integer }
+              percentile: { type: number }
+        strengths:    { type: array, items: { type: string } }
+        playsLike:
+          type: object
+          description: Established player of the same line whose figures are the closest
+          properties:
+            id:         { type: integer, format: int64 }
+            name:       { type: string }
+            club:       { type: string }
+            clubId:     { type: integer, format: int64 }
+            similarity: { type: number }
+
+    SeasonFigures:
+      type: object
+      properties:
+        season:        { type: string, example: 2026-27 }
+        club:          { type: string }
+        clubId:        { type: integer, format: int64 }
+        league:        { type: string }
+        matches:       { type: integer }
+        starts:        { type: integer }
+        minutes:       { type: integer }
+        goals:         { type: integer }
+        assists:       { type: integer }
+        shots:         { type: integer }
+        tacklesWon:    { type: integer }
+        interceptions: { type: integer }
+        xg:            { type: number, description: Only with PitchAPI }
+        source:        { type: string }
+
+    CreateObservation:
+      type: object
+      required: [clientId, playerName, seenAt, verdict]
+      properties:
+        clientId:   { type: string, format: uuid }
+        playerId:   { type: integer, format: int64, description: Left out when the player is not in the base }
+        playerName: { type: string, maxLength: 150 }
+        matchLabel: { type: string, maxLength: 150 }
+        seenAt:     { type: string, format: date-time }
+        technique:  { type: integer, minimum: 1, maximum: 5 }
+        vision:     { type: integer, minimum: 1, maximum: 5 }
+        physique:   { type: integer, minimum: 1, maximum: 5 }
+        mental:     { type: integer, minimum: 1, maximum: 5 }
+        speed:      { type: integer, minimum: 1, maximum: 5 }
+        verdict:    { type: string, enum: [SIGN, FOLLOW, PASS] }
+        note:       { type: string, maxLength: 5000 }
+        zones:      { type: string, maxLength: 600, example: "62,40;70,30", description: "x,y in % of the pitch, attacking to the right" }
+        place:      { type: string, maxLength: 150 }
+        latitude:   { type: number }
+        longitude:  { type: number }
+        photo:      { type: string, description: "Base64, JPEG or PNG, 3 MB at most" }
+
+    Observation:
+      allOf:
+        - $ref: '#/components/schemas/CreateObservation'
+        - type: object
+          properties:
+            id:        { type: integer, format: int64 }
+            average:   { type: number, description: Mean of the marks given }
+            hasPhoto:  { type: boolean }
+            author:    { type: string }
+            mine:      { type: boolean }
+            createdAt: { type: string, format: date-time }
 
     Player:
       type: object
@@ -195,13 +297,15 @@ components:
         label:            { type: string, example: Tacles }
         targetValue:      { type: number }
         twinValue:        { type: number }
-        targetPercentile: { type: number, description: "0-100 over every outfield player with complete stats" }
+        targetPercentile: { type: number, description: "0-100 among the players of the target's role" }
         twinPercentile:   { type: number }
+        lost:             { type: number, description: "Points of the score this gap costs", example: 1.6 }
     TwinMatch:
       type: object
       properties:
         player:     { $ref: '#/components/schemas/TwinPlayer' }
-        score:      { type: number, description: "100 - mean |percentile gap| over the compared metrics", example: 93.4 }
+        score:      { type: number, description: "100 - points lost on each metric - roleCost. One standard deviation of the role costs 25 points, averaged with the weights of the role", example: 93.4 }
+        roleCost:   { type: integer, description: "Points lost because he plays in a neighbouring role", example: 0 }
         valueRatio: { type: number, description: "Twin market value / target market value, when both are known", example: 0.2 }
         breakdown:  { type: array, items: { $ref: '#/components/schemas/TwinMetricGap' } }
     TwinResponse:
@@ -218,15 +322,18 @@ components:
               value:      { type: number }
               percentile: { type: number }
         comparedOn: { type: array, items: { type: string }, example: [goalsP90, xgP90, tacklesP90] }
+        strengths:  { type: array, items: { type: string }, example: [goalsP90, dribblesP90], description: "Metrics where the target stands out in his role, at most 3. A twin reaches at least half of each" }
+        peers:      { type: string, example: avants-centres, description: Role the percentiles refer to }
         poolSize:   { type: integer, description: Outfield players with complete per-90 stats }
-        candidates: { type: integer, description: Players left after the filters }
+        candidates: { type: integer, description: "Players of a suitable position, with 900 minutes or more, who pass the filters" }
+        setAside:   { type: integer, description: "Candidates left out because they are far from the target's strengths" }
         twins:      { type: array, items: { $ref: '#/components/schemas/TwinMatch' } }
     ScoutedProfile:
       type: object
       description: Per-90 values of a scouted player who is not in the base. At least 3 values; missing ones are not compared.
       properties:
         name:             { type: string, maxLength: 150 }
-        position:         { type: string, maxLength: 30, example: Attack }
+        position:         { type: string, maxLength: 30, example: Left Winger, description: A precise position gives a better answer than a line (Attack) }
         club:             { type: string, maxLength: 150 }
         goalsP90:         { type: number, minimum: 0, maximum: 30 }
         assistsP90:       { type: number, minimum: 0, maximum: 30 }
@@ -416,6 +523,18 @@ components:
       type: object
       properties:
         valueThresholdPct: { type: integer, minimum: 1, maximum: 100, default: 10, description: Alert when the market value moves by at least this many percent }
+    WatchUpdateRequest:
+      type: object
+      description: Body of PATCH /watchlist/{playerId}; only the fields present are changed.
+      properties:
+        valueThresholdPct: { type: integer, minimum: 1, maximum: 100 }
+        status:            { type: string, enum: [TO_WATCH, CONTACTED, NEGOTIATING, SIGNED, DISMISSED] }
+        priority:          { type: string, enum: [LOW, MEDIUM, HIGH] }
+        tags:
+          type: array
+          maxItems: 8
+          items: { type: string, maxLength: 30 }
+        note: { type: string, maxLength: 2000 }
     WatchItem:
       type: object
       properties:
@@ -423,6 +542,7 @@ components:
         name:              { type: string }
         position:          { type: string }
         club:              { type: string }
+        league:            { type: string }
         age:               { type: integer }
         marketValue:       { type: integer, format: int64 }
         followedValue:     { type: integer, format: int64, description: Market value when the user started following }
@@ -431,6 +551,12 @@ components:
         followedForm:      { type: number }
         valueThresholdPct: { type: integer }
         followedAt:        { type: string, format: date-time }
+        contractExpiration: { type: [string, 'null'], format: date }
+        status:            { type: string, enum: [TO_WATCH, CONTACTED, NEGOTIATING, SIGNED, DISMISSED], default: TO_WATCH }
+        priority:          { type: string, enum: [LOW, MEDIUM, HIGH], default: MEDIUM }
+        tags:              { type: array, items: { type: string }, maxItems: 8 }
+        note:              { type: [string, 'null'], maxLength: 2000 }
+        statusChangedAt:   { type: string, format: date-time }
     AlertItem:
       type: object
       properties:
@@ -486,6 +612,8 @@ components:
         playerId:  { type: integer, format: int64, description: "Absent quand le rapport n'est rattaché à aucun joueur" }
         chunks:    { type: integer, description: "Nombre de chunks indexés" }
         createdAt: { type: string, format: date-time }
+        authorEmail: { type: [string, 'null'], format: email, description: "Auteur du rapport (JWT)" }
+        updatedAt:   { type: [string, 'null'], format: date-time, description: "Dernière modification, absente si jamais modifié" }
 
     ReportDetail:
       type: object
@@ -496,6 +624,8 @@ components:
         playerId:  { type: integer, format: int64, description: "Absent quand le rapport n'est rattaché à aucun joueur" }
         chunks:    { type: integer, description: "Nombre de chunks indexés" }
         createdAt: { type: string, format: date-time }
+        authorEmail: { type: [string, 'null'], format: email }
+        updatedAt:   { type: [string, 'null'], format: date-time }
 
     PagedReports:
       type: object
@@ -504,6 +634,40 @@ components:
         totalItems: { type: integer, format: int64 }
         page:     { type: integer }
         pageSize: { type: integer }
+
+    FreshnessItem:
+      type: object
+      properties:
+        key:         { type: string, example: players }
+        label:       { type: string }
+        description: { type: string }
+        count:       { type: integer, format: int64 }
+        detail:      { type: string }
+        lastUpdated: { type: [string, 'null'], format: date-time }
+        cadence:     { type: string }
+    FreshnessReport:
+      type: object
+      properties:
+        generatedAt: { type: string, format: date-time }
+        sources:     { type: array, items: { $ref: '#/components/schemas/FreshnessItem' } }
+    QualityCheck:
+      type: object
+      properties:
+        key:     { type: string }
+        label:   { type: string }
+        covered: { type: integer, format: int64 }
+        total:   { type: integer, format: int64 }
+        pct:     { type: number, description: Percentage covered, 0 to 100 }
+        hint:    { type: string }
+    QualityReport:
+      type: object
+      properties:
+        generatedAt:         { type: string, format: date-time }
+        overallScore:        { type: integer, minimum: 0, maximum: 100 }
+        playerCount:         { type: integer, format: int64 }
+        datasetCount:        { type: integer, format: int64 }
+        averageDatasetScore: { type: [number, 'null'] }
+        checks:              { type: array, items: { $ref: '#/components/schemas/QualityCheck' } }
 
     CopilotQuestion:
       type: object
@@ -674,6 +838,62 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /auth/google:
+    get:
+      tags: [Auth]
+      summary: Client ids of the Google button
+      security: []
+      responses:
+        '200':
+          description: Google client ids, null while they are not set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clientId: { type: [string, 'null'], description: Web and Android }
+                  iosClientId: { type: [string, 'null'], description: iPhone }
+    post:
+      tags: [Auth]
+      summary: Log in with Google; the first time, create an account (role SCOUT)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoogleLoginRequest' }
+      responses:
+        '200':
+          description: JWT token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401':
+          description: Google token refused, or wrong password when linking
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '403':
+          description: Account disabled, or email linked to another Google account
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Google sign-in is off
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: An account with a password uses this email; send its password to link it
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: Google's public keys cannot be fetched
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /auth/me:
     get:
       tags: [Auth]
@@ -701,10 +921,39 @@ paths:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /auth/me/google:
+    put:
+      tags: [Auth]
+      summary: Link own account to Google (the two emails may differ)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential: { type: string, description: ID token given by the Google button }
+      responses:
+        '200':
+          description: Updated profile
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: This Google account belongs to another ScoutHub account }
+    delete:
+      tags: [Auth]
+      summary: Stop signing in with Google
+      responses:
+        '200':
+          description: Updated profile
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: The account has no password yet }
+
   /auth/me/password:
     put:
       tags: [Auth]
-      summary: Change own password
+      summary: Change own password, or choose the first one (account opened with Google)
       requestBody:
         required: true
         content:
@@ -714,6 +963,119 @@ paths:
         '204': { description: Password changed }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ── Season and young players (owner: Aymen) ───────────────────────
+  /talents:
+    get:
+      tags: [One to watch]
+      summary: Young players of the current season, ranked
+      description: >
+        Mark out of 100: production (50, figures per 90 minutes ranked among the players of his line),
+        playing time (35, share of his club's minutes) and precocity (15).
+      parameters:
+        - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 23, default: 18 } }
+        - { in: query, name: minMinutes, schema: { type: integer, default: 180 } }
+        - { in: query, name: position, schema: { type: string, enum: [Attack, Midfield, Defender, Goalkeeper] } }
+        - { in: query, name: league, schema: { type: string, example: FR1 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200':
+          description: Best first; season is null while none is loaded (see ml/scripts/update_season.py)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  season:  { type: [string, 'null'], example: 2026-27 }
+                  maxAge:  { type: integer }
+                  talents: { type: array, items: { $ref: '#/components/schemas/Talent' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /players/{id}/seasons:
+    get:
+      tags: [One to watch]
+      summary: Figures of a player, season by season (totals)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Latest season first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statsSeason:   { type: string, description: Season described by the per-90 profile }
+                  currentSeason: { type: [string, 'null'] }
+                  seasons:       { type: array, items: { $ref: '#/components/schemas/SeasonFigures' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown player }
+
+  # ── Observations at the ground, written on the phone (owner: Aymen) ─
+  /observations:
+    get:
+      tags: [Observations]
+      summary: Observations, the latest first
+      parameters:
+        - { in: query, name: playerId, schema: { type: integer, format: int64 } }
+        - { in: query, name: mine, schema: { type: boolean, default: false } }
+        - { in: query, name: page, schema: { type: integer, default: 0 } }
+        - { in: query, name: size, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:    { type: array, items: { $ref: '#/components/schemas/Observation' } }
+                  totalItems: { type: integer }
+                  page:       { type: integer }
+                  pageSize:   { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Observations]
+      summary: Send an observation
+      description: clientId is chosen by the phone. Sending the same one again answers 200 and stores nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateObservation' }
+      responses:
+        '201':
+          description: Stored
+          content: { application/json: { schema: { $ref: '#/components/schemas/Observation' } } }
+        '200':
+          description: Already stored
+          content: { application/json: { schema: { $ref: '#/components/schemas/Observation' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown player }
+
+  /observations/{id}:
+    delete:
+      tags: [Observations]
+      summary: Delete one's own observation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown, or written by somebody else }
+
+  /observations/{id}/photo:
+    get:
+      tags: [Observations]
+      summary: Photo of an observation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: JPEG or PNG, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: No photo }
 
   # ── Users (owner: Zaid, ADMIN only) ───────────────────────────────
   /users:
@@ -794,11 +1156,36 @@ paths:
           name: size
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
         - in: query
+          name: minValue
+          description: Minimum market value in euros.
+          schema: { type: integer, format: int64 }
+        - in: query
+          name: maxValue
+          description: Maximum market value in euros.
+          schema: { type: integer, format: int64 }
+        - in: query
+          name: foot
+          description: Preferred foot (right, left, both), case-insensitive.
+          schema: { type: string }
+        - in: query
+          name: nationality
+          description: Case-insensitive substring match on nationality.
+          schema: { type: string }
+        - in: query
+          name: contractBefore
+          description: Contract expires on or before this date (ISO yyyy-MM-dd).
+          schema: { type: string, format: date }
+        - in: query
+          name: contractAfter
+          description: Contract expires on or after this date (ISO yyyy-MM-dd).
+          schema: { type: string, format: date }
+        - in: query
           name: sort
           description: "`age` ascending returns the youngest players first."
           schema:
             type: string
-            enum: [name, age, marketValue, minutes, goalsP90, assistsP90, xgP90]
+            enum: [name, age, marketValue, minutes, goalsP90, assistsP90, xgP90, contract, height,
+                   tacklesP90, interceptionsP90, dribblesP90, progPassesP90, progCarriesP90]
             default: name
         - in: query
           name: direction
@@ -878,7 +1265,7 @@ paths:
       tags: [Twins]
       parameters:
         - { in: path, name: id, required: true, schema: { type: integer, format: int64 }, description: Transfermarkt player_id }
-        - { in: query, name: position, schema: { type: string }, description: "Position filter; default = target's position, 'any' = every position" }
+        - { in: query, name: position, schema: { type: string }, description: "Line (Attack, Midfield, Defender); default = the target's own role or a neighbouring one, 'any' = every position" }
         - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 45 } }
         - { in: query, name: maxValue, schema: { type: integer, format: int64, minimum: 0 }, description: Budget cap (market value in EUR) }
         - { in: query, name: league, schema: { type: string } }
@@ -914,7 +1301,7 @@ paths:
       summary: Statistical twins of a scouted player typed in by hand
       tags: [Twins]
       parameters:
-        - { in: query, name: position, schema: { type: string }, description: "Position filter; default = target's position, 'any' = every position" }
+        - { in: query, name: position, schema: { type: string }, description: "Line (Attack, Midfield, Defender); default = the target's own role or a neighbouring one, 'any' = every position" }
         - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 45 } }
         - { in: query, name: maxValue, schema: { type: integer, format: int64, minimum: 0 }, description: Budget cap (market value in EUR) }
         - { in: query, name: league, schema: { type: string } }
@@ -1095,6 +1482,25 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+    patch:
+      summary: Update the pipeline of a followed player (status, priority, tags, note, threshold)
+      tags: [Watchlist]
+      parameters:
+        - { in: path, name: playerId, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WatchUpdateRequest' }
+      responses:
+        '204': { description: Updated }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Player not in the user's shortlist
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
     delete:
       summary: Stop following a player (no error if he was not followed)
       tags: [Watchlist]
@@ -1194,6 +1600,10 @@ paths:
           description: Transfermarkt player_id; omit for all reports.
           schema: { type: integer, format: int64 }
         - in: query
+          name: q
+          description: Case-insensitive search in the report title and body (LIKE wildcards escaped).
+          schema: { type: string }
+        - in: query
           name: page
           schema: { type: integer, minimum: 0, default: 0 }
         - in: query
@@ -1257,6 +1667,81 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Reports]
+      summary: Update a report (author or ADMIN) and re-index it for the Copilot
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewReport' }
+      responses:
+        '200':
+          description: Updated and re-indexed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportCreated' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Only the author or an ADMIN may edit this report
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Unknown report id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: Ollama unavailable (re-embedding failed; the old indexing is kept)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [Reports]
+      summary: Delete a report (author or ADMIN) and its indexed chunks
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Only the author or an ADMIN may delete this report
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '404':
+          description: Unknown report id
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /insights/freshness:
+    get:
+      tags: [Insights]
+      summary: Last update and volume of each data source (players, seasons, photos, observations, reports, cohorts)
+      responses:
+        '200':
+          description: Freshness report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FreshnessReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /insights/quality:
+    get:
+      tags: [Insights]
+      summary: Field coverage of the player base and overall data quality score
+      responses:
+        '200':
+          description: Quality report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualityReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 
   /copilot/ask:
     post:

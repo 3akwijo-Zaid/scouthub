@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import { day, num } from '@/lib/format'
+import { cx, LoadingRows, Pitch, Section, spot, Tag } from '@/ui'
+import { MARKS, photoAddress, playerObservations, VERDICTS, type Observation } from './api'
+
+/** What scouts wrote at the ground about one player. */
+export function PlayerObservations({ playerId }: { playerId: number }) {
+  const [items, setItems] = useState<Observation[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let live = true
+    setItems(null)
+    setFailed(false)
+    playerObservations(playerId).then((o) => live && setItems(o)).catch(() => live && setFailed(true))
+    return () => { live = false }
+  }, [playerId])
+
+  return (
+    <Section id="stade" title="Vu au stade" className="mt-12">
+      {failed ? <p className="text-note text-down">Les observations n’ont pas pu être chargées.</p>
+        : !items ? <LoadingRows rows={2} label="Chargement des observations" />
+          : items.length === 0 ? <p className="text-muted">Personne ne l’a encore observé. Une note prise au stade avec l’application mobile arrive ici.</p>
+            : <ul className="grid gap-4 lg:grid-cols-2">{items.map((o) => <li key={o.id}><Card item={o} /></li>)}</ul>}
+    </Section>
+  )
+}
+
+function Card({ item: o }: { item: Observation }) {
+  const [photo, setPhoto] = useState<string | null>(null)
+  useEffect(() => {
+    if (!o.hasPhoto) return
+    let address: string | null = null
+    let live = true
+    photoAddress(o.id).then((a) => { address = a; if (live) setPhoto(a); else URL.revokeObjectURL(a) }).catch(() => {}) // the note is worth reading without it
+    return () => { live = false; if (address) URL.revokeObjectURL(address) }
+  }, [o.id, o.hasPhoto])
+  const zones = (o.zones ?? '').split(';').filter(Boolean).map((z) => z.split(',').map(Number))
+
+  return (
+    <article className="sh-panel flex h-full flex-col gap-4 p-4 sm:p-5">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="font-bold">{o.matchLabel || o.place || 'Observation'}</h3>
+          <p className="text-note text-muted">{o.author}, le {day(o.seenAt)}{o.place && o.matchLabel ? `, ${o.place}` : ''}</p>
+        </div>
+        <Tag tone={o.verdict === 'SIGN' ? 'up' : o.verdict === 'PASS' ? 'down' : undefined}>{VERDICTS[o.verdict]}</Tag>
+      </header>
+      {o.note && <p className="whitespace-pre-line">{o.note}</p>}
+      <div className={cx('grid gap-4', zones.length > 0 && 'sm:grid-cols-2')}>
+        <dl className="grid content-start gap-1.5 text-note">
+          {MARKS.filter((m) => o[m.key] != null).map((m) => (
+            <div key={m.key} className="flex items-center justify-between gap-3">
+              <dt className="text-muted">{m.label}</dt>
+              <dd className="flex items-center gap-1"><span className="sr-only">{o[m.key]} sur 5</span>
+                {[1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden="true" className={cx('h-2 w-5 rounded-full', i <= o[m.key]! ? 'bg-accent' : 'bg-raised')} />)}
+              </dd>
+            </div>
+          ))}
+          {o.average != null && <div className="mt-1 flex justify-between font-bold"><dt>Moyenne</dt><dd>{num(o.average, 1)} / 5</dd></div>}
+        </dl>
+        {zones.length > 0 && (
+          <Pitch className="w-full self-start">
+            <span className="sr-only">Zones où il a été vu, attaque vers la droite.</span>
+            {zones.map(([x, y], i) => <span key={i} aria-hidden="true" className="absolute h-[26%] w-[17%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(var(--sh-accent)/0.75),transparent_70%)]" style={spot(x, y)} />)}
+          </Pitch>
+        )}
+      </div>
+      {photo && <img src={photo} alt={`Photo prise par ${o.author}`} className="mt-auto max-h-80 w-full rounded-xl object-cover" />}
+    </article>
+  )
+}
