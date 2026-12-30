@@ -44,4 +44,14 @@ class MediaControllerTest {
         assertEquals("https://crests.example/583.png", location(controller.club(583L)));
         assertEquals("https://crests.example/583.png", location(controller.playerClub(9L)));
     }
+
+    @Test
+    void theCrestOfAPlayerFollowsHisTransfer() {
+        when(photos.findClubId(9L)).thenReturn(Optional.of(762L), Optional.of(131L));
+
+        ResponseEntity<Void> before = controller.playerClub(9L);
+        assertEquals("https://crests.example/762.png", location(before));
+        assertEquals("max-age=300, public", before.getHeaders().getCacheControl());
+        assertEquals("https://crests.example/131.png", location(controller.playerClub(9L)));
+    }
 }

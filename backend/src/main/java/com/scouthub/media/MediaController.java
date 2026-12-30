@@ -24,6 +24,8 @@ import java.util.Optional;
 @Tag(name = "Media", description = "Photos des joueurs et logos des clubs")
 public class MediaController {
 
+    private static final Duration SHORT = Duration.ofMinutes(5);
+
     private final PlayerPhotoRepository photos;
     private final String playerImageUrl;
     private final String crestUrl;
@@ -40,7 +42,7 @@ public class MediaController {
     @Operation(summary = "Photo d'un joueur (redirection vers FotMob), 204 s'il n'en a pas")
     public ResponseEntity<Void> photo(@PathVariable("id") long id,
                                       @RequestParam(value = "large", defaultValue = "false") boolean large) {
-        return redirect(playerImageUrl.isBlank()
+        return redirect(Duration.ofDays(1), playerImageUrl.isBlank()
                 ? Optional.empty()
                 : photos.findPhotoId(id).map(fotmobId -> playerImageUrl + fotmobId + ".png"));
     }
@@ -48,25 +50,26 @@ public class MediaController {
     @GetMapping("/media/players/{id}/club")
     @Operation(summary = "Logo du club d'un joueur (redirection)")
     public ResponseEntity<Void> playerClub(@PathVariable("id") long id) {
-        return redirect(photos.findClubId(id).flatMap(this::crest));
+        // not for a day: a transferred player would keep the crest of his old club
+        return redirect(SHORT, photos.findClubId(id).flatMap(this::crest));
     }
 
     @GetMapping("/media/clubs/{id}")
     @Operation(summary = "Logo d'un club (redirection)")
     public ResponseEntity<Void> club(@PathVariable("id") long id) {
-        return redirect(crest(id));
+        return redirect(Duration.ofDays(1), crest(id));
     }
 
     private Optional<String> crest(long clubId) {
         return crestUrl.isBlank() ? Optional.empty() : Optional.of(crestUrl + clubId + ".png");
     }
 
-    private static ResponseEntity<Void> redirect(Optional<String> target) {
+    private static ResponseEntity<Void> redirect(Duration keep, Optional<String> target) {
         // a missing photo may be found by the next lookup: do not remember "none" for long
         return target
                 .map(url -> ResponseEntity.status(HttpStatus.FOUND).location(URI.create(url))
-                        .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic()).<Void>build())
+                        .cacheControl(CacheControl.maxAge(keep).cachePublic()).<Void>build())
                 .orElseGet(() -> ResponseEntity.noContent()
-                        .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()).build());
+                        .cacheControl(CacheControl.maxAge(SHORT).cachePublic()).build());
     }
 }

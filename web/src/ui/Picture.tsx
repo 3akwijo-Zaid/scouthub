@@ -8,6 +8,9 @@ const MEDIA = '/api/media'
 /** Bump when the photo provider changes: browsers cache the 302 redirect, so this busts old URLs. */
 const PHOTO_REVISION = 2
 
+/** Bump when players change club in bulk: browsers may still hold the crest of the old one. */
+const CREST_REVISION = 2
+
 /** Address of a player's photo, the same for every size on screen. */
 export const photoUrl = (id: number, large = true) => `${MEDIA}/players/${id}?v=${PHOTO_REVISION}${large ? '&large=true' : ''}`
 
@@ -34,7 +37,7 @@ export function PlayerPhoto({ id, name, size = 'md', className }: { id?: number;
 
 /** Club crest on a light tile (many crests are dark). Give the club id, or a player's id for his club. Nothing when unknown. */
 export function Crest({ clubId, playerId, className = 'h-5 w-5' }: { clubId?: number; playerId?: number; className?: string }) {
-  const src = clubId != null ? `${MEDIA}/clubs/${clubId}` : playerId != null ? `${MEDIA}/players/${playerId}/club` : null
+  const src = clubId != null ? `${MEDIA}/clubs/${clubId}` : playerId != null ? `${MEDIA}/players/${playerId}/club?v=${CREST_REVISION}` : null
   const [failed, setFailed] = useState<string | null>(null)
   if (!src || failed === src) return null
   return (
