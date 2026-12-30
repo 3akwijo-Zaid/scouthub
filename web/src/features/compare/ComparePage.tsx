@@ -9,7 +9,7 @@ import { day, leagueLabel, money, num, roleLabel } from '@/lib/format'
 import { COMPARE_COLORS, MetricRadar, colorFor, type RadarSeries } from './MetricRadar'
 import { useCompare } from '@/lib/compare'
 import { downloadCsv, slugify } from '@/lib/csv'
-import { Button, ButtonLink, EmptyState, ErrorState, InfoTip, LoadingRows, PageHeader, PlayerName, Section, cx, showToast } from '@/ui'
+import { Button, ButtonLink, EmptyState, ErrorState, InfoTip, LoadingRows, PageHeader, PlayerName, Section, Tag, cx, showToast } from '@/ui'
 import { glossaryByKey } from '@/lib/glossary'
 import { CompareButton } from './CompareButton'
 
@@ -178,26 +178,36 @@ export function ComparePage() {
                         return <>{money(p.fairValue)}{gap != null && <span className={cx('block text-note', gap > 0 ? 'text-up' : 'text-down')}>{gap > 0 ? '+' : '−'}{Math.abs(Math.round(gap))} %</span>}</>
                       })} />
                       <ContextRow label="Fin de contrat" values={players.map((p) => p.contractExpiration ? day(p.contractExpiration) : '–')} />
-                      {METRICS.map((m) => (
-                        <tr key={m.key}>
-                          <th scope="row" className="!text-body !font-semibold !text-fg">
-                            <span className="inline-flex items-center gap-1.5">{m.label}<InfoTip label={glossaryByKey.get(m.key)?.label ?? m.label}>{glossaryByKey.get(m.key)?.definition}</InfoTip></span>
-                          </th>
-                          {players.map((p) => {
-                            const value = p[m.key]
-                            const pct = percentiles.get(p.id)?.[m.key] ?? null
-                            return (
-                              <td key={p.id} className="relative">
-                                <span className="block font-semibold">{typeof value === 'number' ? num(value, 2) : '–'}</span>
-                                <span className="mt-1 flex items-center gap-2 text-note text-muted">
-                                  {pct != null ? `devant ${pct} %` : isGoalkeeper(p) ? 'gardien' : 'non comparé'}
-                                </span>
-                                {pct != null && <span className="mt-1 block h-1 w-full max-w-[8rem] rounded bg-raised" aria-hidden="true"><span className="block h-full rounded bg-current opacity-80" style={{ width: `${pct}%`, color: COMPARE_COLORS[players.indexOf(p) % COMPARE_COLORS.length] }} /></span>}
-                              </td>
-                            )
-                          })}
-                        </tr>
-                      ))}
+                      {METRICS.map((m) => {
+                        const values = players.map((p) => p[m.key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+                        const bestValue = values.length > 0 ? Math.max(...values) : null
+                        const hasWinner = new Set(values).size > 1
+                        return (
+                          <tr key={m.key}>
+                            <th scope="row" className="!text-body !font-semibold !text-fg">
+                              <span className="inline-flex items-center gap-1.5">{m.label}<InfoTip label={glossaryByKey.get(m.key)?.label ?? m.label}>{glossaryByKey.get(m.key)?.definition}</InfoTip></span>
+                            </th>
+                            {players.map((p) => {
+                              const value = p[m.key]
+                              const pct = percentiles.get(p.id)?.[m.key] ?? null
+                              const best = hasWinner && typeof value === 'number' && value === bestValue
+                              return (
+                                <td key={p.id} className={cx('relative', best && 'bg-accent/[0.06]')}>
+                                  <span className={cx('flex flex-wrap items-center gap-x-1.5 gap-y-0.5', best ? 'text-accent' : 'font-semibold')}>
+                                    {best && <span aria-hidden="true" className="text-[0.7em]">▲</span>}
+                                    <span className={cx(best && 'font-display text-lg font-black leading-none [font-stretch:85%]')}>{typeof value === 'number' ? num(value, 2) : '–'}</span>
+                                    {best && <><Tag tone="accent">Meilleur</Tag><span className="sr-only">sur ce critère</span></>}
+                                  </span>
+                                  <span className="mt-1 flex items-center gap-2 text-note text-muted">
+                                    {pct != null ? `devant ${pct} %` : isGoalkeeper(p) ? 'gardien' : 'non comparé'}
+                                  </span>
+                                  {pct != null && <span className="mt-1 block h-1 w-full max-w-[8rem] rounded bg-raised" aria-hidden="true"><span className="block h-full rounded bg-current opacity-80" style={{ width: `${pct}%`, color: COMPARE_COLORS[players.indexOf(p) % COMPARE_COLORS.length] }} /></span>}
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>

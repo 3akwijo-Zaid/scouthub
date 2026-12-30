@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
-import { MetricRadar, type RadarSeries } from '@/features/compare/MetricRadar'
-import { METRICS as PLAYER_METRICS, type MetricKey as PlayerMetricKey } from '@/features/players/stats'
 import { num } from '@/lib/format'
 import { remember } from '@/lib/recent'
 import { Button, EmptyState, ErrorState, LoadingRows, PageHeader, Section, Segmented, cx, showToast } from '@/ui'
 import { errorMessage, twinsForPlayer, twinsForProfile } from './api'
 import { downloadBlob, twinCardBlob } from './cardImage'
+import { Duel } from './components/Duel'
 import { FiltersBar } from './components/FiltersBar'
 import { MirrorCard } from './components/MirrorCard'
 import { ScoutedForm } from './components/ScoutedForm'
 import { TwinList } from './components/TwinList'
-import type { ScoutedProfile, TwinFilters, TwinMatch, TwinResponse } from './types'
+import type { ScoutedProfile, TwinFilters, TwinResponse } from './types'
 
 type Mode = 'player' | 'scouted'
 
@@ -169,7 +168,7 @@ export function TwinsPage() {
         {result && match && (
           <div className={cx('grid gap-10 transition-opacity', loading && 'opacity-60')}>
             <MirrorCard result={result} match={match} onDownload={download} downloading={downloading} onShare={() => void share()} />
-            <TwinRadar result={result} match={match} />
+            <Duel result={result} match={match} />
             <Section id="similaires" title={`Les ${result.twins.length} profils les plus proches`}
               note={`Sur ${num(result.candidates)} joueurs de son poste ou d’un poste voisin, avec au moins dix matchs complets.`}>
               <TwinList twins={result.twins} selected={selected} onSelect={select} />
@@ -187,41 +186,6 @@ export function TwinsPage() {
   )
 }
 
-
-function TwinRadar({ result, match }: { result: TwinResponse; match: TwinMatch }) {
-  const rows = match.breakdown
-  const empty = Object.fromEntries(PLAYER_METRICS.map((m) => [m.key, null])) as Record<PlayerMetricKey, number | null>
-  const valuesFor = (which: 'target' | 'twin'): Record<PlayerMetricKey, number | null> => {
-    const row = { ...empty }
-    for (const r of rows) row[r.key as PlayerMetricKey] = which === 'target' ? r.targetPercentile : r.twinPercentile
-    return row
-  }
-  const series: RadarSeries[] = [
-    { id: 'target', name: result.target.name, color: '#8fb0f5', values: valuesFor('target') },
-    { id: 'twin', name: match.player.name, color: '#22c55e', values: valuesFor('twin') },
-  ]
-  return (
-    <Section id="radar" title="Les deux profils en percentiles"
-      note={`Chaque axe va de 1 à 100 : le rang parmi les ${result.peers}. Plus les deux surfaces se recouvrent, plus les joueurs se ressemblent.`}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-center">
-        <div className="rounded-panel bg-mist p-2 sm:p-4">
-          <MetricRadar series={series} metrics={PLAYER_METRICS} height={360} />
-        </div>
-        <div className="grid gap-3">
-          {match.breakdown.map((b) => (
-            <div key={b.key} className="rounded-xl bg-mist p-3">
-              <p className="flex items-baseline justify-between gap-2 font-semibold">
-                <span>{b.label}</span>
-                <span className="text-note font-normal text-muted">écart {Math.abs(b.targetPercentile - b.twinPercentile)} pts</span>
-              </p>
-              <p className="mt-1 text-note text-muted">{result.target.name} : {b.targetPercentile}<sup>e</sup> · {match.player.name} : {b.twinPercentile}<sup>e</sup>{b.lost > 0 && <> · coûte {b.lost} pts au score</>}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Section>
-  )
-}
 
 function slug(s: string): string {
   return s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
