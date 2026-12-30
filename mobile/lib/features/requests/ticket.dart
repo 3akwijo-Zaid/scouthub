@@ -8,7 +8,6 @@ import '../../core/models.dart';
 import '../../shared/halftone.dart';
 import '../../shared/theme.dart';
 import '../../shared/tilt.dart';
-import '../../shared/widgets.dart';
 
 /// A request to see a player is a match ticket. The scout goes by tearing its stub off with a finger: the paper gives way
 /// tooth by tooth, and each tooth is felt. The two buttons do the same without the gesture.

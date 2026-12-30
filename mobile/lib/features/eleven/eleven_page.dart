@@ -48,7 +48,10 @@ class _ElevenPageState extends State<ElevenPage> {
     _team = firstEleven(_slots, _squad.values.toList());
     if (saved is Map && formations.containsKey(saved['formation'])) {
       final team = [for (final id in saved['team'] as List? ?? const []) id is int && _squad.containsKey(id) ? id : null];
-      if (team.length == 11 && team.any((id) => id != null)) (_formation, _team) = (saved['formation'] as String, team);
+      if (team.length == 11 && team.any((id) => id != null)) {
+        _formation = saved['formation'] as String;
+        _team = team;
+      }
     }
     _wheel = PageController(initialPage: _names.indexOf(_formation), viewportFraction: 0.42);
   }
@@ -82,7 +85,11 @@ class _ElevenPageState extends State<ElevenPage> {
   }
 
   void _swap(int from, int to) {
-    setState(() => (_team[from], _team[to]) = (_team[to], _team[from]));
+    setState(() {
+      final moved = _team[from];
+      _team[from] = _team[to];
+      _team[to] = moved;
+    });
     _keep();
   }
 

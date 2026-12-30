@@ -181,7 +181,10 @@ class _Content extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Son Statistical Twin', note: 'Gardez le doigt sur l’affiche pour le voir, ou mettez-les face à face.'),
+        SectionTitle(
+          isHeir(data.twins!) ? 'Sa relève a ${twin.player.age} ans' : 'Son Statistical Twin',
+          note: isHeir(data.twins!) ? 'Il joue déjà comme lui. Gardez le doigt sur l’affiche pour le voir apparaître.' : 'Gardez le doigt sur l’affiche pour le voir, ou mettez-les face à face.',
+        ),
         Panel(
           onTap: () => context.push('/joueurs/${data.player.id}/twin'),
           child: Column(
@@ -216,7 +219,7 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text('${special.isEmpty ? 'Là où ils sont les plus proches' : 'Ses points forts, lui puis son Twin'}, par 90 minutes.', style: type(13, color: Night.muted)),
+              Text('${special.isEmpty ? 'Là où ils sont les plus proches' : 'Ses points forts, lui puis ${isHeir(data.twins!) ? 'sa relève' : 'son Twin'}'}, par 90 minutes.', style: type(13, color: Night.muted)),
               const SizedBox(height: 14),
               Row(
                 children: [
