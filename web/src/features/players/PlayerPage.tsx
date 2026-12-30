@@ -272,7 +272,7 @@ function Performance({ player, players, ready, season }: { player: Player; playe
           </p>
         </div>
         <figure className="rounded-panel bg-mist p-2">
-          <MetricRadar series={radarSeries} metrics={METRICS} height={310} ariaLabel={`Radar des percentiles de ${player.name}`} />
+          <MetricRadar series={radarSeries} metrics={METRICS} height={310} narrow ariaLabel={`Radar des percentiles de ${player.name}`} />
           <figcaption className="px-2 pb-1 text-center text-note text-muted">Percentiles parmi les pairs sélectionnés</figcaption>
         </figure>
       </div>

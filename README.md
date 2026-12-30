@@ -1,10 +1,14 @@
 # ScoutHub
 
-> Le marché des transferts, lu comme une bourse.
+> Votre star. Et le jeune qui joue déjà comme elle.
 
-Plateforme intelligente de scouting : application web, application mobile Flutter,
-API Spring Boot, service ML (FastAPI + XGBoost + UMAP), Copilot RAG (Ollama + pgvector).
-Équipe de 3 · 17 nov → 15 déc 2026.
+ScoutHub s'adresse aux passionnés de football. On part d'un joueur qu'on aime, on découvre un jeune qui joue comme lui,
+on le suit, puis on va le voir au stade et on note ce qu'on a vu depuis son téléphone. Les rôles recruteur et analyste
+vont plus loin : remplacer un joueur, envoyer quelqu'un observer, importer et contrôler des données.
+
+Application web en React, application mobile en Flutter, API Spring Boot, service de science des données en Python
+(estimation de valeur par régression ridge, carte des styles avec UMAP et HDBSCAN) et Copilot sur les rapports
+(Ollama et pgvector). Projet réalisé à trois, de novembre à décembre 2026.
 
 ## Structure
 
@@ -13,7 +17,7 @@ scouthub/
 ├── backend/   Role A — Spring Boot API (Java 21, Gradle)
 ├── web/       Role B — React + TypeScript + Vite + deck.gl
 ├── mobile/    Role B — Flutter
-├── ml/        Role C — Python, FastAPI, XGBoost, UMAP, pgvector
+├── ml/        Role C — Python, FastAPI, scikit-learn, UMAP, HDBSCAN
 ├── infra/     Nginx, Prometheus, Grafana configs
 ├── docs/api/  OpenAPI contract (mock with Prism)
 └── docker-compose.yml
@@ -186,7 +190,7 @@ marqueurs `[n]`, une ligne déterministe `Sources : [1] titre ; …` est ajouté
 |------|---------------|
 | A — Backend | Spring Boot API, auth, PostgreSQL + pgvector, Ollama RAG, CI/CD |
 | B — Web + Mobile | React (Galaxy, Fair Value, Copilot UI), Flutter (rapports, watchlist) |
-| C — Data + ML | Données Transfermarkt/FBref, XGBoost + SHAP, UMAP, FastAPI |
+| C — Data + ML | Données Transfermarkt/FBref, régression ridge, UMAP et HDBSCAN, FastAPI |
 
 ## Conventions
 

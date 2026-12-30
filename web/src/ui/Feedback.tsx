@@ -43,7 +43,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
       <Shirt kit="empty-dark" className="h-14 w-16 shrink-0" />
       <div className="flex-1">
         <h2 className="text-section">{title}</h2>
-        {children && <p className="mt-1 max-w-[60ch] text-muted">{children}</p>}
+        {children && <div className="mt-1 max-w-[60ch] text-muted">{children}</div>}
       </div>
       {action}
     </div>
