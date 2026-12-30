@@ -72,10 +72,18 @@ export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('f
   )
 }
 
-/** Endless strip. The copy that closes the loop is hidden from assistive technology and from the Tab key. */
+/** Endless strip. The copy that closes the loop is hidden from assistive technology and from the Tab key,
+ *  but it must still answer the pointer: inert would swallow hover and clicks on half the strip. */
 export function Marquee({ children, seconds = 40, reverse = false, className }: { children: ReactNode; seconds?: number; reverse?: boolean; className?: string }) {
   const copy = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (copy.current) copy.current.inert = true })
+  useEffect(() => {
+    const el = copy.current
+    if (!el) return
+    const focusables = [...el.querySelectorAll<HTMLElement>('a, button, input, select, textarea, [tabindex]')]
+    const had = focusables.map((n) => n.getAttribute('tabindex'))
+    focusables.forEach((n) => n.setAttribute('tabindex', '-1'))
+    return () => focusables.forEach((n, i) => { if (had[i] == null) n.removeAttribute('tabindex'); else n.setAttribute('tabindex', had[i]!) })
+  })
   return (
     <div className={cx('sh-pausable overflow-hidden', className)}>
       <div className="sh-marquee" data-reverse={reverse || undefined} style={{ '--t': `${seconds}s` } as CSSProperties}>
