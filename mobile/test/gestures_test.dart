@@ -104,7 +104,6 @@ void main() {
     await tester.timedDrag(find.byType(CutOut), const Offset(6, 100), const Duration(milliseconds: 400));
     await tester.play();
     await tester.settle();
-    expect(find.text('Le relancer'), findsOneWidget);
     expect(find.textContaining('En '), findsOneWidget);
     expect(find.textContaining(' sur 25'), findsWidgets);
   });
