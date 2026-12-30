@@ -39,7 +39,10 @@ export function Why({ result, match }: { result: TwinResponse; match: TwinMatch 
               <ul className="grid gap-2.5">
                 {apart.map((m) => (
                   <li key={m.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line/15 pb-2 last:border-0 last:pb-0">
-                    <span><strong className="font-semibold">{m.label}</strong> : {num(m.twinValue, 2)} <span className="text-muted">contre {num(m.targetValue, 2)}</span></span>
+                    <span>
+                      <strong className="font-semibold">{m.label}</strong> : <span className="font-semibold text-sky">{num(m.targetValue, 2)}</span>{' '}
+                      <span className="text-muted">contre</span> <span className="font-semibold text-accent">{num(m.twinValue, 2)}</span>
+                    </span>
                     <span className="whitespace-nowrap rounded bg-warn/10 px-1.5 py-0.5 text-note font-bold text-warn">−{num(m.lost, 1)} pts</span>
                   </li>
                 ))}
@@ -74,15 +77,15 @@ function Reason({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** One statistic, both values on the same scale: the ranks inside the role. */
+/** One statistic, both values on the same scale: the player we start from first and larger, then his twin. */
 function Shared({ m, target, twin, peers }: { m: MetricGap; target: string; twin: string; peers: string }) {
   return (
     <li>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span className="font-semibold">{m.label}</span>
         <span className="flex items-baseline gap-1.5 font-display leading-none [font-stretch:75%]">
-          <span className="text-3xl font-black text-accent sm:text-4xl"><span className="sr-only">{twin} : </span>{num(m.twinValue, 2)}</span>
-          <span className="font-sans text-note font-semibold text-muted">contre <span className="sr-only">{target} : </span>{num(m.targetValue, 2)}</span>
+          <span className="text-3xl font-black text-sky sm:text-4xl"><span className="sr-only">{target} : </span>{num(m.targetValue, 2)}</span>
+          <span className="font-sans text-note font-semibold text-muted">contre <span className="font-display text-lg font-black leading-none text-accent [font-stretch:75%] sm:text-xl"><span className="sr-only">{twin} : </span>{num(m.twinValue, 2)}</span></span>
         </span>
       </div>
       <span className="relative mt-2.5 block h-2.5 rounded-full bg-bg/80" aria-hidden="true">
@@ -90,8 +93,8 @@ function Shared({ m, target, twin, peers }: { m: MetricGap; target: string; twin
         <Mark at={m.twinPercentile} className="bg-accent" />
       </span>
       <p className="mt-2 text-note text-muted">
-        Devant <strong className="font-semibold text-accent">{Math.round(m.twinPercentile)} %</strong> des {peers}
-        {Math.round(m.targetPercentile) !== Math.round(m.twinPercentile) && <> · {target} devant <strong className="font-semibold text-sky">{Math.round(m.targetPercentile)} %</strong></>}
+        <strong className="font-semibold text-fg">{target}</strong> devant <strong className="font-semibold text-sky">{Math.round(m.targetPercentile)} %</strong> des {peers}
+        {Math.round(m.targetPercentile) !== Math.round(m.twinPercentile) && <> · {twin} devant <strong className="font-semibold text-accent">{Math.round(m.twinPercentile)} %</strong></>}
       </p>
     </li>
   )
