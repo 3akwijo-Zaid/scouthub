@@ -20,6 +20,7 @@ import {
 import { getPlayer, type Player } from './api'
 import { PeerStrip } from './components/PeerStrip'
 import { ThisSeason } from './components/ThisSeason'
+import { VirtualTransfer } from './components/VirtualTransfer'
 import { spotFor } from './roles'
 import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueRange, type MetricKey } from './stats'
 import { usePlayers } from './store'
@@ -167,6 +168,7 @@ export function PlayerPage() {
           <Reports player={player} />
         </div>
       </div>
+      {status === 'ready' && <VirtualTransfer player={player} players={players} />}
       <PlayerObservations playerId={player.id} />
     </>
   )
