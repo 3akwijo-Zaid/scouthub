@@ -74,7 +74,7 @@ services:
       ML_VALUE_ENABLED:           ${ML_VALUE_ENABLED:-true}
       ML_CONNECT_TIMEOUT_MS:      ${ML_CONNECT_TIMEOUT_MS:-500}
       ML_READ_TIMEOUT_MS:         ${ML_READ_TIMEOUT_MS:-2000}
-      FAIR_VALUE_SIGNAL_TOLERANCE: ${FAIR_VALUE_SIGNAL_TOLERANCE:-0.20}
+      FAIR_VALUE_MARGIN: ${FAIR_VALUE_MARGIN:-2.0}
       # Optional: only needed for POST /reports and POST /copilot/ask (Scout Copilot).
       # The ollama service is in the "ai" profile: docker compose --profile ai up -d
       OLLAMA_URL:                 http://ollama:11434

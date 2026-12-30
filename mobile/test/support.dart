@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/app.dart';
 import 'package:scouthub_mobile/core/api_client.dart';
 import 'package:scouthub_mobile/core/outbox.dart';
+import 'package:scouthub_mobile/core/pocket.dart';
 import 'package:scouthub_mobile/core/session.dart';
 import 'package:scouthub_mobile/features/watchlist/watchlist.dart';
 import 'package:scouthub_mobile/shared/halftone.dart';
@@ -75,8 +76,9 @@ class Bench {
   static Future<Bench> create({bool loggedIn = true, Map<String, Object> preferences = const {}}) async {
     SharedPreferences.setMockInitialValues(preferences);
     final stored = await SharedPreferences.getInstance(), server = FakeServer();
-    final api = ApiClient(stored, dio: Dio()..httpClientAdapter = server), vault = MemoryVault(loggedIn ? savedSession : null);
-    final session = Session(api, vault), folder = Directory.systemTemp.createTempSync('scouthub');
+    final folder = Directory.systemTemp.createTempSync('scouthub');
+    final api = ApiClient(stored, dio: Dio()..httpClientAdapter = server, pocket: Pocket(folder)), vault = MemoryVault(loggedIn ? savedSession : null);
+    final session = Session(api, vault);
     await session.restore();
     return Bench._(server, api, vault, session, Outbox(api, stored, () async => folder), Watchlist(api), folder);
   }

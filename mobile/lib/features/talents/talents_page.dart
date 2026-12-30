@@ -43,7 +43,8 @@ class _TalentsPageState extends State<TalentsPage> {
       _at = 0;
     });
     try {
-      final page = await Services.of(context).api.get<Json>('/talents', query: {'maxAge': age, 'limit': 40});
+      final api = Services.of(context).api, page = await api.kept<Json>('/talents', query: {'maxAge': age, 'limit': 40});
+      api.pocket?.know(page['talents'] as List);
       if (!mounted || age != _age) return;
       setState(() {
         _all = [for (final t in page['talents'] as List) Talent.fromJson(t as Json)];

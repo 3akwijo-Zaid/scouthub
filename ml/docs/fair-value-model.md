@@ -48,9 +48,10 @@ The current committed artifact was trained with reference date `2026-12-28` on
 | Median absolute percentage error (€) | 33.31 % |
 | Predictions within ±20 % | 29.79 % |
 
-These are baseline indicators, not a claim of exact transfer valuations. The ±20 %
-backend signal tolerance is intentionally wider than the model's typical error, and
-players without complete features stay unenriched (`fairValue` / `signal` omitted).
+These are baseline indicators, not a claim of exact transfer valuations. The model is
+typically wrong by a third, so the backend reads its estimate as a range, from half to twice
+the value (`FAIR_VALUE_MARGIN = 2`), and only speaks when the market value is outside it. Players
+without complete features stay unenriched (`fairValue` / `signal` omitted).
 
 ## Serving behavior
 

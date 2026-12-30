@@ -130,13 +130,16 @@ class SectionTitle extends StatelessWidget {
 
 /// Loads something, then shows it. Errors say what happened and offer to try again.
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder, this.refresh});
+  const Loader({super.key, required this.load, required this.builder, this.refresh, this.waiting});
 
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
 
   /// Loads again each time it notifies.
   final Listenable? refresh;
+
+  /// Shown before the first answer, instead of a spinner.
+  final Widget? waiting;
 
   @override
   State<Loader<T>> createState() => _LoaderState<T>();
@@ -184,6 +187,7 @@ class _LoaderState<T> extends State<Loader<T>> {
     if (_error != null) {
       return Empty(title: 'Rien n’est arrivé', text: '$_error', action: OutlinedButton(onPressed: _reload, child: const Text('Réessayer')));
     }
+    if (widget.waiting != null) return widget.waiting!;
     return const Center(child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: Night.accent, semanticsLabel: 'Chargement')));
   }
 }
@@ -306,6 +310,55 @@ class FollowButton extends StatelessWidget {
       },
     );
   }
+}
+
+/// One choice among a few.
+class PickChip extends StatelessWidget {
+  const PickChip({super.key, required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ChoiceChip(
+    label: Text(label),
+    selected: selected,
+    showCheckmark: false,
+    labelStyle: type(14, weight: 700, color: selected ? Night.bg : Night.fg),
+    selectedColor: Night.accent,
+    backgroundColor: Night.raised,
+    side: BorderSide.none,
+    shape: const StadiumBorder(),
+    onSelected: (_) => onTap(),
+  );
+}
+
+/// Says that the page comes from the phone, as long as the server does not answer.
+class OfflineNote extends StatelessWidget {
+  const OfflineNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: Services.of(context).api.offline,
+    builder: (context, offline, _) => AnimatedSize(
+      duration: calm(context) ? Duration.zero : const Duration(milliseconds: 260),
+      child: !offline
+          ? const SizedBox(width: double.infinity)
+          : Container(
+              width: double.infinity,
+              color: Night.raised,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.cloud_off_rounded, size: 18, color: Night.warn),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('Hors ligne : vous voyez ce que le téléphone a gardé.', style: type(13, height: 1.3))),
+                ],
+              ),
+            ),
+    ),
+  );
 }
 
 /// Coloured label of a scout's opinion or of a change.

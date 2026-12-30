@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { getPlayer, type Player } from '@/features/players/api'
-import { METRICS, ageOf, isGoalkeeper, metricValues, percentile, valueGap, type MetricKey } from '@/features/players/stats'
+import { METRICS, ageOf, isGoalkeeper, metricValues, percentile, valueRange, type MetricKey } from '@/features/players/stats'
 import { usePlayers } from '@/features/players/store'
 import { day, leagueLabel, money, num, roleLabel } from '@/lib/format'
 import { COMPARE_COLORS, MetricRadar, colorFor, type RadarSeries } from './MetricRadar'
@@ -173,10 +173,7 @@ export function ComparePage() {
                       <ContextRow label="Âge" values={players.map((p) => ageOf(p) ?? '–')} />
                       <ContextRow label="Minutes" values={players.map((p) => num(p.minutes))} />
                       <ContextRow label="Valeur marchande" values={players.map((p) => money(p.marketValue))} />
-                      <ContextRow label="Juste valeur" values={players.map((p) => {
-                        const gap = valueGap(p)
-                        return <>{money(p.fairValue)}{gap != null && <span className={cx('block text-note', gap > 0 ? 'text-up' : 'text-down')}>{gap > 0 ? '+' : '−'}{Math.abs(Math.round(gap))} %</span>}</>
-                      })} />
+                      <ContextRow label="Juste valeur" values={players.map((p) => valueRange(p.fairValue))} />
                       <ContextRow label="Fin de contrat" values={players.map((p) => p.contractExpiration ? day(p.contractExpiration) : '–')} />
                       {METRICS.map((m) => {
                         const values = players.map((p) => p[m.key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))

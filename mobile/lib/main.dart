@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/api_client.dart';
 import 'core/outbox.dart';
+import 'core/pocket.dart';
 import 'core/session.dart';
 import 'features/watchlist/watchlist.dart';
 import 'shared/halftone.dart';
@@ -16,11 +17,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
-  final preferences = await SharedPreferences.getInstance();
-  final api = ApiClient(preferences);
+  final preferences = await SharedPreferences.getInstance(), documents = await getApplicationDocumentsDirectory();
+  final api = ApiClient(preferences, pocket: Pocket(documents));
   final session = Session(api, SecureVault());
   await session.restore();
-  final outbox = Outbox(api, preferences, getApplicationDocumentsDirectory);
+  final outbox = Outbox(api, preferences, () async => documents);
   final watchlist = Watchlist(api), pictures = Pictures(api), tilt = Tilt();
   runApp(ScoutHubApp(
     services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, pictures: pictures, tilt: tilt, child: child),

@@ -7,8 +7,8 @@ import { cx, ErrorState, Icon, PageSpinner, PHONE, PlayerPhoto, showToast, useMe
 import { galaxyErrorMessage, getGalaxy } from './api'
 import { GalaxyMap, type Focus } from './components/GalaxyMap'
 import { PlayerDetail } from './components/PlayerDetail'
-import { ZoneCompare } from './components/ZoneCompare'
 import { buildZones, POSITION_ORDER, positionMeta, type Zone } from './format'
+import { buildMatrix } from './matrix'
 import type { GalaxyPlayer, GalaxyResponse } from './types'
 
 /** Player Galaxy: every outfield player placed next to those who play like him. ?player=id opens on one of them. */
@@ -22,7 +22,7 @@ export function GalaxyPage() {
   const [position, setPosition] = useState('')
   const [league, setLeague] = useState('')
   const [zone, setZone] = useState<Zone | null>(null)
-  const [zoneView, setZoneView] = useState<'map' | 'compare'>('map')
+  const [zoneView, setZoneView] = useState<'map' | 'matrix'>('map')
   const [focus, setFocus] = useState<Focus | null>(null)
   const [matches, setMatches] = useState<TwinMatch[] | null>(null)
   const [listOpen, setListOpen] = useState(false)
@@ -83,21 +83,26 @@ export function GalaxyPage() {
     setParams(p ? { player: String(p.id) } : {}, { replace: true })
   }
   const pickZone = (z: Zone) => {
-    setZoneView('map')
-    if (zone?.id === z.id) { setZone(null); return }
+    if (zone?.id === z.id) { setZone(null); setZoneView('map'); return }
     setZone(z)
+    // in the abilities matrix, picking another zone keeps the same dimension open
+    if (zoneView !== 'matrix') setZoneView('map')
     setFocus({ x: z.x, y: z.y, closer: 1.1, nonce: Date.now() })
   }
+  const clearZone = () => { setZone(null); setZoneView('map') }
+  const filtered = Boolean(position || league)
+  const inMatrix = Boolean(zone && !selected && zoneView === 'matrix')
+  const zoneMembers = useMemo(() => (zone ? players.filter((p) => p.cluster === zone.id && lit.has(p.id)).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)) : []), [zone, players, lit])
+  const matrix = useMemo(() => (inMatrix && zone ? buildMatrix(zone, zoneMembers, phone) : null), [inMatrix, zone, zoneMembers, phone])
   const inset = useMemo(() => {
+    if (inMatrix) return phone ? { left: 12, right: 12, top: 12, bottom: 92 } : { left: 360, right: 32, top: 32, bottom: 72 }
     if (phone) {
       if (selected) return { left: 12, right: 12, top: 110, bottom: 336 }
       return { left: 12, right: 12, top: 96, bottom: zone ? 176 : 96 }
     }
     if (selected) return { left: 28, right: 388, top: 150, bottom: 64 }
     return { left: 360, right: 32, top: 32, bottom: 72 }
-  }, [phone, selected, zone])
-  const filtered = Boolean(position || league)
-  const zoneMembers = useMemo(() => (zone ? players.filter((p) => p.cluster === zone.id && lit.has(p.id)).sort((a, b) => (b.marketValue ?? 0) - (a.marketValue ?? 0)) : []), [zone, players, lit])
+  }, [inMatrix, phone, selected, zone])
   const shownZones = useMemo(() => (zoneQuery.trim() ? zones.filter((z) => z.name.toLowerCase().includes(zoneQuery.trim().toLowerCase())) : zones).slice(0, 12), [zones, zoneQuery])
   // the map draws its names and flies to a player around these boxes: they are the space the panels really take
   useEffect(() => {
@@ -125,7 +130,7 @@ export function GalaxyPage() {
     schedule()
     window.addEventListener('resize', schedule)
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', schedule) }
-  }, [data, selected, zone, phone, listOpen, query, zoneQuery, position, league, filtered, zoneMembers.length, matches])
+  }, [data, selected, zone, zoneView, inMatrix, phone, listOpen, query, zoneQuery, position, league, filtered, zoneMembers.length, matches])
 
   const reset = () => {
     setQuery(''); setPosition(''); setLeague(''); setZone(null); setZoneView('map'); setMatches(null); setResetNonce((n) => n + 1)
@@ -135,12 +140,12 @@ export function GalaxyPage() {
   const chip = (on: boolean) => cx('flex h-9 items-center gap-2 rounded-full px-3 text-note font-bold transition-colors', on ? 'bg-fg text-bg' : 'bg-mist/90 hover:bg-raised')
 
   return (
-    <div ref={frameRef} className="relative h-[calc(100dvh-8rem)] min-h-[30rem] overflow-hidden md:h-[calc(100dvh-4rem)]">
+    <div ref={frameRef} className="relative h-[calc(100dvh-8rem)] min-h-[30rem] overflow-hidden bg-[radial-gradient(90%_80%_at_55%_45%,#16223f_0%,rgb(var(--sh-bg))_70%)] md:h-[calc(100dvh-4rem)]">
       {error ? <div className="p-6"><ErrorState onRetry={() => setReload((n) => n + 1)}>{error}</ErrorState></div> : !data ? <PageSpinner label="La carte se dessine…" /> : (
-        <GalaxyMap players={players} zones={zones} lit={lit} filtered={filtered} zone={zone?.id ?? null} selected={selected} twins={twins} focus={focus} resetNonce={resetNonce} inset={inset} blocked={overlays} onSelect={select} onZone={pickZone} />
+        <GalaxyMap players={players} zones={zones} lit={lit} filtered={filtered} zone={zone?.id ?? null} selected={selected} twins={twins} focus={focus} resetNonce={resetNonce} inset={inset} blocked={overlays} matrix={matrix} onSelect={select} onZone={pickZone} />
       )}
 
-      <div data-galaxy-overlay className="pointer-events-none absolute inset-x-4 top-4 z-30 md:left-10 md:right-auto md:top-7 md:w-[25rem]">
+      {!inMatrix && <div data-galaxy-overlay className="pointer-events-none absolute inset-x-4 top-4 z-30 md:left-10 md:right-auto md:top-7 md:w-[25rem]">
         <h1 className={cx('is-in font-black leading-[0.86] tracking-[-0.05em] text-[clamp(2.25rem,5vw,5rem)]', phone && selected && 'sr-only')}><WipeLines lines={['Player Galaxy']} /></h1>
         {data && (
           <div className="pointer-events-auto mt-3 md:mt-4">
@@ -169,9 +174,9 @@ export function GalaxyPage() {
                 <option value="">Tous les championnats</option>{leagues.map((l) => <option key={l} value={l}>{leagueLabel(l)}</option>)}
               </select>
             </div>}
-            {(filtered || zone) && !selected && (
+            {filtered && !selected && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <p className="text-note font-semibold" aria-live="polite">{plural(lit.size, 'joueur allumé', 'joueurs allumés')}</p>
+                <p className="text-note font-semibold" aria-live="polite">{plural(zone ? zoneMembers.length : lit.size, 'joueur allumé', 'joueurs allumés')}</p>
                 <button type="button" onClick={resetView} className="text-note font-semibold text-accent hover:underline">Réinitialiser</button>
               </div>
             )}
@@ -183,25 +188,51 @@ export function GalaxyPage() {
             )}
           </div>
         )}
-      </div>
+      </div>}
 
-      {zone && !selected && phone && (
+      {inMatrix && !phone && zone && (
+        <div data-galaxy-overlay className="pointer-events-none absolute left-10 top-7 z-30 w-[19rem]">
+          <p className="text-note font-bold text-accent">Player Galaxy · {zone.name}</p>
+          <h1 className="mt-1 font-display text-[2.5rem] font-black leading-[0.88] tracking-[-0.045em]">Matrice des forces</h1>
+          <p className="mt-3 text-note text-muted">Chaque étoile est un joueur de la zone, placé dans son domaine. Plus elle s’éloigne du centre, plus elle domine les deux statistiques de ce domaine.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-note text-muted" aria-label="Couleur des étoiles par poste">
+            {POSITION_ORDER.map((p) => (
+              <span key={p} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: positionMeta(p).hex }} aria-hidden="true" />{positionMeta(p).label}</span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {zone && !selected && phone && !inMatrix && (
         <div data-galaxy-overlay className="absolute bottom-4 left-4 right-40 z-20 rounded-2xl bg-accent p-4 text-bg" aria-live="polite">
           <p className="font-display text-2xl font-black leading-none tracking-[-0.04em]">{zone.name}</p>
           <p className="mt-1.5 text-note font-medium">{plural(zone.size, 'joueur')}. {zone.text}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setZoneView('compare')}
+            <button type="button" onClick={() => { setListOpen(false); setZoneView('matrix') }}
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-bg px-3 text-note font-bold text-fg transition-colors hover:bg-mist">
               Comparer les joueurs<Icon name="compare" className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => setZone(null)} className="h-9 rounded-full px-2 text-note font-bold text-bg underline decoration-1 underline-offset-2">
+            <button type="button" onClick={clearZone} className="h-9 rounded-full px-2 text-note font-bold text-bg underline decoration-1 underline-offset-2">
               Tout rallumer
             </button>
           </div>
         </div>
       )}
 
-      {phone && listOpen && !selected && (
+      {zone && !selected && phone && inMatrix && (
+        <div data-galaxy-overlay className="absolute bottom-4 left-4 right-40 z-20 flex items-center gap-2 rounded-2xl bg-accent px-3 py-2 text-bg" aria-live="polite">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-base font-black leading-tight tracking-[-0.03em]">{zone.name}</p>
+            <p className="truncate text-[0.68rem] font-semibold opacity-80">Matrice · plus loin du centre = plus fort</p>
+          </div>
+          <button type="button" onClick={() => setZoneView('map')}
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-bg px-2.5 text-note font-bold text-fg transition-colors hover:bg-mist">
+            <Icon name="back" className="h-3.5 w-3.5" />Carte
+          </button>
+        </div>
+      )}
+
+      {phone && listOpen && !selected && !inMatrix && (
         <div data-galaxy-overlay className="absolute inset-x-3 bottom-3 top-40 z-20 flex flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl shadow-black/50">
           <div className="flex items-center justify-between gap-2 border-b border-line/20 px-4 py-2.5">
             <span className="font-semibold">Joueurs allumés ({lit.size})</span>
@@ -219,7 +250,7 @@ export function GalaxyPage() {
       )}
 
       {data && !selected && !phone && (
-        <aside data-galaxy-overlay className="absolute bottom-6 left-10 z-20 flex max-h-[calc(100%-25rem)] w-72 flex-col rounded-2xl bg-surface/95 p-3 shadow-xl shadow-black/40 backdrop-blur" aria-label="Zones de la carte">
+        <aside data-galaxy-overlay className="absolute bottom-6 left-10 z-20 flex max-h-[calc(100%-26.5rem)] w-72 flex-col rounded-2xl bg-surface/95 p-3 shadow-xl shadow-black/40 backdrop-blur" aria-label="Zones de la carte">
           <div className="flex shrink-0 items-center justify-between gap-2">
             <h2 className="text-base font-bold">Zones</h2>
             {(zone || filtered) && <button type="button" onClick={reset} className="text-note font-semibold text-accent hover:underline">Réinitialiser</button>}
@@ -229,12 +260,13 @@ export function GalaxyPage() {
             <div className="mt-2 shrink-0 rounded-xl bg-accent p-2.5 text-bg">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="font-display text-xl font-black leading-none tracking-[-0.04em]">{zone.name}</p>
-                <button type="button" onClick={() => setZone(null)} className="shrink-0 text-note font-bold underline decoration-1 underline-offset-2">Tout rallumer</button>
+                <button type="button" onClick={clearZone} className="shrink-0 text-note font-bold underline decoration-1 underline-offset-2">Tout rallumer</button>
               </div>
               <p className="mt-1.5 text-note font-medium leading-snug">{plural(zone.size, 'joueur')}. {zone.text}</p>
-              <button type="button" onClick={() => setZoneView('compare')}
+              <button type="button" onClick={() => setZoneView(zoneView === 'matrix' ? 'map' : 'matrix')}
                 className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-full bg-bg px-3 text-note font-bold text-fg transition-colors hover:bg-mist">
-                Comparer les joueurs<Icon name="compare" className="h-4 w-4" />
+                {zoneView === 'matrix' ? 'Retour à la carte' : 'Comparer les joueurs'}
+                <Icon name={zoneView === 'matrix' ? 'back' : 'compare'} className="h-4 w-4" />
               </button>
             </div>
           )}
@@ -279,9 +311,6 @@ export function GalaxyPage() {
         </details>
       )}
 
-      {data && zone && !selected && zoneView === 'compare' && (
-        <ZoneCompare key={zone.id} zone={zone} players={zoneMembers} total={zone.size} filtered={filtered} onBack={() => setZoneView('map')} onSelect={select} />
-      )}
     </div>
   )
 }

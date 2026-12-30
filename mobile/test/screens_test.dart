@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/app.dart';
 import 'package:scouthub_mobile/features/observations/zones.dart';
+import 'package:scouthub_mobile/features/watchlist/followed_card.dart';
 
 import 'support.dart';
 
@@ -64,5 +65,31 @@ void main() {
   testWidgets('players', (t) => shoot(t, '8_joueurs', '/joueurs'));
   testWidgets('watchlist', (t) => shoot(t, '9_suivis', '/suivis'));
   testWidgets('notebook', (t) => shoot(t, '10_carnet', '/carnet'));
+  testWidgets('twin', (t) => shoot(t, '12_twin', '/joueurs/${id('mbappe')}/twin'));
+  testWidgets('twin, dragged', (t) => shoot(t, '13_twin_glisse', '/joueurs/${id('mbappe')}/twin', before: () async {
+    await t.drag(find.byIcon(Icons.compare_arrows_rounded), const Offset(-110, 0));
+    await t.pump(const Duration(milliseconds: 300));
+  }));
+  testWidgets('share card', (t) => shoot(t, '14_partager', '/joueurs/${id('mbappe')}/twin', before: () async {
+    await t.tap(find.text('Partager'));
+    await t.settle(6);
+  }));
+  testWidgets('followed, pulled', (t) => shoot(t, '15_suivi_glisse', '/suivis', before: () async {
+    final finger = await t.startGesture(t.getCenter(find.byType(FollowedCard).at(1)));
+    await finger.moveBy(const Offset(40, 0));
+    await finger.moveBy(const Offset(110, 0));
+    await t.pump(const Duration(milliseconds: 200));
+    addTearDown(finger.cancel);
+  }));
+  testWidgets('followed, edited', (t) => shoot(t, '16_suivi_modifie', '/suivis', before: () async {
+    await t.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await t.settle();
+  }));
+  testWidgets('poster in the air', (t) => shoot(t, '17_affiche_en_vol', '/joueurs', before: () async {
+    await t.tap(find.text('Lamine Yamal'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 30));
+    await t.pump(const Duration(milliseconds: 200));
+  }));
   testWidgets('profile', (t) => shoot(t, '11_profil', '/profil'));
 }

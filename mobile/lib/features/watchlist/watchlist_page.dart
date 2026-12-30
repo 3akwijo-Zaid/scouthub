@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
-import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import 'followed_card.dart';
 
 const _news = {
   'VALUE_UP': 'Sa valeur monte',
@@ -15,9 +15,16 @@ const _news = {
   'FORM_DOWN': 'Il produit moins',
 };
 
-/// Followed players, and what changed for them.
-class WatchlistPage extends StatelessWidget {
+/// Followed players, how far the club is with each, and what changed for them.
+class WatchlistPage extends StatefulWidget {
   const WatchlistPage({super.key});
+
+  @override
+  State<WatchlistPage> createState() => _WatchlistPageState();
+}
+
+class _WatchlistPageState extends State<WatchlistPage> {
+  Stage? _only;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +65,9 @@ class WatchlistPage extends StatelessWidget {
       );
     }
     final fresh = [...alerts.where((a) => !a.read), ...alerts.where((a) => a.read)].take(6).toList();
+    final stages = [for (final s in Stage.values) (s, items.where((i) => i.status == s).length)].where((s) => s.$2 > 0).toList();
+    final only = stages.any((s) => s.$1 == _only) ? _only : null; // the last one may have moved on
+    final shown = items.where((i) => only == null || i.status == only).toList();
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
       children: [
@@ -72,37 +82,26 @@ class WatchlistPage extends StatelessWidget {
               itemBuilder: (context, i) => _alert(context, fresh[i]),
             ),
           ),
-        if (fresh.isNotEmpty) const SizedBox(height: 16),
-        for (final (i, p) in items.indexed)
-          Rise(
-            order: i.clamp(0, 8),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Panel(
-                padding: const EdgeInsets.all(11),
-                onTap: () => context.push('/joueurs/${p.playerId}'),
-                child: Row(
-                  children: [
-                    Avatar(face: (id: p.playerId, name: p.name), size: 54),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(p.name, style: type(17, weight: 760)),
-                          Text([f.role(p.position), ?p.club, if (p.age != null) '${p.age} ans'].where((s) => s.isNotEmpty).join(', '), style: type(13.5, color: Night.muted, height: 1.35)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [if (p.marketValue != null) Text(f.money(p.marketValue), style: type(14.5, weight: 760)), Delta(p.valueChangePct)],
-                    ),
-                  ],
-                ),
-              ),
+        if (stages.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                PickChip(label: 'Tous', selected: only == null, onTap: () => setState(() => _only = null)),
+                for (final (s, count) in stages) PickChip(label: '${s.label} $count', selected: only == s, onTap: () => setState(() => _only = s)),
+              ],
             ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 10),
+          child: Text('Glissez une carte à droite pour avancer d’une étape, à gauche pour écarter.', style: type(13, color: Night.muted, height: 1.4)),
+        ),
+        for (final (i, p) in shown.indexed)
+          Rise(
+            key: ValueKey(p.playerId),
+            order: i.clamp(0, 8),
+            child: Padding(padding: const EdgeInsets.only(bottom: 8), child: FollowedCard(item: p)),
           ),
       ],
     );

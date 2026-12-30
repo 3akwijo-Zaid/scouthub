@@ -208,7 +208,7 @@ components:
         age:          { type: integer }
         marketValue:  { type: number, description: "Current Transfermarkt value in €" }
         fairValue:    { type: number, description: "Model predicted value in € from the ML service; omitted when the model is disabled, unavailable or has no prediction" }
-        signal:       { type: string, enum: [UNDERVALUED, OVERVALUED, FAIR], description: "Derived from fairValue vs marketValue with FAIR_VALUE_SIGNAL_TOLERANCE (default 0.20); omitted when fairValue or marketValue is missing" }
+        signal:       { type: string, enum: [UNDERVALUED, OVERVALUED, FAIR], description: "UNDERVALUED when marketValue is below fairValue / FAIR_VALUE_MARGIN (default 2), OVERVALUED above fairValue x FAIR_VALUE_MARGIN; omitted when fairValue or marketValue is missing" }
         subPosition:  { type: string, description: "e.g. Centre-Forward, Right-Back" }
         foot:         { type: string }
         heightCm:     { type: integer }

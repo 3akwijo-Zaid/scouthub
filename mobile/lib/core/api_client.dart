@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'pocket.dart';
+
 /// Error shown as is: the API writes its messages for the user (RFC 7807, `detail`).
 class ApiError implements Exception {
   const ApiError(this.message, {this.status});
@@ -22,7 +24,7 @@ bool get onIphone => defaultTargetPlatform == TargetPlatform.iOS;
 
 /// One HTTP client for the app: address of the server, token on every request, readable errors.
 class ApiClient {
-  ApiClient(this._preferences, {Dio? dio}) : _dio = dio ?? Dio() {
+  ApiClient(this._preferences, {Dio? dio, this.pocket}) : _dio = dio ?? Dio() {
     _dio.options
       ..baseUrl = _preferences.getString(_key) ?? _default
       ..connectTimeout = const Duration(seconds: 6)
@@ -39,6 +41,13 @@ class ApiClient {
   final Dio _dio;
   final SharedPreferences _preferences;
 
+  /// Answers kept in the phone, for when the server cannot be reached.
+  final Pocket? pocket;
+
+  /// True since the server stopped answering: what is on screen comes from the phone.
+  final offline = ValueNotifier(false);
+  DateTime _lost = DateTime(2000);
+
   String? token;
 
   /// Called when the server refuses the token of a logged-in user.
@@ -50,7 +59,9 @@ class ApiClient {
   bool get serverChosen => _built.isNotEmpty || _preferences.containsKey(_key);
 
   Future<void> setServer(String typed) async {
+    final before = server;
     _dio.options.baseUrl = normalise(typed);
+    if (server != before) pocket?.clear();
     await _preferences.setString(_key, server);
   }
 
@@ -71,8 +82,30 @@ class ApiClient {
 
   Future<T> get<T>(String path, {Map<String, Object?>? query}) => _send('GET', path, query: query);
   Future<T> post<T>(String path, [Object? body]) => _send('POST', path, body: body);
+  Future<T> patch<T>(String path, [Object? body]) => _send('PATCH', path, body: body);
   Future<T> put<T>(String path, [Object? body]) => _send('PUT', path, body: body);
   Future<T> delete<T>(String path) => _send('DELETE', path);
+
+  /// Like [get], but the answer stays in the phone and is given again when the server cannot be reached.
+  Future<T> kept<T>(String path, {Map<String, Object?>? query}) async {
+    final key = keyOf(path, query);
+    // a weak network takes seconds to fail: do not make every page wait for it
+    if (offline.value && DateTime.now().difference(_lost) < const Duration(seconds: 15)) {
+      final known = pocket?.find(key);
+      if (known is T) return known;
+    }
+    try {
+      final answer = await get<T>(path, query: query);
+      pocket?.keep(key, answer);
+      return answer;
+    } on ApiError catch (e) {
+      final known = e.offline ? pocket?.find(key) : null;
+      if (known is T) return known;
+      rethrow;
+    }
+  }
+
+  static String keyOf(String path, [Map<String, Object?>? query]) => [path, for (final e in (query ?? const <String, Object?>{}).entries) '${e.key}=${e.value}'].join(' ');
 
   Future<T> _send<T>(String method, String path, {Object? body, Map<String, Object?>? query}) async {
     final sent = token;
@@ -86,9 +119,12 @@ class ApiClient {
         },
         options: Options(method: method, headers: {if (sent != null) 'Authorization': 'Bearer $sent'}),
       );
+      offline.value = false;
       return response.data as T;
     } on DioException catch (e) {
       final status = e.response?.statusCode;
+      offline.value = status == null;
+      if (status == null) _lost = DateTime.now();
       if (status == 401 && sent != null && sent == token && !path.startsWith('/auth/google')) onExpired?.call();
       throw _readable(e);
     }
@@ -99,9 +135,11 @@ class ApiClient {
     try {
       final response = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
       final bytes = response.data;
-      return bytes == null || bytes.isEmpty ? null : Uint8List.fromList(bytes);
+      if (bytes == null || bytes.isEmpty) return null;
+      pocket?.keepBytes(path, bytes);
+      return Uint8List.fromList(bytes);
     } on DioException {
-      return null; // the poster shows the initials instead
+      return pocket?.findBytes(path); // without it, the poster shows the initials
     }
   }
 

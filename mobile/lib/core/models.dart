@@ -66,15 +66,17 @@ class Twin {
 }
 
 class TwinResult {
-  const TwinResult({required this.profile, required this.strengths, required this.peers, this.twin});
+  const TwinResult({required this.target, required this.profile, required this.strengths, required this.peers, this.twin});
 
   factory TwinResult.fromJson(Json j) => TwinResult(
+    target: Player.fromJson(j['target'] as Json),
     profile: [for (final m in j['targetProfile'] as List) Metric.fromJson(m as Json)],
     strengths: [for (final s in j['strengths'] as List? ?? const []) s as String],
     peers: j['peers'] as String? ?? '',
     twin: (j['twins'] as List).isEmpty ? null : Twin.fromJson((j['twins'] as List).first as Json),
   );
 
+  final Player target;
   final List<Metric> profile;
   final List<String> strengths;
   final String peers;
@@ -124,11 +126,15 @@ class SeasonLine {
 }
 
 class WatchItem {
-  const WatchItem({required this.playerId, required this.name, this.position, this.club, this.age, this.marketValue, this.valueChangePct});
+  const WatchItem({
+    required this.playerId, required this.name, this.position, this.club, this.age, this.marketValue, this.valueChangePct,
+    this.status = Stage.watch, this.priority = Priority.medium, this.note,
+  });
 
   factory WatchItem.fromJson(Json j) => WatchItem(
     playerId: _i(j['playerId'])!, name: j['name'] as String, position: j['position'] as String?, club: j['club'] as String?,
     age: _i(j['age']), marketValue: _i(j['marketValue']), valueChangePct: _d(j['valueChangePct']),
+    status: Stage.of(j['status'] as String?), priority: Priority.of(j['priority'] as String?), note: j['note'] as String?,
   );
 
   final int playerId;
@@ -136,6 +142,44 @@ class WatchItem {
   final String? position, club;
   final int? age, marketValue;
   final double? valueChangePct;
+  final Stage status;
+  final Priority priority;
+  final String? note;
+
+  WatchItem changed({Stage? status, Priority? priority, String? note}) => WatchItem(
+    playerId: playerId, name: name, position: position, club: club, age: age, marketValue: marketValue, valueChangePct: valueChangePct,
+    status: status ?? this.status, priority: priority ?? this.priority, note: note == null ? this.note : (note.trim().isEmpty ? null : note.trim()),
+  );
+}
+
+/// How far the club is with a followed player: the same steps as the shortlist of the web app.
+enum Stage {
+  watch('TO_WATCH', 'À surveiller'),
+  contacted('CONTACTED', 'Contacté'),
+  talks('NEGOTIATING', 'En négociation'),
+  signed('SIGNED', 'Signé'),
+  dropped('DISMISSED', 'Écarté');
+
+  const Stage(this.code, this.label);
+
+  final String code, label;
+
+  static Stage of(String? code) => values.firstWhere((s) => s.code == code, orElse: () => watch);
+
+  /// One step forward: from "écarté", back to the start. Null at the end.
+  Stage? get next => switch (this) { watch => contacted, contacted => talks, talks => signed, signed => null, dropped => watch };
+}
+
+enum Priority {
+  high('HIGH', 'Haute'),
+  medium('MEDIUM', 'Moyenne'),
+  low('LOW', 'Basse');
+
+  const Priority(this.code, this.label);
+
+  final String code, label;
+
+  static Priority of(String? code) => values.firstWhere((p) => p.code == code, orElse: () => medium);
 }
 
 class AlertItem {

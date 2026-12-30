@@ -11,25 +11,25 @@ import java.util.Map;
 
 /**
  * Enriches players with the fair value predicted by the ML service and a market signal.
- * The comparison is relative to the current Transfermarkt value:
- * {@code UNDERVALUED} strictly above {@code marketValue * (1 + tolerance)},
- * {@code OVERVALUED} strictly below {@code marketValue * (1 - tolerance)}, {@code FAIR} otherwise.
+ * The model is often wrong by a third, so its estimate is read as a range, from {@code fairValue / margin}
+ * to {@code fairValue * margin}. Only a market value outside that range says something:
+ * {@code UNDERVALUED} below it, {@code OVERVALUED} above it, {@code FAIR} inside.
  */
 @Service
 public class FairValueService {
 
-    static final double DEFAULT_TOLERANCE = 0.20;
+    static final double DEFAULT_MARGIN = 2.0;
 
     private final FairValueClient client;
     private final boolean enabled;
-    private final double tolerance;
+    private final double margin;
 
     public FairValueService(FairValueClient client,
                             @Value("${ml.value-enabled:true}") boolean enabled,
-                            @Value("${scouthub.value.signal-tolerance:0.20}") double tolerance) {
+                            @Value("${scouthub.value.margin:2.0}") double margin) {
         this.client = client;
         this.enabled = enabled;
-        this.tolerance = Double.isFinite(tolerance) && tolerance >= 0 ? tolerance : DEFAULT_TOLERANCE;
+        this.margin = Double.isFinite(margin) && margin >= 1 ? margin : DEFAULT_MARGIN;
     }
 
     /** Returns assessments keyed by player id; missing predictions are simply omitted. */
@@ -61,10 +61,10 @@ public class FairValueService {
             return null;
         }
         double market = marketValue;
-        if (fairValue > market * (1.0 + tolerance)) {
+        if (market < fairValue / margin) {
             return "UNDERVALUED";
         }
-        if (fairValue < market * (1.0 - tolerance)) {
+        if (market > fairValue * margin) {
             return "OVERVALUED";
         }
         return "FAIR";

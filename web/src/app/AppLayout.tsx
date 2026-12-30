@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { hasRole, useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
@@ -89,31 +89,12 @@ function Workspace({ user }: { user: User }) {
 
       <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line/15 bg-bg/90 px-4 backdrop-blur sm:px-8 lg:px-10">
         <Link to="/" className="mr-2 rounded" aria-label="ScoutHub, accueil"><Logo className="[&_span]:hidden 2xl:[&_span]:inline" /></Link>
-        <nav aria-label="Navigation principale" className="hidden lg:block">
-          <ul className="flex items-center">
-            {NAV.filter((i) => i.bar).map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} className={({ isActive }) => cx('group relative flex h-16 items-center px-3 font-bold', isActive ? 'text-accent' : 'text-fg/85 hover:text-fg')}>
-                  {({ isActive }) => (
-                    <>
-                      {item.label}<ShortlistCount to={item.to} />
-                      <span aria-hidden="true" className={cx('absolute inset-x-3 bottom-0 h-[3px] origin-left bg-accent transition-transform duration-300', isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100')} />
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <MainNav />
         <div className="ml-auto min-w-0 max-w-[17rem] flex-1">
           <PlayerSearch label="Ouvrir la fiche d’un joueur" hideLabel shortcut clearOnPick placeholder="Nom d’un joueur"
             onPick={(p) => navigate(`/players/${p.id}`)} />
         </div>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Ouvrir la palette de commandes (Ctrl+K)"
-            className="hidden h-11 items-center gap-2 rounded-full border border-line/35 px-3 text-note text-muted hover:border-accent hover:text-fg lg:inline-flex">
-            <Icon name="command" className="h-4 w-4" />Aller à…<kbd className="rounded border border-line/40 px-1 text-[0.65rem]">Ctrl K</kbd>
-          </button>
           <AlertBell />
           <AccountMenu user={user} />
           <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Tout le menu" className="group hidden h-11 w-11 place-items-center rounded-full bg-mist hover:bg-accent hover:text-bg md:grid">
@@ -132,6 +113,47 @@ function Workspace({ user }: { user: User }) {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <Toaster />
     </div>
+  )
+}
+
+/** One green mark for the whole bar: it glides to the item under the pointer or the focus, then back to the current page. */
+function MainNav() {
+  const { pathname } = useLocation()
+  const list = useRef<HTMLUListElement>(null)
+  const [pointed, setPointed] = useState<Element | null>(null)
+  const [mark, setMark] = useState<{ x: number; width: number } | null>(null)
+  // the shortlist count changes the width of its item
+  const followed = useShortlist((s) => s.items.length)
+
+  useLayoutEffect(() => {
+    const el = list.current
+    if (!el) return
+    const place = () => {
+      const target = pointed ?? el.querySelector('[aria-current="page"]')
+      if (!(target instanceof HTMLElement) || !target.offsetWidth) return setMark(null)
+      const inset = 12
+      setMark({ x: target.offsetLeft + inset, width: target.offsetWidth - inset * 2 })
+    }
+    place()
+    const resize = new ResizeObserver(place)
+    resize.observe(el)
+    return () => resize.disconnect()
+  }, [pointed, pathname, followed])
+
+  const over = (e: { target: EventTarget }) => { if (e.target instanceof Element) setPointed(e.target.closest('a')) }
+  return (
+    <nav aria-label="Navigation principale" className="hidden lg:block">
+      <ul ref={list} className="relative flex items-center" onPointerOver={over} onFocus={over} onPointerLeave={() => setPointed(null)} onBlur={() => setPointed(null)}>
+        {NAV.filter((i) => i.bar).map((item) => (
+          <li key={item.to}>
+            <NavLink to={item.to} className={({ isActive }) => cx('flex h-16 items-center px-3 font-bold transition-colors', isActive ? 'text-accent' : 'text-fg/85 hover:text-fg')}>
+              {item.label}<ShortlistCount to={item.to} />
+            </NavLink>
+          </li>
+        ))}
+        {mark && <li aria-hidden="true" className="sh-nav-mark" style={{ width: mark.width, transform: `translateX(${mark.x}px)` }} />}
+      </ul>
+    </nav>
   )
 }
 
