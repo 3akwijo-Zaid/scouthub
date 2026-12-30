@@ -3,10 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import { twinsForPlayer } from '@/features/twins/api'
 import type { TwinMatch } from '@/features/twins/types'
 import { leagueLabel, num, plural, searchable } from '@/lib/format'
-import { Button, cx, ErrorState, Icon, PageSpinner, PHONE, PlayerPhoto, showToast, useMedia, WipeLines } from '@/ui'
+import { cx, ErrorState, Icon, PageSpinner, PHONE, PlayerPhoto, showToast, useMedia, WipeLines } from '@/ui'
 import { galaxyErrorMessage, getGalaxy } from './api'
 import { GalaxyMap, type Focus } from './components/GalaxyMap'
 import { PlayerDetail } from './components/PlayerDetail'
+import { ZoneCompare } from './components/ZoneCompare'
 import { buildZones, POSITION_ORDER, positionMeta, type Zone } from './format'
 import type { GalaxyPlayer, GalaxyResponse } from './types'
 
@@ -21,6 +22,7 @@ export function GalaxyPage() {
   const [position, setPosition] = useState('')
   const [league, setLeague] = useState('')
   const [zone, setZone] = useState<Zone | null>(null)
+  const [zoneView, setZoneView] = useState<'map' | 'compare'>('map')
   const [focus, setFocus] = useState<Focus | null>(null)
   const [matches, setMatches] = useState<TwinMatch[] | null>(null)
   const [listOpen, setListOpen] = useState(false)
@@ -77,9 +79,11 @@ export function GalaxyPage() {
   const select = (p: GalaxyPlayer | null) => {
     setQuery('')
     setZone(null)
+    setZoneView('map')
     setParams(p ? { player: String(p.id) } : {}, { replace: true })
   }
   const pickZone = (z: Zone) => {
+    setZoneView('map')
     if (zone?.id === z.id) { setZone(null); return }
     setZone(z)
     setFocus({ x: z.x, y: z.y, closer: 1.1, nonce: Date.now() })
@@ -124,10 +128,10 @@ export function GalaxyPage() {
   }, [data, selected, zone, phone, listOpen, query, zoneQuery, position, league, filtered, zoneMembers.length, matches])
 
   const reset = () => {
-    setQuery(''); setPosition(''); setLeague(''); setZone(null); setMatches(null); setResetNonce((n) => n + 1)
+    setQuery(''); setPosition(''); setLeague(''); setZone(null); setZoneView('map'); setMatches(null); setResetNonce((n) => n + 1)
     if (selectedId !== null) setParams({}, { replace: true })
   }
-  const resetView = () => { setQuery(''); setPosition(''); setLeague(''); setZone(null); setResetNonce((n) => n + 1); if (selectedId !== null) setParams({}, { replace: true }) }
+  const resetView = () => { setQuery(''); setPosition(''); setLeague(''); setZone(null); setZoneView('map'); setResetNonce((n) => n + 1); if (selectedId !== null) setParams({}, { replace: true }) }
   const chip = (on: boolean) => cx('flex h-9 items-center gap-2 rounded-full px-3 text-note font-bold transition-colors', on ? 'bg-fg text-bg' : 'bg-mist/90 hover:bg-raised')
 
   return (
@@ -185,7 +189,15 @@ export function GalaxyPage() {
         <div data-galaxy-overlay className="absolute bottom-4 left-4 right-40 z-20 rounded-2xl bg-accent p-4 text-bg" aria-live="polite">
           <p className="font-display text-2xl font-black leading-none tracking-[-0.04em]">{zone.name}</p>
           <p className="mt-1.5 text-note font-medium">{plural(zone.size, 'joueur')}. {zone.text}</p>
-          <Button size="sm" className="mt-3 !bg-bg !text-fg hover:!text-bg" onClick={() => setZone(null)}>Tout rallumer</Button>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setZoneView('compare')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-bg px-3 text-note font-bold text-fg transition-colors hover:bg-mist">
+              Comparer les joueurs<Icon name="compare" className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => setZone(null)} className="h-9 rounded-full px-2 text-note font-bold text-bg underline decoration-1 underline-offset-2">
+              Tout rallumer
+            </button>
+          </div>
         </div>
       )}
 
@@ -220,6 +232,10 @@ export function GalaxyPage() {
                 <button type="button" onClick={() => setZone(null)} className="shrink-0 text-note font-bold underline decoration-1 underline-offset-2">Tout rallumer</button>
               </div>
               <p className="mt-1.5 text-note font-medium leading-snug">{plural(zone.size, 'joueur')}. {zone.text}</p>
+              <button type="button" onClick={() => setZoneView('compare')}
+                className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-full bg-bg px-3 text-note font-bold text-fg transition-colors hover:bg-mist">
+                Comparer les joueurs<Icon name="compare" className="h-4 w-4" />
+              </button>
             </div>
           )}
           <div className="mt-2 min-h-0 overflow-y-auto">
@@ -261,6 +277,10 @@ export function GalaxyPage() {
           <summary className="cursor-pointer rounded font-semibold text-fg">Comment la carte est calculée</summary>
           <p className="mt-2 rounded-2xl bg-surface p-4">Joueurs de champ avec au moins {num(data.minMinutes)} minutes et {data.features.length || 8} statistiques par 90 minutes. Projection UMAP, zones trouvées par HDBSCAN, version {data.modelVersion}. {plural(data.noiseCount, 'joueur')} plus pâles n’entrent dans aucune zone. Seule la distance compte : haut et bas ne veulent rien dire. La valeur et l’âge ne sont pas utilisés.</p>
         </details>
+      )}
+
+      {data && zone && !selected && zoneView === 'compare' && (
+        <ZoneCompare key={zone.id} zone={zone} players={zoneMembers} total={zone.size} filtered={filtered} onBack={() => setZoneView('map')} onSelect={select} />
       )}
     </div>
   )
