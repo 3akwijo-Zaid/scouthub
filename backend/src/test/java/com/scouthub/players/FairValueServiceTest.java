@@ -35,13 +35,13 @@ class FairValueServiceTest {
         return new Player(id, "Player " + id, "Defender", birthDate, "Morocco", league, marketValue, club);
     }
 
-    private FairValueService service(boolean enabled, double tolerance) {
-        return new FairValueService(client, enabled, tolerance);
+    private FairValueService service(boolean enabled, double margin) {
+        return new FairValueService(client, enabled, margin);
     }
 
     @Test
-    void assignsSignalsAroundMarketValueWithDefaultTwentyPercentTolerance() {
-        FairValueService service = service(true, 0.20);
+    void saysSomethingOnlyWhenTheMarketValueLeavesTheRangeOfTheModel() {
+        FairValueService service = service(true, 2.0);
         Club club = new Club(1L, "PSG", "L1", "France");
         LocalDate birthDate = LocalDate.now(ZoneOffset.UTC).minusYears(27);
         Player undervalued = player(1L, 60_000_000L, birthDate, "L1", club);
@@ -52,21 +52,21 @@ class FairValueServiceTest {
         Player missingMarketValue = player(6L, null, birthDate, "L1", club);
         Player missingPrediction = player(7L, 60_000_000L, birthDate, "L1", club);
         when(client.predict(anyList())).thenReturn(Map.of(
-                1L, 80_000_000.0,
-                2L, 45_000_000.0,
+                1L, 125_000_000.0,
+                2L, 25_000_000.0,
                 3L, 65_000_000.0,
-                4L, 72_000_000.0,
-                5L, 48_000_000.0,
+                4L, 120_000_000.0,
+                5L, 30_000_000.0,
                 6L, 10_000_000.0));
 
         Map<Long, ValueAssessment> result = service.assess(List.of(
                 undervalued, overvalued, fair, boundaryHigh, boundaryLow, missingMarketValue, missingPrediction));
 
-        assertEquals(new ValueAssessment(80_000_000.0, "UNDERVALUED"), result.get(1L));
-        assertEquals(new ValueAssessment(45_000_000.0, "OVERVALUED"), result.get(2L));
+        assertEquals(new ValueAssessment(125_000_000.0, "UNDERVALUED"), result.get(1L));
+        assertEquals(new ValueAssessment(25_000_000.0, "OVERVALUED"), result.get(2L));
         assertEquals(new ValueAssessment(65_000_000.0, "FAIR"), result.get(3L));
-        assertEquals("FAIR", result.get(4L).signal(), "exactly +20% is FAIR (strict comparison)");
-        assertEquals("FAIR", result.get(5L).signal(), "exactly -20% is FAIR (strict comparison)");
+        assertEquals("FAIR", result.get(4L).signal(), "exactly half of the estimate is FAIR");
+        assertEquals("FAIR", result.get(5L).signal(), "exactly twice the estimate is FAIR");
         assertEquals(new ValueAssessment(10_000_000.0, null), result.get(6L));
         assertFalse(result.containsKey(7L), "players without a prediction stay unenriched");
         assertEquals(6, result.size());
@@ -74,7 +74,7 @@ class FairValueServiceTest {
 
     @Test
     void zeroOrNegativeMarketValueYieldsFairValueWithoutSignal() {
-        FairValueService service = service(true, 0.20);
+        FairValueService service = service(true, 2.0);
         LocalDate birthDate = LocalDate.now(ZoneOffset.UTC).minusYears(20);
         Player zero = player(1L, 0L, birthDate, "L1", null);
         Player negative = player(2L, -5L, birthDate, "L1", null);
@@ -89,7 +89,7 @@ class FairValueServiceTest {
 
     @Test
     void disabledServiceSkipsMlCalls() {
-        FairValueService service = service(false, 0.20);
+        FairValueService service = service(false, 2.0);
         Player player = player(1L, 60_000_000L, LocalDate.now(ZoneOffset.UTC).minusYears(25), "L1", null);
 
         assertTrue(service.assess(List.of(player)).isEmpty());
@@ -99,7 +99,7 @@ class FairValueServiceTest {
 
     @Test
     void emptyOrUnavailablePredictionsReturnEmptyMap() {
-        FairValueService service = service(true, 0.20);
+        FairValueService service = service(true, 2.0);
         Player player = player(1L, 60_000_000L, LocalDate.now(ZoneOffset.UTC).minusYears(25), "L1", null);
         when(client.predict(anyList())).thenReturn(Map.of());
 
@@ -107,20 +107,20 @@ class FairValueServiceTest {
     }
 
     @Test
-    void invalidToleranceFallsBackToDefault() {
+    void invalidMarginFallsBackToDefault() {
         FairValueService service = service(true, Double.NaN);
         Player player = player(1L, 100L, LocalDate.now(ZoneOffset.UTC).minusYears(25), "L1", null);
-        when(client.predict(anyList())).thenReturn(Map.of(1L, 119.0));
+        when(client.predict(anyList())).thenReturn(Map.of(1L, 199.0));
 
         assertEquals("FAIR", service.assess(List.of(player)).get(1L).signal());
-        service = service(true, -0.5);
-        when(client.predict(anyList())).thenReturn(Map.of(1L, 121.0));
+        service = service(true, 0.5);
+        when(client.predict(anyList())).thenReturn(Map.of(1L, 201.0));
         assertEquals("UNDERVALUED", service.assess(List.of(player)).get(1L).signal());
     }
 
     @Test
     void buildsFeaturePayloadFromPlayerAndClubFallbackLeague() {
-        FairValueService service = service(true, 0.20);
+        FairValueService service = service(true, 2.0);
         Club club = new Club(3L, "PSG", "Ligue 1", "France");
         LocalDate birthDate = LocalDate.now(ZoneOffset.UTC).minusYears(27);
         Player player = player(42L, 60_000_000L, birthDate, null, club);

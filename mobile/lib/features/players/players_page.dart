@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/api_client.dart';
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
+import '../../shared/flight.dart';
 import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
@@ -55,15 +55,16 @@ class _PlayerSearchState extends State<PlayerSearch> {
   }
 
   Future<void> _search({bool more = false}) async {
-    final run = ++_run;
+    final run = ++_run, api = Services.of(context).api;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final page = await Services.of(context).api.get<Json>('/players', query: {
+      final page = await api.get<Json>('/players', query: {
         'q': _text.text.trim(), 'position': _line, 'page': more ? _found.length ~/ 30 : 0, 'size': 30, 'sort': 'marketValue', 'direction': 'desc',
       });
+      api.pocket?.know(page['content'] as List);
       if (!mounted || run != _run) return;
       final players = [for (final p in page['content'] as List) Player.fromJson(p as Json)];
       setState(() {
@@ -72,12 +73,16 @@ class _PlayerSearchState extends State<PlayerSearch> {
         _loading = false;
       });
     } on ApiError catch (e) {
-      if (mounted && run == _run) {
-        setState(() {
-          _error = e.message;
-          _loading = false;
-        });
-      }
+      if (!mounted || run != _run || more) return;
+      // without network, search among the players this phone has seen
+      final seen = e.offline ? api.pocket?.players(name: _text.text, position: _line) ?? const <Player>[] : const <Player>[];
+      final alone = seen.isEmpty && (!e.offline || widget.onUnknown == null || _text.text.trim().isEmpty);
+      setState(() {
+        _found = seen;
+        _total = seen.length;
+        _error = alone ? e.message : null;
+        _loading = false;
+      });
     }
   }
 
@@ -107,16 +112,10 @@ class _PlayerSearchState extends State<PlayerSearch> {
             for (final (value, label) in _lines)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(label),
+                child: PickChip(
+                  label: label,
                   selected: _line == value,
-                  showCheckmark: false,
-                  labelStyle: type(14, weight: 700, color: _line == value ? Night.bg : Night.fg),
-                  selectedColor: Night.accent,
-                  backgroundColor: Night.raised,
-                  side: BorderSide.none,
-                  shape: const StadiumBorder(),
-                  onSelected: (_) {
+                  onTap: () {
                     _line = value;
                     _search();
                   },
@@ -146,15 +145,18 @@ class _PlayerSearchState extends State<PlayerSearch> {
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
       itemCount: _found.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, i) => PlayerRow(player: _found[i], onTap: () => widget.onPick == null ? context.push('/joueurs/${_found[i].id}') : widget.onPick!(_found[i])),
+      itemBuilder: (context, i) => PlayerRow(player: _found[i], from: widget.onPick == null ? 'joueurs' : null, onTap: () => widget.onPick == null ? openPlayer(context, (id: _found[i].id, name: _found[i].name), from: 'joueurs') : widget.onPick!(_found[i])),
     );
   }
 }
 
 class PlayerRow extends StatelessWidget {
-  const PlayerRow({super.key, required this.player, required this.onTap});
+  const PlayerRow({super.key, required this.player, required this.onTap, this.from});
 
   final Player player;
+
+  /// Name of the list, when his picture flies to his page.
+  final String? from;
   final VoidCallback onTap;
 
   @override
@@ -163,7 +165,7 @@ class PlayerRow extends StatelessWidget {
     onTap: onTap,
     child: Row(
       children: [
-        Avatar(face: (id: player.id, name: player.name), size: 50),
+        FlyingFace(from: from, face: (id: player.id, name: player.name), child: Avatar(face: (id: player.id, name: player.name), size: 50)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

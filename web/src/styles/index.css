@@ -146,6 +146,9 @@
 .sh-menu-item > a { animation: sh-menu-item 520ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--d) + 160ms) both; }
 @keyframes sh-menu-item { from { transform: translateY(105%); } }
 
+/* The mark of the top bar: one for all its items, it slides from one to the next. */
+.sh-nav-mark { position: absolute; bottom: 0; left: 0; height: 3px; background: rgb(var(--sh-accent)); pointer-events: none; transition: transform 380ms cubic-bezier(0.3, 1.25, 0.4, 1), width 380ms cubic-bezier(0.3, 1, 0.4, 1); }
+
 /* A team sheet being announced: shirts take their place, goalkeeper first (home page, once per session). */
 @keyframes sh-line-up { from { opacity: 0; transform: translate(-50%, -30%); } to { opacity: 1; transform: translate(-50%, -50%); } }
 .sh-line-up { animation: sh-line-up 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
@@ -161,6 +164,7 @@
 .sh-print-only { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  .sh-nav-mark { transition: none; }
   .sh-depth, .sh-btn { translate: none; }
   .sh-wipe { clip-path: none; }
   .sh-wipe::after, .sh-curtain { display: none; }

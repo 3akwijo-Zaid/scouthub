@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/api_client.dart';
 import 'core/models.dart';
 import 'features/auth/login_page.dart';
 import 'features/observations/notebook_page.dart';
 import 'features/observations/observe_page.dart';
+import 'features/players/player_file.dart';
 import 'features/players/player_page.dart';
 import 'features/players/players_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/talents/talents_page.dart';
+import 'features/twins/twin_page.dart';
 import 'features/watchlist/watchlist_page.dart';
+import 'shared/flight.dart';
 import 'shared/ground.dart';
 import 'shared/services.dart';
 import 'shared/theme.dart';
 import 'shared/tilt.dart';
+import 'shared/widgets.dart';
 
 
 GoRouter buildRouter(Services Function() services, {String start = '/'}) {
@@ -40,8 +45,13 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
         redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
         pageBuilder: (_, state) {
           final id = int.parse(state.pathParameters['id']!);
-          return _stripes(state, Ground(child: PlayerPage(key: ValueKey(id), id: id)));
+          return _stripes(state, Ground(child: PlayerPage(key: ValueKey(id), id: id, opening: state.extra as Opening?)));
         },
+      ),
+      GoRoute(
+        path: '/joueurs/:id/twin',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: TwinPage(id: int.parse(state.pathParameters['id']!)))),
       ),
       GoRoute(path: '/observer', pageBuilder: (_, state) => _stripes(state, Ground(child: ObservePage(player: state.extra as Player?)))),
       GoRoute(path: '/profil', pageBuilder: (_, state) => _stripes(state, const Ground(child: ProfilePage()))),
@@ -107,32 +117,38 @@ class Shell extends StatelessWidget {
         decoration: BoxDecoration(color: Night.bg, border: Border(top: BorderSide(color: Night.line.withValues(alpha: 0.16)))),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 68,
-            child: Row(
-              children: [
-                _tab(0, 'Talents', const Icon(Icons.local_fire_department_rounded)),
-                _tab(1, 'Joueurs', const Icon(Icons.search_rounded)),
-                Expanded(
-                  child: Center(
-                    child: IconButton(
-                      tooltip: 'Observer un joueur',
-                      onPressed: () => context.push('/observer'),
-                      style: IconButton.styleFrom(backgroundColor: Night.accent, foregroundColor: Night.bg, fixedSize: const Size(56, 56)),
-                      icon: const Icon(Icons.add_rounded, size: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const OfflineNote(),
+              SizedBox(
+                height: 68,
+                child: Row(
+                  children: [
+                    _tab(0, 'Talents', const Icon(Icons.local_fire_department_rounded)),
+                    _tab(1, 'Joueurs', const Icon(Icons.search_rounded)),
+                    Expanded(
+                      child: Center(
+                        child: IconButton(
+                          tooltip: 'Observer un joueur',
+                          onPressed: () => context.push('/observer'),
+                          style: IconButton.styleFrom(backgroundColor: Night.accent, foregroundColor: Night.bg, fixedSize: const Size(56, 56)),
+                          icon: const Icon(Icons.add_rounded, size: 32),
+                        ),
+                      ),
                     ),
-                  ),
+                    ListenableBuilder(
+                      listenable: services.watchlist,
+                      builder: (_, _) => _tab(2, 'Suivis', Badge(isLabelVisible: services.watchlist.unread > 0, label: Text('${services.watchlist.unread}'), backgroundColor: Night.accent, textColor: Night.bg, child: const Icon(Icons.notifications_rounded))),
+                    ),
+                    ListenableBuilder(
+                      listenable: services.outbox,
+                      builder: (_, _) => _tab(3, 'Carnet', Badge(isLabelVisible: services.outbox.waiting.isNotEmpty, label: Text('${services.outbox.waiting.length}'), backgroundColor: Night.warn, textColor: Night.bg, child: const Icon(Icons.menu_book_rounded))),
+                    ),
+                  ],
                 ),
-                ListenableBuilder(
-                  listenable: services.watchlist,
-                  builder: (_, _) => _tab(2, 'Suivis', Badge(isLabelVisible: services.watchlist.unread > 0, label: Text('${services.watchlist.unread}'), backgroundColor: Night.accent, textColor: Night.bg, child: const Icon(Icons.notifications_rounded))),
-                ),
-                ListenableBuilder(
-                  listenable: services.outbox,
-                  builder: (_, _) => _tab(3, 'Carnet', Badge(isLabelVisible: services.outbox.waiting.isNotEmpty, label: Text('${services.outbox.waiting.length}'), backgroundColor: Night.warn, textColor: Night.bg, child: const Icon(Icons.menu_book_rounded))),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -213,8 +229,25 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
     _services.outbox.open(user?.email);
     if (user == null) {
       _services.watchlist.clear();
+      _services.api.pocket?.clear();
     } else {
-      _services.watchlist.load().catchError((Object _) {}); // the page itself will say so
+      _services.watchlist.load().then((_) => _pack()).catchError((Object _) {}); // the page itself will say so
+    }
+  }
+
+  /// Puts the followed players in the phone, before the stadium and its bad network.
+  Future<void> _pack() async {
+    final api = _services.api, pocket = api.pocket, user = _services.session.user;
+    if (pocket == null) return;
+    for (final item in (_services.watchlist.items ?? const <WatchItem>[]).take(20)) {
+      if (api.offline.value || _services.session.user != user) return;
+      if (pocket.has(ApiClient.keyOf('/players/${item.playerId}'))) continue;
+      try {
+        await loadPlayer(api, item.playerId);
+        await _services.pictures.photo(item.playerId);
+      } on ApiError {
+        // the next one may answer
+      }
     }
   }
 

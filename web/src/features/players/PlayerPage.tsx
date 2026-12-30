@@ -21,7 +21,7 @@ import { getPlayer, type Player } from './api'
 import { PeerStrip } from './components/PeerStrip'
 import { ThisSeason } from './components/ThisSeason'
 import { spotFor } from './roles'
-import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueGap, type MetricKey } from './stats'
+import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueRange, type MetricKey } from './stats'
 import { usePlayers } from './store'
 
 const FEET: Record<string, string> = { right: 'Droit', left: 'Gauche', both: 'Les deux' }
@@ -254,20 +254,19 @@ function Performance({ player, players, ready, season }: { player: Player; playe
 }
 
 function Value({ player }: { player: Player }) {
-  const gap = valueGap(player)
   const signal = player.signal === 'UNDERVALUED' ? <Tag tone="up">Sous-évalué</Tag> : player.signal === 'OVERVALUED' ? <Tag tone="down">Surévalué</Tag> : null
   return (
     <Section id="valeur" title="Valeur" actions={signal}>
       <StatRow className="sm:!gap-x-8" items={[
         { label: 'Marché', value: money(player.marketValue) },
-        { label: 'Juste valeur', value: money(player.fairValue), note: gap !== null && <Delta pct={gap} /> },
+        { label: 'Notre estimation', value: valueRange(player.fairValue) },
       ]} />
       <p className="mt-3 text-note text-muted">
         {player.marketValue == null
           ? 'Ce joueur est arrivé avec la saison en cours : sa valeur marchande n’est pas dans la base.'
           : player.fairValue == null
           ? 'Pas d’estimation pour ce joueur : le service de prédiction n’a rien renvoyé.'
-          : 'La juste valeur est une estimation de notre modèle, à comparer au prix demandé. Salaire et indemnités ne sont pas compris.'}
+          : `Notre modèle estime ${money(player.fairValue)}, avec une grande marge d’erreur : il ignore le salaire, les blessures et la concurrence entre clubs. Nous ne disons « sous-évalué » ou « surévalué » que hors de cette fourchette. Valeur de marché du 30 juin 2025.`}
       </p>
     </Section>
   )

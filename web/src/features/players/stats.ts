@@ -1,4 +1,4 @@
-import { inline, leagueLabel, roleLabel } from '@/lib/format'
+import { inline, leagueLabel, money, roleLabel } from '@/lib/format'
 import type { Player } from './api'
 
 export const SEASON_LABEL = '2024–25'
@@ -28,6 +28,12 @@ export function ageOf(p: Pick<Player, 'age' | 'birthDate'>): number | null {
 }
 
 export const isGoalkeeper = (p: Player) => /goalkeeper|gardien/i.test(`${p.position ?? ''} ${p.subPosition ?? ''}`)
+
+/** The estimate is often wrong by a third: we show it as a range. Same margin as FAIR_VALUE_MARGIN in the API. */
+const VALUE_MARGIN = 2
+export function valueRange(fairValue: number | null | undefined): string {
+  return fairValue ? `${money(fairValue / VALUE_MARGIN)} à ${money(fairValue * VALUE_MARGIN)}` : '–'
+}
 
 /** Fair value against market value, in percent of the market value. */
 export function valueGap(p: Pick<Player, 'marketValue' | 'fairValue'>): number | null {

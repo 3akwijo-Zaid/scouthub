@@ -57,8 +57,15 @@ class Pictures {
   final ApiClient _api;
   final _prints = <int, Future<Print?>>{};
   final _bytes = <int, Future<Uint8List?>>{};
+  final _ready = <int, Uint8List>{};
 
-  Future<Uint8List?> photo(int id) => _bytes[id] ??= _once(_bytes, id, _api.picture('/media/players/$id'));
+  Future<Uint8List?> photo(int id) => _bytes[id] ??= _once(_bytes, id, _api.picture('/media/players/$id')).then((b) {
+    if (b != null) _ready[id] = b;
+    return b;
+  });
+
+  /// The photo if it is already here, for a picture that cannot wait.
+  Uint8List? ready(int id) => _ready[id];
 
   Future<Print?> print(int id) => _prints[id] ??= _once(_prints, id, photo(id).then((b) => b == null ? null : Print.decode(b)));
 

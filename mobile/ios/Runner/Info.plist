@@ -74,6 +74,8 @@
 	<string>Pour joindre le serveur ScoutHub sur le même Wi-Fi.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Pour ajouter une photo à votre observation.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Pour enregistrer l’image d’un Statistical Twin dans vos photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pour choisir une photo déjà prise.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

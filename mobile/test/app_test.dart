@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scouthub_mobile/core/models.dart';
 import 'package:scouthub_mobile/features/talents/talents_page.dart';
+import 'package:scouthub_mobile/features/twins/share_card.dart';
+import 'package:scouthub_mobile/features/watchlist/followed_card.dart';
 
 import 'support.dart';
 
@@ -114,11 +117,82 @@ void main() {
     expect(find.text('Observer ce joueur'), findsOneWidget);
   });
 
+  testWidgets('a followed player pulled to the right moves one step, and back when the server refuses', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    await tester.pumpWidget(bench.app(start: '/suivis'));
+    await tester.settle(6);
+    final item = bench.watchlist.items!.first;
+    expect(item.status, Stage.talks);
+
+    final card = find.byType(FollowedCard).first;
+    await tester.scrollTo(card);
+    await tester.drag(card, const Offset(200, 0));
+    await tester.settle();
+    final sent = bench.server.requests.where((r) => r.$1 == 'PATCH').single;
+    expect(sent.$2, '/watchlist/${item.playerId}');
+    expect(sent.$3, {'status': 'SIGNED'});
+    expect(bench.watchlist.items!.first.status, Stage.signed);
+
+    bench.server.answers['PATCH /watchlist/${item.playerId}'] = (400, {'detail': 'Refusé.'});
+    await tester.drag(card, const Offset(-200, 0));
+    await tester.settle();
+    expect(bench.watchlist.items!.first.status, Stage.signed);
+    expect(find.text('Refusé.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('the line between a player and his twin follows the thumb, and the picture can be shared', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    Uint8List? shared;
+    final before = sendPicture;
+    sendPicture = (png, _, _) async => shared = png;
+    addTearDown(() => sendPicture = before);
+
+    await tester.pumpWidget(bench.app(start: '/joueurs/${id('mbappe')}/twin'));
+    await tester.settle(6);
+    double line() => tester.getCenter(find.byIcon(Icons.compare_arrows_rounded)).dx;
+    expect(line(), closeTo(195, 1));
+    await tester.drag(find.byIcon(Icons.compare_arrows_rounded), const Offset(-90, 0));
+    await tester.pump();
+    expect(line(), lessThan(130));
+
+    await tester.tap(find.text('Partager'));
+    await tester.settle(4);
+    expect(find.byType(ShareCard), findsOneWidget);
+    await tester.tap(find.text('Partager l’image'));
+    await tester.settle(6);
+    expect(shared, isNotNull);
+    expect(shared!.sublist(1, 4), 'PNG'.codeUnits);
+  });
+
+  testWidgets('what was opened with the network opens again without it', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    await tester.pumpWidget(bench.app(start: '/joueurs/${id('mbappe')}'));
+    await tester.settle(6);
+
+    bench.server.offline = true;
+    await tester.pumpWidget(KeyedSubtree(key: const ValueKey('again'), child: bench.app(start: '/joueurs/${id('mbappe')}')));
+    await tester.settle(6);
+    expect(find.text('Kylian Mbappé'), findsWidgets);
+    expect(find.text('Son Statistical Twin'), findsOneWidget);
+    expect(find.textContaining('Hors ligne'), findsWidgets);
+
+    await tester.pumpWidget(KeyedSubtree(key: const ValueKey('search'), child: bench.app(start: '/joueurs')));
+    await tester.settle(6);
+    await tester.enterText(find.byType(TextField), 'mbappe');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.settle();
+    expect(find.text('Kylian Mbappé'), findsOneWidget);
+  });
+
   testWidgets('every page fits a small phone with large text, and offline says so', (tester) async {
     tester.usePhone(points: const Size(340, 640));
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    for (final path in ['/', '/joueurs', '/suivis', '/carnet', '/profil', '/observer', '/joueurs/${id('talent')}']) {
+    for (final path in ['/', '/joueurs', '/suivis', '/carnet', '/profil', '/observer', '/joueurs/${id('talent')}', '/joueurs/${id('mbappe')}/twin']) {
       final bench = (await tester.runAsync(Bench.create))!;
       await tester.pumpWidget(KeyedSubtree(key: ValueKey(path), child: bench.app(start: path)));
       await tester.settle();

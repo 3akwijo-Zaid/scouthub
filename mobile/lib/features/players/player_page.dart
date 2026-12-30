@@ -1,85 +1,85 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/api_client.dart';
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
+import '../../shared/flight.dart';
 import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
 import '../observations/observation_card.dart';
-
-typedef _File = ({Player player, SeasonLine? season, String? currentSeason, String? statsSeason, TwinResult? twins, List<Observation> observations});
+import 'player_file.dart';
 
 /// One player: his poster with his Statistical Twin under the finger, his season, and what scouts saw.
-class PlayerPage extends StatelessWidget {
-  const PlayerPage({super.key, required this.id});
+class PlayerPage extends StatefulWidget {
+  const PlayerPage({super.key, required this.id, this.opening});
 
   final int id;
+  final Opening? opening;
 
-  Future<_File> _load(ApiClient api) async {
-    // the page lives without its extras: no twin for goalkeepers, no season before the update
-    Future<T?> extra<T>(Future<T> work) async {
-      try {
-        return await work;
-      } on ApiError {
-        return null;
-      }
-    }
+  @override
+  State<PlayerPage> createState() => _PlayerPageState();
+}
 
-    final player = api.get<Json>('/players/$id');
-    final extras = Future.wait([
-      extra(api.get<Json>('/players/$id/seasons')),
-      extra(api.get<Json>('/twins/players/$id', query: {'limit': 1, 'excludeOwnClub': true})),
-      extra(api.get<Json>('/observations', query: {'playerId': id, 'size': 10})),
-    ]);
-    final found = Player.fromJson(await player);
-    final [seasons, twins, seen] = await extras;
-    final current = seasons?['currentSeason'] as String?;
-    final lines = [for (final s in seasons?['seasons'] as List? ?? const []) SeasonLine.fromJson(s as Json)];
-    return (
-      player: found,
-      season: lines.where((l) => l.season == current).firstOrNull,
-      currentSeason: current,
-      statsSeason: seasons?['statsSeason'] as String?,
-      twins: twins == null ? null : TwinResult.fromJson(twins),
-      observations: [for (final o in seen?['content'] as List? ?? const []) Observation.fromJson(o as Json)],
-    );
-  }
+class _PlayerPageState extends State<PlayerPage> {
+  /// The poster drawn before the server answers is the one that stays.
+  final _poster = GlobalKey();
+
+  Widget _cover(Face face, {Player? player, Twin? twin}) => SizedBox(
+    height: (MediaQuery.sizeOf(context).height * 0.62).clamp(380, 620),
+    child: _Cover(
+      name: face.name,
+      line: player == null ? '' : [f.role(player.role), ?player.club].where((s) => s.isNotEmpty).join(', '),
+      poster: KeyedSubtree(
+        key: _poster,
+        child: FlyingFace(
+          from: widget.opening?.from,
+          face: face,
+          child: Poster(face: face, twin: twin == null ? null : (id: twin.player.id, name: twin.player.name), gap: 7),
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final services = Services.of(context);
+    final services = Services.of(context), opening = widget.opening;
     return Scaffold(
-      body: Loader<_File>(
-        load: () => _load(services.api),
+      body: Loader<PlayerFile>(
+        load: () => loadPlayer(services.api, widget.id),
         refresh: services.outbox,
-        builder: (context, data, reload) => RefreshIndicator(onRefresh: reload, color: Night.accent, backgroundColor: Night.raised, child: _Content(data)),
+        waiting: opening == null ? null : ListView(padding: EdgeInsets.zero, physics: const NeverScrollableScrollPhysics(), children: [_cover(opening.face)]),
+        builder: (context, data, reload) => RefreshIndicator(
+          onRefresh: reload, color: Night.accent, backgroundColor: Night.raised,
+          child: _Content(data, cover: _cover((id: data.player.id, name: data.player.name), player: data.player, twin: data.twins?.twin)),
+        ),
       ),
     );
   }
 }
 
 class _Content extends StatelessWidget {
-  const _Content(this.data);
+  const _Content(this.data, {required this.cover});
 
-  final _File data;
+  final PlayerFile data;
+  final Widget cover;
 
   @override
   Widget build(BuildContext context) {
-    final p = data.player, twin = data.twins?.twin, height = MediaQuery.sizeOf(context).height;
+    final p = data.player, twin = data.twins?.twin;
     return Stack(
       children: [
         ListView(
           padding: EdgeInsets.only(bottom: 110 + MediaQuery.paddingOf(context).bottom),
           children: [
-            SizedBox(height: (height * 0.62).clamp(380, 620), child: _cover(p, twin)),
+            cover,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const OfflineNote(),
                   _identity(p),
                   if (data.currentSeason != null) Rise(order: 1, child: _season()),
                   if (twin != null) Rise(order: 2, child: _twin(context, twin, data.twins!.strengths)),
@@ -118,41 +118,6 @@ class _Content extends StatelessWidget {
       ],
     );
   }
-
-  Widget _cover(Player p, Twin? twin) => Stack(
-    fit: StackFit.expand,
-    children: [
-      Poster(face: (id: p.id, name: p.name), twin: twin == null ? null : (id: twin.player.id, name: twin.player.name), gap: 7),
-      const IgnorePointer(
-        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0.45, 1]))),
-      ),
-      Positioned(
-        top: 0, left: 8,
-        child: SafeArea(
-          child: Builder(
-            builder: (context) => IconButton(
-              tooltip: 'Retour', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded, color: Night.fg),
-              style: IconButton.styleFrom(backgroundColor: Night.bg, fixedSize: const Size(48, 48)),
-            ),
-          ),
-        ),
-      ),
-      Positioned(
-        left: 18, right: 18, bottom: 6,
-        child: IgnorePointer(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              StretchTitle(p.name, size: 48, maxLines: 3),
-              const SizedBox(height: 8),
-              Text([f.role(p.role), ?p.club].where((s) => s.isNotEmpty).join(', '), style: type(17, weight: 640)),
-            ],
-          ),
-        ),
-      ),
-    ],
-  );
 
   Widget _identity(Player p) => Padding(
     padding: const EdgeInsets.only(top: 14),
@@ -214,9 +179,9 @@ class _Content extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Son Statistical Twin', note: 'Gardez le doigt sur l’affiche pour le voir.'),
+        const SectionTitle('Son Statistical Twin', note: 'Gardez le doigt sur l’affiche pour le voir, ou mettez-les face à face.'),
         Panel(
-          onTap: () => context.push('/joueurs/${twin.player.id}'),
+          onTap: () => context.push('/joueurs/${data.player.id}/twin'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -250,6 +215,14 @@ class _Content extends StatelessWidget {
                 ),
               const SizedBox(height: 8),
               Text('${special.isEmpty ? 'Là où ils sont les plus proches' : 'Ses points forts, lui puis son Twin'}, par 90 minutes.', style: type(13, color: Night.muted)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Icon(Icons.compare_arrows_rounded, color: Night.accent),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Les mettre face à face', style: type(15.5, weight: 760, color: Night.accent))),
+                ],
+              ),
             ],
           ),
         ),
@@ -277,6 +250,50 @@ class _Content extends StatelessWidget {
         Text('Personne ne l’a encore observé. Soyez le premier.', style: type(15, color: Night.muted, height: 1.45))
       else
         for (final o in data.observations) Padding(padding: const EdgeInsets.only(bottom: 12), child: ObservationCard(observation: o, showPlayer: false)),
+    ],
+  );
+}
+
+/// The poster, his name over it, and the way back.
+class _Cover extends StatelessWidget {
+  const _Cover({required this.name, required this.line, required this.poster});
+
+  final String name, line;
+  final Widget poster;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      poster,
+      const IgnorePointer(
+        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0.45, 1]))),
+      ),
+      Positioned(
+        top: 0, left: 8,
+        child: SafeArea(
+          child: Builder(
+            builder: (context) => IconButton(
+              tooltip: 'Retour', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded, color: Night.fg),
+              style: IconButton.styleFrom(backgroundColor: Night.bg, fixedSize: const Size(48, 48)),
+            ),
+          ),
+        ),
+      ),
+      Positioned(
+        left: 18, right: 18, bottom: 6,
+        child: IgnorePointer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StretchTitle(name, size: 48, maxLines: 3),
+              const SizedBox(height: 8),
+              Text(line, style: type(17, weight: 640)),
+            ],
+          ),
+        ),
+      ),
     ],
   );
 }

@@ -18,10 +18,15 @@ class Watchlist extends ChangeNotifier {
   bool busy(int playerId) => _busy.contains(playerId);
 
   Future<void> load() async {
-    final results = await Future.wait([_api.get<List<dynamic>>('/watchlist'), _api.get<Json>('/alerts', query: {'page': 0, 'size': 30})]);
-    items = [for (final i in results[0] as List) WatchItem.fromJson(i as Json)];
+    final results = await Future.wait([_api.kept<List<dynamic>>('/watchlist'), _api.kept<Json>('/alerts', query: {'page': 0, 'size': 30})]);
+    _read(results[0] as List);
     alerts = [for (final a in (results[1] as Json)['content'] as List) AlertItem.fromJson(a as Json)];
     notifyListeners();
+  }
+
+  void _read(List<dynamic> answer) {
+    items = [for (final i in answer) WatchItem.fromJson(i as Json)];
+    _api.pocket?.know([for (final i in answer) {...i as Json, 'id': i['playerId']}]);
   }
 
   void clear() {
@@ -46,11 +51,28 @@ class Watchlist extends ChangeNotifier {
       } else {
         await _api.delete<Object?>('/watchlist/$playerId');
       }
-      items = [for (final i in await _api.get<List<dynamic>>('/watchlist')) WatchItem.fromJson(i as Json)];
+      _read(await _api.kept<List<dynamic>>('/watchlist'));
     } finally {
       _busy.remove(playerId);
       notifyListeners();
     }
+  }
+
+  /// Changes what the club decided about a followed player. Shown at once, taken back when the server refuses.
+  Future<void> update(WatchItem item, {Stage? status, Priority? priority, String? note}) async {
+    final next = item.changed(status: status, priority: priority, note: note);
+    _replace(next);
+    try {
+      await _api.patch<Object?>('/watchlist/${item.playerId}', {'status': ?status?.code, 'priority': ?priority?.code, 'note': ?note?.trim()});
+    } on ApiError {
+      _replace(item);
+      rethrow;
+    }
+  }
+
+  void _replace(WatchItem item) {
+    items = [for (final i in items ?? const <WatchItem>[]) i.playerId == item.playerId ? item : i];
+    notifyListeners();
   }
 
   Future<void> read(AlertItem alert) async {
