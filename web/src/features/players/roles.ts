@@ -36,18 +36,3 @@ export const LINES: { line: Line; label: string }[] = [
 export const rolesOf = (line: string) => ROLE_SPOTS.filter((s) => s.line === line).map((s) => s.role)
 
 export const spotFor = (role?: string | null) => ROLE_SPOTS.find((s) => s.role.toLowerCase() === role?.toLowerCase())
-
-/** The eleven places of the shortlist board (4-3-3) and the roles each one accepts. */
-export const ELEVEN: { id: string; role: string; accepts: string[]; x: number; y: number }[] = [
-  { id: 'gb', role: 'Goalkeeper', accepts: ['Goalkeeper'], x: 8, y: 50 },
-  { id: 'dg', role: 'Left-Back', accepts: ['Left-Back'], x: 28, y: 13 },
-  { id: 'dc1', role: 'Centre-Back', accepts: ['Centre-Back', 'Defender'], x: 23, y: 37 },
-  { id: 'dc2', role: 'Centre-Back', accepts: ['Centre-Back', 'Defender'], x: 23, y: 63 },
-  { id: 'dd', role: 'Right-Back', accepts: ['Right-Back'], x: 28, y: 87 },
-  { id: 'mdf', role: 'Defensive Midfield', accepts: ['Defensive Midfield'], x: 43, y: 50 },
-  { id: 'mc', role: 'Central Midfield', accepts: ['Central Midfield', 'Midfield'], x: 57, y: 29 },
-  { id: 'mo', role: 'Attacking Midfield', accepts: ['Attacking Midfield'], x: 63, y: 69 },
-  { id: 'ag', role: 'Left Winger', accepts: ['Left Winger', 'Left Midfield'], x: 80, y: 14 },
-  { id: 'bu', role: 'Centre-Forward', accepts: ['Centre-Forward', 'Second Striker', 'Attack'], x: 90, y: 50 },
-  { id: 'ad', role: 'Right Winger', accepts: ['Right Winger', 'Right Midfield'], x: 80, y: 86 },
-]
