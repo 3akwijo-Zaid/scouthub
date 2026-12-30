@@ -45,6 +45,10 @@ ml:
   read-timeout-ms: ${ML_READ_TIMEOUT_MS:2000}
 
 scouthub:
+  reports:
+    # LaTeX player report: binary and timeout of the pdflatex compile (see backend/Dockerfile)
+    pdflatex: ${REPORTS_PDFLATEX:pdflatex}
+    compile-timeout-seconds: ${REPORTS_COMPILE_TIMEOUT_SECONDS:120}
   value:
     # The estimate is read as a range, from value / margin to value x margin. Outside: UNDERVALUED / OVERVALUED
     margin: ${FAIR_VALUE_MARGIN:2.0}

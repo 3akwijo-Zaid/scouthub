@@ -42,10 +42,10 @@ function Choose({ onPick }: { onPick: (id: number) => void }) {
           {rows.map((row, i) => (
             <Marquee key={i} seconds={95 + i * 20} reverse={i === 1}>
               {row.map((p) => (
-                <button key={p.id} type="button" onClick={() => onPick(p.id)} className="group relative mr-3 h-52 w-40 sm:h-64 sm:w-48">
-                  <span aria-hidden="true" className="absolute inset-x-3 bottom-9 h-9 rounded-[50%] border-2 border-line/30 bg-[radial-gradient(closest-side,rgb(var(--sh-accent)/0.0),transparent)] transition-[border-color,box-shadow] duration-300 group-hover:border-accent group-hover:shadow-[0_0_50px_12px_rgb(var(--sh-accent)/.3)]" />
-                  <CutOut id={p.id} name={p.name} className="!bottom-12 !h-36 !w-36 group-hover:!scale-110 sm:!h-48 sm:!w-48" />
-                  <span className="absolute inset-x-0 bottom-0 truncate text-center font-display text-lg font-black tracking-[-0.03em] [font-stretch:80%] group-hover:text-accent">{p.name}</span>
+                <button key={p.id} type="button" onClick={() => onPick(p.id)} className="group relative mr-3 h-52 w-40 p-4 sm:h-64 sm:w-48 hover:z-10">
+                  <span aria-hidden="true" className="absolute inset-x-3 bottom-9 h-9 rounded-[50%] border-2 border-line/30 bg-[radial-gradient(closest-side,rgb(var(--sh-accent)/0.0),transparent)] transition-colors duration-300 group-hover:border-accent group-hover:shadow-[0_0_36px_8px_rgb(var(--sh-accent)/.22)] z-0" />
+                  <CutOut id={p.id} name={p.name} className="!bottom-12 !h-36 !w-36 z-10 pointer-events-none sm:!h-48 sm:!w-48 sh-pop" />
+                  <span className="absolute inset-x-0 bottom-0 truncate text-center font-display text-lg font-black tracking-[-0.03em] [font-stretch:80%] transition-[font-stretch,color] duration-300 group-hover:text-accent group-hover:[font-stretch:95%]">{p.name}</span>
                 </button>
               ))}
             </Marquee>
@@ -132,10 +132,10 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             {data.heirs.map((h, i) => (
               <li key={h.player.id}>
                 <button type="button" aria-pressed={i === index} onClick={() => { setIndex(i); setShown(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group relative h-60 w-44 text-center sm:w-52">
-                  <span aria-hidden="true" className={cx('absolute inset-x-6 bottom-[3.6rem] h-9 rounded-[50%] border-2 transition-[border-color,box-shadow] duration-300 group-hover:border-accent group-hover:shadow-[0_0_50px_12px_rgb(var(--sh-accent)/.3)]', i === index ? 'border-accent shadow-[0_0_50px_12px_rgb(var(--sh-accent)/.3)]' : 'border-line/30')} />
-                  <CutOut id={h.player.id!} name={h.player.name} className="!bottom-[4.6rem] !h-36 !w-36 group-hover:!scale-110" />
+                  <span aria-hidden="true" className={cx('absolute inset-x-6 bottom-[3.6rem] h-9 rounded-[50%] border-2 transition-all duration-300 group-hover:border-accent group-hover:shadow-[0_0_36px_8px_rgb(var(--sh-accent)/.22)] z-0', i === index ? 'border-accent shadow-[0_0_36px_8px_rgb(var(--sh-accent)/.22)]' : 'border-line/30')} />
+                  <CutOut id={h.player.id!} name={h.player.name} className="!bottom-[4.6rem] !h-36 !w-36 z-10 pointer-events-none sh-pop" />
                   <span className="absolute inset-x-0 bottom-0">
-                    <span className={cx('block truncate font-display text-xl font-black tracking-[-0.03em] [font-stretch:80%]', i === index && 'text-accent')}>{h.player.name}</span>
+                    <span className={cx('block truncate font-display text-xl font-black tracking-[-0.03em] transition-[font-stretch,color] duration-300 [font-stretch:80%]', i === index ? 'text-accent' : 'group-hover:text-accent group-hover:[font-stretch:95%]')}>{h.player.name}</span>
                     <span className="block text-note text-muted">{h.player.age} ans, {num(h.score)} % en commun</span>
                   </span>
                 </button>

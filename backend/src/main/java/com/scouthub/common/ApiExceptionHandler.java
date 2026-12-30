@@ -16,6 +16,7 @@ import com.scouthub.galaxy.GalaxyUnavailableException;
 import com.scouthub.observations.ObservationException;
 import com.scouthub.players.PlayerNotFoundException;
 import com.scouthub.players.PlayerQueryException;
+import com.scouthub.reports.ReportUnavailableException;
 import com.scouthub.twins.TwinQueryException;
 import com.scouthub.twins.TwinUnavailableException;
 import org.springframework.http.HttpStatus;
@@ -88,6 +89,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(GalaxyUnavailableException.class)
     public ProblemDetail galaxyUnavailable(GalaxyUnavailableException e) {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Galaxy indisponible", e.getMessage());
+    }
+
+    @ExceptionHandler(ReportUnavailableException.class)
+    public ProblemDetail reportUnavailable(ReportUnavailableException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Rapport indisponible", e.getMessage());
     }
 
     @ExceptionHandler(OllamaUnavailableException.class)

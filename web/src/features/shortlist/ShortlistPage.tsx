@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CompareButton } from '@/features/compare/CompareButton'
-import { useCompare } from '@/lib/compare'
 import { downloadCsv, slugify } from '@/lib/csv'
 import { day, leagueLabel, money, num, playerLine, roleLabel } from '@/lib/format'
 import { useSaved } from '@/lib/saved'
@@ -111,14 +110,10 @@ function useShortlistTools(items: WatchItem[]) {
 function Players() {
   const { items, status, error, load, setThreshold, updateWatch } = useShortlist()
   const tools = useShortlistTools(items)
-  const [selected, setSelected] = useState<Set<number>>(new Set())
   const [board, setBoard] = useState<'cibles' | 'club'>('cibles')
   const saved = useSaved((s) => s.items)
   const saveView = useSaved((s) => s.save)
   const removeSaved = useSaved((s) => s.remove)
-  const addCompare = useCompare((s) => s.add)
-
-  useEffect(() => { setSelected(new Set()) }, [items.length])
 
   if (status === 'error') return <ErrorState onRetry={() => void load()}>La shortlist n’a pas pu être chargée. {error}</ErrorState>
   if (status !== 'ready') return <LoadingRows label="Chargement de la shortlist" />
@@ -137,17 +132,6 @@ function Players() {
   }
 
   const { filtered } = tools
-  const toggle = (id: number) => setSelected((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const allShownSelected = filtered.length > 0 && filtered.every((i) => selected.has(i.playerId))
-  const toggleAll = () => setSelected(allShownSelected ? new Set() : new Set(filtered.map((i) => i.playerId)))
-
-  const bulk = async (patch: WatchPatch) => {
-    const ids = [...selected]
-    if (ids.length === 0) return
-    await Promise.all(ids.map((id) => updateWatch(id, patch)))
-    showToast(`${ids.length} ${ids.length > 1 ? 'cibles mises à jour' : 'cible mise à jour'}.`)
-    if (patch.status || patch.priority) setSelected(new Set())
-  }
 
   const exportCsv = () => {
     if (filtered.length === 0) { showToast('Aucune cible à exporter.'); return }
@@ -221,27 +205,6 @@ function Players() {
         </div>
       )}
 
-      {selected.size > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-accent/40 bg-mist p-3" role="region" aria-label="Actions sur la sélection">
-          <span className="mr-1 text-note font-semibold">{selected.size} sélectionné{selected.size > 1 ? 's' : ''}</span>
-          <select aria-label="Changer le statut de la sélection" className="sh-input !h-9 !w-auto !text-note" defaultValue="" onChange={(e) => { if (e.target.value) void bulk({ status: e.target.value as PipelineStatus }); e.target.value = '' }}>
-            <option value="">Statut…</option>
-            {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-          <select aria-label="Changer la priorité de la sélection" className="sh-input !h-9 !w-auto !text-note" defaultValue="" onChange={(e) => { if (e.target.value) void bulk({ priority: e.target.value as PipelinePriority }); e.target.value = '' }}>
-            <option value="">Priorité…</option>
-            {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-          <Button size="sm" variant="secondary" onClick={() => {
-            const chosen = items.filter((i) => selected.has(i.playerId)).slice(0, 4)
-            chosen.forEach((i) => addCompare({ id: i.playerId, name: i.name }))
-            showToast(chosen.length > 1 ? `${chosen.length} joueurs envoyés au comparateur.` : 'Joueur envoyé au comparateur.')
-          }}>Comparer</Button>
-          <Button size="sm" variant="danger" onClick={() => { const ids = [...selected]; setSelected(new Set()); void Promise.all(ids.map((id) => useShortlist.getState().toggle({ id, name: items.find((i) => i.playerId === id)?.name ?? '' }))) }}>Retirer</Button>
-          <button type="button" className="sh-link text-note" onClick={() => setSelected(new Set())}>Annuler</button>
-        </div>
-      )}
-
       {items.length > 0 && (
         <section aria-labelledby="onze-titre" className="-mx-4 mb-14 sm:-mx-8 lg:-mx-10">
           <h2 id="onze-titre" className="sr-only">Onze de départ</h2>
@@ -255,12 +218,9 @@ function Players() {
         </section>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-note text-muted">
-          <input type="checkbox" checked={allShownSelected} onChange={toggleAll} aria-label="Tout sélectionner" className="h-4 w-4 accent-[rgb(var(--sh-accent))]" />
-          {filtered.length} cible{filtered.length > 1 ? 's' : ''}{tools.active > 0 ? ` sur ${items.length}` : ''}
-        </label>
-      </div>
+      <p className="mb-3 text-note text-muted">
+        {filtered.length} cible{filtered.length > 1 ? 's' : ''}{tools.active > 0 ? ` sur ${items.length}` : ''}
+      </p>
 
       {filtered.length === 0 ? (
         <EmptyState title="Aucune cible ne correspond" action={<Button variant="secondary" onClick={tools.reset}>Effacer les filtres</Button>}>
@@ -274,7 +234,7 @@ function Players() {
               <ul className="grid gap-3">
                 {g.items.map((w) => (
                   <li key={w.playerId}>
-                    <WatchRow item={w} selected={selected.has(w.playerId)} onSelect={() => toggle(w.playerId)}
+                    <WatchRow item={w}
                       onThreshold={(pct) => void setThreshold(w.playerId, pct)}
                       onPatch={(patch) => void updateWatch(w.playerId, patch)} />
                   </li>
@@ -288,10 +248,8 @@ function Players() {
   )
 }
 
-function WatchRow({ item: w, selected, onSelect, onThreshold, onPatch }: {
+function WatchRow({ item: w, onThreshold, onPatch }: {
   item: WatchItem
-  selected: boolean
-  onSelect: () => void
   onThreshold: (pct: number) => void
   onPatch: (patch: WatchPatch) => void
 }) {
@@ -312,10 +270,9 @@ function WatchRow({ item: w, selected, onSelect, onThreshold, onPatch }: {
   }
 
   return (
-    <article className={cx('rounded-panel border p-4 transition-colors', selected ? 'border-accent/60 bg-mist' : 'border-line/20 bg-surface')}>
+    <article className="rounded-panel border border-line/20 bg-surface p-4 transition-colors">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_auto_auto_auto] lg:items-start">
         <div className="flex min-w-0 items-start gap-3">
-          <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Sélectionner ${w.name}`} className="mt-1.5 h-4 w-4 shrink-0 accent-[rgb(var(--sh-accent))]" />
           <div className="min-w-0 flex-1">
             <PlayerName id={w.playerId} name={w.name} to={`/players/${w.playerId}`} line={playerLine(w)} />
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-note text-muted">
@@ -327,25 +284,37 @@ function WatchRow({ item: w, selected, onSelect, onThreshold, onPatch }: {
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 lg:w-[19rem]">
-          <label className="grid gap-1 text-note text-muted">
-            Statut
-            <select aria-label={`Statut de ${w.name}`} className="sh-input !h-9 !w-full !text-note" value={status} onChange={(e) => onPatch({ status: e.target.value as PipelineStatus })}>
-              {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1 text-note text-muted">
-            Priorité
-            <select aria-label={`Priorité de ${w.name}`} className="sh-input !h-9 !w-full !text-note" value={priority} onChange={(e) => onPatch({ priority: e.target.value as PipelinePriority })}>
-              {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1 text-note text-muted sm:col-span-2">
-            Alerte de valeur
-            <select aria-label={`Seuil d’alerte pour ${w.name}`} className="sh-input !h-9 !w-full !text-note" value={w.valueThresholdPct} onChange={(e) => onThreshold(Number(e.target.value))}>
-              {[...new Set([...THRESHOLDS, w.valueThresholdPct])].sort((a, b) => a - b).map((t) => <option key={t} value={t}>dès {t} %</option>)}
-            </select>
-          </label>
+        <div className="flex flex-col gap-2 lg:w-auto">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="relative overflow-hidden rounded-lg border border-accent/20 bg-gradient-to-br from-mist to-surface p-2 transition-transform hover:scale-[1.03] hover:border-accent/40">
+              <div className="absolute right-0 top-0 h-6 w-6 rounded-bl-lg bg-accent/10" />
+              <p className="text-[0.55rem] font-black uppercase tracking-widest text-muted">Statut</p>
+              <select aria-label={`Statut de ${w.name}`} className="mt-0.5 w-full border-0 bg-transparent !h-auto !p-0 font-display text-sm font-black tracking-[-0.02em] leading-tight focus:!ring-0 text-accent" value={status} onChange={(e) => onPatch({ status: e.target.value as PipelineStatus })}>
+                {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.short}</option>)}
+              </select>
+            </div>
+            <div className="relative overflow-hidden rounded-lg border border-line/30 bg-gradient-to-br from-mist to-surface p-2 transition-transform hover:scale-[1.03] hover:border-accent/40">
+              <div className="absolute right-0 top-0 h-6 w-6 rounded-bl-lg bg-accent/10" />
+              <p className="text-[0.55rem] font-black uppercase tracking-widest text-muted">Priorité</p>
+              <select aria-label={`Priorité de ${w.name}`} className="mt-0.5 w-full border-0 bg-transparent !h-auto !p-0 font-display text-sm font-black tracking-[-0.02em] leading-tight focus:!ring-0" value={priority} onChange={(e) => onPatch({ priority: e.target.value as PipelinePriority })}>
+                {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+              </select>
+            </div>
+            <div className="relative overflow-hidden rounded-lg border border-line/30 bg-gradient-to-br from-mist to-surface p-2 transition-transform hover:scale-[1.03] hover:border-accent/40">
+              <div className="absolute right-0 top-0 h-6 w-6 rounded-bl-lg bg-accent/10" />
+              <p className="text-[0.55rem] font-black uppercase tracking-widest text-muted">Alerte</p>
+              <div className="mt-1 flex flex-wrap gap-0.5">
+                {[...new Set([...THRESHOLDS, w.valueThresholdPct])].sort((a, b) => a - b).map((t) => (
+                  <button key={t} type="button" aria-pressed={w.valueThresholdPct === t}
+                    onClick={() => onThreshold(t)}
+                    className={cx('h-5 rounded-full border px-1.5 text-[0.6rem] font-black leading-none tracking-tight transition-all', w.valueThresholdPct === t ? 'border-accent bg-accent text-bg' : 'border-line/40 bg-bg text-fg hover:border-accent/50')}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          {meta && <p className="text-[0.65rem] text-muted">{meta.hint}</p>}
         </div>
 
         <div className="flex flex-wrap items-start gap-1 lg:justify-end">

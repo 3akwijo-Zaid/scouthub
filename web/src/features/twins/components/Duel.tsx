@@ -32,20 +32,20 @@ export function Duel({ result, match }: { result: TwinResponse; match: TwinMatch
       </span>
 
       <div className="p-5 sm:p-8 lg:p-10">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-          <div className="max-w-[38rem]">
+        <div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <h2 id="duel-title" className="text-[clamp(2rem,4.2vw,3.5rem)] font-black leading-[0.9] tracking-[-0.05em]">
               Le duel <span className="text-accent">en percentiles</span>
             </h2>
-            <p className="mt-3 max-w-[58ch] text-note text-muted">
-              Chaque axe va de 1 à 100 : le rang parmi les {peers}. Plus les deux surfaces se recouvrent, plus les joueurs se ressemblent.
-            </p>
+            <div className="flex flex-wrap items-center gap-3" aria-label="Légende">
+              <PlayerPill id={target.id} name={target.name} tone="target" size="lg" />
+              <span className="text-note font-semibold text-muted">vs</span>
+              <PlayerPill id={twin.id} name={twin.name} tone="twin" size="lg" />
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2" aria-label="Légende">
-            <PlayerPill name={target.name} tone="target" />
-            <span className="text-note font-semibold text-muted">vs</span>
-            <PlayerPill name={twin.name} tone="twin" />
-          </div>
+          <p className="mt-3 max-w-[58ch] text-note text-muted">
+            Chaque axe va de 1 à 100 : le rang parmi les {peers}. Plus les deux surfaces se recouvrent, plus les joueurs se ressemblent.
+          </p>
         </div>
 
         <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-10">

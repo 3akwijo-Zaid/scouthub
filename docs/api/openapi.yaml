@@ -1186,6 +1186,30 @@ paths:
         '404': { description: 'Unknown, sent by somebody else or already answered' }
 
   # ── Users (owner: Zaid, ADMIN only) ───────────────────────────────
+  /reports/players/{id}/pdf:
+    get:
+      tags: [Reports]
+      summary: Rapport joueur de trois pages en PDF (fiche, parcours, terrain), généré en LaTeX
+      operationId: playerReportPdf
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PlayerId'
+      responses:
+        '200':
+          description: Le rapport au format PDF (nom formel scouthub-fiche-<joueur>-<date>.pdf).
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503':
+          description: LaTeX indisponible ou compilation échouée.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /users:
     get:
       tags: [Users]
