@@ -24,9 +24,11 @@ public class ObservationService {
     }
 
     private final ObservationRepository repository;
+    private final ObservationRequestRepository requests;
 
-    public ObservationService(ObservationRepository repository) {
+    public ObservationService(ObservationRepository repository, ObservationRequestRepository requests) {
         this.repository = repository;
+        this.requests = requests;
     }
 
     @Transactional
@@ -38,6 +40,9 @@ public class ObservationService {
         boolean created = repository.insert(author, request, decode(request.photo()));
         Observation saved = repository.findByClientId(request.clientId(), author)
                 .orElseThrow(ObservationException::notFound); // the id belongs to somebody else
+        if (created && saved.playerId() != null) {
+            requests.answer(author, saved.playerId(), saved.id(), saved.seenAt()); // a recruiter may be waiting for it
+        }
         return new Saved(saved, created);
     }
 

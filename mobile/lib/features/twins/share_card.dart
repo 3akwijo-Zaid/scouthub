@@ -11,6 +11,7 @@ import '../../core/pocket.dart';
 import '../../shared/halftone.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import '../players/player_file.dart';
 
 /// Gives a picture to the phone, which offers Instagram, TikTok, WhatsApp or the gallery. Replaced in the tests.
 Future<void> Function(Uint8List png, String name, Rect origin) sendPicture = (png, name, origin) => SharePlus.instance.share(
@@ -167,7 +168,7 @@ class ShareCard extends StatelessWidget {
                   const SizedBox(width: 9),
                   Text('ScoutHub', style: display(17)),
                   const Spacer(),
-                  Text('Statistical Twin', style: type(14, weight: 700)),
+                  Text(isHeir(result) ? 'La relève' : 'Statistical Twin', style: type(14, weight: 700)),
                 ],
               ),
             ),

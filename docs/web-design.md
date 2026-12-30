@@ -15,7 +15,9 @@ Tokens are in `web/src/styles/index.css`; chart colours are in `web/src/features
 
 ## Purpose
 
-The app answers one question: a player leaves, who replaces him, and at what price? `/mission` is the main path (player, budget, priorities, ranked candidates, decision note). Every other page feeds it: the map, the player page and the shortlist all lead to "Le remplacer".
+The app starts from a player everybody knows and leads to the young one who plays like him. `/releve` is the main path: pick a star, meet a player of 21 or less, under 40 M€ and from another club, follow him, go and see him. Nobody is invited to "observe" or "recruit" a star.
+
+Clubs have a second question: a player leaves, who replaces him, and at what price? `/mission` answers it (player, budget, priorities, ranked candidates, decision note) and is only shown to recruiters, analysts and admins. The home page and the menu follow the role.
 
 ## Motion
 
@@ -30,6 +32,8 @@ The page answers the mouse. The pieces are in `@/ui` (`motion.tsx`, `FaceReveal.
 | `Tilt` | A card leans towards the cursor | Player cards |
 | `WipeLines`, `Reveal` | A title or a block uncovered once, when it is first seen | Titles, landing |
 | `SearchStory` | The base sorts itself by style while the user scrolls | Landing |
+| `Stadium` | A pitch in perspective, players on foot, crowd and floodlights; everything is drawn from one projection | Shortlist, real squads |
+| `Ticket` | A request to see a player is a match ticket; its stub is torn off | Demandes, home |
 | `useFlip` | Rows travel to their new rank | Mission board |
 
 Rules: nothing depends on motion to be understood or used; touch and keyboard get the same content; with "reduce motion" on, everything is shown in its final state (`useCalm`).

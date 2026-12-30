@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
+import '../../shared/cut_out.dart';
 import '../../shared/flight.dart';
 import '../../shared/halftone.dart';
 import '../../shared/services.dart';
@@ -84,6 +85,7 @@ class _Content extends StatelessWidget {
                   if (data.currentSeason != null) Rise(order: 1, child: _season()),
                   if (twin != null) Rise(order: 2, child: _twin(context, twin, data.twins!.strengths)),
                   if (data.twins != null) Rise(order: 3, child: _profile(data.twins!)),
+                  if (data.twins != null && p.league != null) Rise(order: 4, child: _throw(context, p)),
                   _seen(),
                 ],
               ),
@@ -101,11 +103,10 @@ class _Content extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => context.push('/observer', extra: p),
-                        icon: const Icon(Icons.edit_note_rounded),
-                        label: const Text('Observer ce joueur'),
-                      ),
+                      child: twin != null && isHeir(data.twins!)
+                          // nobody goes to the stadium to discover a star: his page leads to the one to discover
+                          ? FilledButton.icon(onPressed: () => context.push('/joueurs/${twin.player.id}'), icon: const Icon(Icons.north_east_rounded), label: const Text('Voir sa relève'))
+                          : FilledButton.icon(onPressed: () => context.push('/observer', extra: p), icon: const Icon(Icons.edit_note_rounded), label: const Text('Observer ce joueur')),
                     ),
                     const SizedBox(width: 12),
                     FollowButton(playerId: p.id, name: p.name),
@@ -179,7 +180,10 @@ class _Content extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Son Statistical Twin', note: 'Gardez le doigt sur l’affiche pour le voir, ou mettez-les face à face.'),
+        SectionTitle(
+          isHeir(data.twins!) ? 'Sa relève a ${twin.player.age} ans' : 'Son Statistical Twin',
+          note: isHeir(data.twins!) ? 'Il joue déjà comme lui. Gardez le doigt sur l’affiche pour le voir apparaître.' : 'Gardez le doigt sur l’affiche pour le voir, ou mettez-les face à face.',
+        ),
         Panel(
           onTap: () => context.push('/joueurs/${data.player.id}/twin'),
           child: Column(
@@ -214,7 +218,7 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text('${special.isEmpty ? 'Là où ils sont les plus proches' : 'Ses points forts, lui puis son Twin'}, par 90 minutes.', style: type(13, color: Night.muted)),
+              Text('${special.isEmpty ? 'Là où ils sont les plus proches' : 'Ses points forts, lui puis ${isHeir(data.twins!) ? 'sa relève' : 'son Twin'}'}, par 90 minutes.', style: type(13, color: Night.muted)),
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -229,6 +233,39 @@ class _Content extends StatelessWidget {
       ],
     );
   }
+
+  Widget _throw(BuildContext context, Player p) => Padding(
+    padding: const EdgeInsets.only(top: 34),
+    child: Semantics(
+      button: true,
+      label: 'Transfert virtuel : le lancer dans un autre championnat',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push('/joueurs/${p.id}/transfert'),
+        child: SizedBox(
+          height: 132,
+          child: Stack(
+            children: [
+              const Positioned.fill(child: CustomPaint(painter: _ThrowPainter())),
+              Positioned(left: 0, bottom: 0, child: CutOut(face: (id: p.id, name: p.name), size: 96)),
+              Positioned(
+                left: 108, right: 0, bottom: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Lancez-le dans un autre championnat', style: display(23, width: 100).copyWith(height: 1)),
+                    const SizedBox(height: 7),
+                    Text('Et voyez où sa saison le classerait.', style: type(14, color: Night.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _profile(TwinResult result) {
     final known = result.profile.where((m) => m.percentile != null).toList()..sort((a, b) => b.percentile!.compareTo(a.percentile!));
@@ -296,4 +333,28 @@ class _Cover extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// The curve of a throw, from his head to the far corner.
+class _ThrowPainter extends CustomPainter {
+  const _ThrowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final a = Offset(48, size.height * 0.34), b = Offset(size.width * 0.5, -size.height * 0.3), c = Offset(size.width - 26, size.height * 0.3);
+    for (var i = 0; i <= 26; i++) {
+      final t = i / 26, p = a * ((1 - t) * (1 - t)) + b * (2 * t * (1 - t)) + c * (t * t);
+      canvas.drawCircle(p, 3.6 - 1.8 * t, Paint()..color = Night.accent.withValues(alpha: 0.25 + 0.75 * t));
+    }
+    canvas.drawOval(
+      Rect.fromCenter(center: c + const Offset(0, 6), width: 46, height: 14),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..color = Night.accent,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ThrowPainter old) => false;
 }

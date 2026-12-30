@@ -19,6 +19,15 @@ String league(String? code) => code == null ? '' : _leagues[code.toUpperCase()] 
 
 String role(String? value) => value == null ? '' : _roles[value.toLowerCase()] ?? value;
 
+/// "Central", under a shirt on the pitch where two neighbours leave no room for more.
+String shortRole(String? value) => switch (role(value)) {
+  'Défenseur central' => 'Central',
+  'Milieu central' => 'Milieu',
+  'Milieu défensif' => 'Sentinelle',
+  'Milieu offensif' => 'Meneur',
+  final other => other,
+};
+
 String userRole(String value) => _userRoles[value] ?? value;
 
 String decimal(double value, [int digits = 1]) => value.toStringAsFixed(digits).replaceAll('.', ',');
@@ -39,6 +48,9 @@ String day(DateTime date) {
   final d = date.toLocal();
   return '${d.day == 1 ? '1er' : d.day} ${_months[d.month - 1]}${d.year == DateTime.now().year ? '' : ' ${d.year}'}';
 }
+
+/// "janv.", for a small space
+String shortMonth(DateTime date) => const ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][date.month - 1];
 
 /// Two letters for a player without a photo.
 String initials(String name) {

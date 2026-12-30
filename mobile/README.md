@@ -9,7 +9,12 @@ L'application du scout au stade. Elle ne recopie pas le site : elle sert à rep�
 | **Observer** | Cinq notes en tirant les coins d'une forme, ses zones sur un terrain, un avis, une photo, la position GPS. |
 | **Statistical Twin** | Les deux visages sur une affiche, une ligne à déplacer entre eux, chaque chiffre face à face. Une image au format story à partager. |
 | **Suivis** | La shortlist et les alertes de valeur ou de forme. Une carte glissée à droite avance d'une étape, à gauche elle est écartée ; priorité et note dans son menu. |
-| **Carnet** | Ses observations, et celles qui attendent le réseau. |
+| **La relève** | La page d'une star mène au jeune de 21 ans ou moins qui joue comme lui. |
+| **Votre onze** | Les joueurs suivis sur un terrain : on les porte au doigt du banc à leur poste, la formation se tourne comme une molette. |
+| **Transfert virtuel** | Tirer le joueur vers le bas, viser un championnat, lâcher : son rang là-bas s'affiche. |
+| **Carnet** | Ses observations, celles qui attendent le réseau, et les demandes reçues : un billet dont on déchire le talon pour y aller. |
+
+Chaque geste a un bouton qui fait la même chose.
 
 Une observation est d'abord gardée dans le téléphone, puis envoyée. Sans réseau, elle part toute seule quand il revient ;
 envoyée deux fois, elle n'est enregistrée qu'une fois. Elle apparaît sur la fiche du joueur dans l'application web (« Vu au stade »).

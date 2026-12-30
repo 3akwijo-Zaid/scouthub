@@ -184,6 +184,28 @@ components:
         longitude:  { type: number }
         photo:      { type: string, description: "Base64, JPEG or PNG, 3 MB at most" }
 
+    ObservationRequest:
+      type: object
+      properties:
+        id:            { type: integer, format: int64 }
+        playerId:      { type: integer, format: int64 }
+        playerName:    { type: string }
+        playerRole:    { type: string }
+        club:          { type: string }
+        matchLabel:    { type: string }
+        dueOn:         { type: string, format: date }
+        question:      { type: string }
+        status:        { type: string, enum: [OPEN, DONE, DECLINED] }
+        reason:        { type: string, description: Why the scout cannot go }
+        observationId: { type: integer, format: int64 }
+        verdict:       { type: string, enum: [SIGN, FOLLOW, PASS] }
+        note:          { type: string, description: Note of the observation }
+        requester:     { type: string }
+        scout:         { type: string }
+        received:      { type: boolean, description: The reader is the scout }
+        createdAt:     { type: string, format: date-time }
+        closedAt:      { type: string, format: date-time }
+
     Observation:
       allOf:
         - $ref: '#/components/schemas/CreateObservation'
@@ -1076,6 +1098,92 @@ paths:
         '200': { description: JPEG or PNG, content: { image/jpeg: { schema: { type: string, format: binary } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: No photo }
+
+  # ── A recruiter sends a scout to see a player (owner: Aymen) ───────
+  /observation-requests:
+    get:
+      tags: [Observations]
+      summary: Requests received and sent by the user, the ones still to do first
+      parameters:
+        - { in: query, name: playerId, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Requests
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ObservationRequest' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Observations]
+      summary: Ask a scout to see a player (RECRUITER or ADMIN)
+      description: The first observation this scout then sends about this player answers the request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [playerId, scoutId]
+              properties:
+                playerId:   { type: integer, format: int64 }
+                scoutId:    { type: string, format: uuid }
+                matchLabel: { type: string, maxLength: 150 }
+                dueOn:      { type: string, format: date }
+                question:   { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: Sent
+          content: { application/json: { schema: { $ref: '#/components/schemas/ObservationRequest' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Not a recruiter }
+        '404': { description: Unknown player }
+        '409': { description: This scout already has an open request about this player }
+
+  /observation-requests/scouts:
+    get:
+      tags: [Observations]
+      summary: Scouts who can be sent, the least busy first (RECRUITER or ADMIN)
+      responses:
+        '200':
+          description: Scouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:   { type: string, format: uuid }
+                    name: { type: string }
+                    open: { type: integer, description: Players he already has to see }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Not a recruiter }
+
+  /observation-requests/{id}/decline:
+    post:
+      tags: [Observations]
+      summary: Decline a request received
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 300 } } } } }
+      responses:
+        '200':
+          description: Declined
+          content: { application/json: { schema: { $ref: '#/components/schemas/ObservationRequest' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'Unknown, sent to somebody else or already closed' }
+
+  /observation-requests/{id}:
+    delete:
+      tags: [Observations]
+      summary: Cancel a request sent, as long as it has no answer
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Cancelled }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'Unknown, sent by somebody else or already answered' }
 
   # ── Users (owner: Zaid, ADMIN only) ───────────────────────────────
   /users:

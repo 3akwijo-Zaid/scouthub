@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/app.dart';
 import 'package:scouthub_mobile/features/observations/zones.dart';
 import 'package:scouthub_mobile/features/watchlist/followed_card.dart';
+import 'package:scouthub_mobile/shared/cut_out.dart';
+import 'package:scouthub_mobile/shared/stadium.dart';
 
 import 'support.dart';
 
@@ -16,9 +18,10 @@ import 'support.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<void> shoot(WidgetTester tester, String name, String path, {bool loggedIn = true, Future<void> Function()? before}) async {
+  Future<void> shoot(WidgetTester tester, String name, String path, {bool loggedIn = true, void Function(Bench bench)? set, Future<void> Function()? before}) async {
     tester.usePhone();
     final bench = (await tester.runAsync(() => Bench.create(loggedIn: loggedIn)))!;
+    set?.call(bench);
     await tester.pumpWidget(bench.app(start: path));
     await tester.settle(6);
     await before?.call();
@@ -90,6 +93,45 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 30));
     await t.pump(const Duration(milliseconds: 200));
+  }));
+  testWidgets('star', (t) => shoot(t, '24_releve', '/joueurs/${id('mbappe')}', set: (b) => b.server.answers['GET /twins/players/${id('mbappe')}'] = (200, heir()), before: () async {
+    await t.scrollTo(find.textContaining('Sa relève a'));
+    await t.settle();
+  }));
+  testWidgets('ticket', (t) => shoot(t, '18_demande', '/carnet', set: (b) => b.server.answers['GET /observation-requests'] = (200, [openRequest()])));
+  testWidgets('ticket, half torn', (t) => shoot(t, '19_demande_dechiree', '/carnet', set: (b) => b.server.answers['GET /observation-requests'] = (200, [openRequest()]), before: () async {
+    final finger = await t.startGesture(t.getCenter(find.bySemanticsLabel('J’y vais, déchirer le talon')));
+    await finger.moveBy(const Offset(30, 0));
+    await finger.moveBy(const Offset(76, 20));
+    await t.pump(const Duration(milliseconds: 100));
+    addTearDown(finger.cancel);
+  }));
+  testWidgets('stadium', (t) => shoot(t, '20_onze', '/suivis', before: () async {
+    await t.tap(find.text('Entrez sur le terrain'));
+    await t.settle();
+    await t.play();
+  }));
+  testWidgets('stadium, carrying', (t) => shoot(t, '21_onze_porte', '/suivis', before: () async {
+    await t.tap(find.text('Entrez sur le terrain'));
+    await t.settle();
+    await t.play();
+    final finger = await t.startGesture(t.getCenter(find.descendant(of: find.byType(Stadium), matching: find.byType(CutOut)).first));
+    await finger.moveBy(const Offset(0, 40));
+    await finger.moveTo(const Offset(290, 420));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(milliseconds: 200));
+    addTearDown(finger.cancel);
+  }));
+  testWidgets('sling', (t) => shoot(t, '22_transfert_tire', '/joueurs/${id('mbappe')}/transfert', before: () async {
+    final finger = await t.startGesture(t.getCenter(find.byType(CutOut)));
+    await finger.moveBy(const Offset(10, 30));
+    await finger.moveBy(const Offset(34, 60));
+    await t.pump(const Duration(milliseconds: 300));
+    addTearDown(finger.cancel);
+  }));
+  testWidgets('landed', (t) => shoot(t, '23_transfert', '/joueurs/${id('mbappe')}/transfert', set: (b) => b.server.answers['GET /players'] = (200, leaguePlayers()), before: () async {
+    await t.timedDrag(find.byType(CutOut), const Offset(6, 100), const Duration(milliseconds: 400));
+    await t.settle(10);
   }));
   testWidgets('profile', (t) => shoot(t, '11_profil', '/profil'));
 }

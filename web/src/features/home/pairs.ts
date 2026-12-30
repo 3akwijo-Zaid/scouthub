@@ -2,19 +2,20 @@ import type { Face } from '@/ui'
 
 export interface Pair {
   star: Face & { id: number; club: string; value: number }
-  twin: Face & { id: number; club: string; value: number }
-  /** Share of common profile given by GET /twins/players/{id} on the 2024–25 season. */
+  twin: Face & { id: number; club: string; value: number; age: number }
+  /** Share of common profile given by GET /twins/players/{id} on the 2024–25 season, 21 years old at most. */
   score: number
 }
 
 /** Real results of the twin engine, shown to visitors who have no access to the API yet. */
 export const PAIRS: Pair[] = [
-  { star: { id: 418560, name: 'Erling Haaland', club: 'Manchester City', value: 180e6 }, twin: { id: 270541, name: 'Serhou Guirassy', club: 'Borussia Dortmund', value: 45e6 }, score: 95.1 },
-  { star: { id: 342229, name: 'Kylian Mbappé', club: 'Real Madrid', value: 180e6 }, twin: { id: 288230, name: 'Ousmane Dembélé', club: 'Paris Saint-Germain', value: 90e6 }, score: 73.4 },
-  { star: { id: 411295, name: 'Raphinha', club: 'FC Barcelona', value: 90e6 }, twin: { id: 192565, name: 'Leroy Sané', club: 'Bayern Munich', value: 32e6 }, score: 90.5 },
-  { star: { id: 398073, name: 'Achraf Hakimi', club: 'Paris Saint-Germain', value: 80e6 }, twin: { id: 711969, name: 'Lorenz Assignon', club: 'Stade Rennais', value: 9e6 }, score: 68.8 },
-  { star: { id: 314353, name: 'Trent Alexander-Arnold', club: 'Liverpool FC', value: 75e6 }, twin: { id: 95810, name: 'Kieran Trippier', club: 'Newcastle United', value: 4e6 }, score: 85.1 },
+  { star: { id: 495666, name: 'William Saliba', club: 'Arsenal FC', value: 80e6 }, twin: { id: 1006411, name: 'Jaydee Canvot', club: 'Crystal Palace', value: 4e6, age: 20 }, score: 86.6 },
+  { star: { id: 687626, name: 'Moisés Caicedo', club: 'Chelsea FC', value: 90e6 }, twin: { id: 1178474, name: 'Amadou Koné', club: 'Stade de Reims', value: 4e6, age: 21 }, score: 89.8 },
+  { star: { id: 434675, name: 'Cody Gakpo', club: 'Liverpool FC', value: 70e6 }, twin: { id: 1061282, name: 'Assane Diao', club: 'Como 1907', value: 30e6, age: 21 }, score: 85.9 },
+  { star: { id: 357119, name: 'Ibrahima Konaté', club: 'Real Madrid', value: 60e6 }, twin: { id: 1018938, name: 'Jon Martín', club: 'Real Sociedad', value: 8e6, age: 20 }, score: 87.8 },
+  { star: { id: 411975, name: 'Jules Koundé', club: 'FC Barcelona', value: 65e6 }, twin: { id: 951579, name: 'Saël Kumbedi', club: 'Olympique Lyonnais', value: 7e6, age: 21 }, score: 75.6 },
 ]
+
 
 /** One search told step by step on the public page: the right-back leaves, 30 M€ at most. */
 export const STORY = {

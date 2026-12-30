@@ -18,6 +18,14 @@ public class ObservationException extends RuntimeException {
         return new ObservationException(HttpStatus.NOT_FOUND, "Observation introuvable.");
     }
 
+    public static ObservationException requestNotFound() {
+        return new ObservationException(HttpStatus.NOT_FOUND, "Cette demande n'existe plus ou a déjà une réponse.");
+    }
+
+    public static ObservationException alreadyAsked() {
+        return new ObservationException(HttpStatus.CONFLICT, "Ce scout a déjà une demande en cours pour ce joueur.");
+    }
+
     public static ObservationException noPhoto() {
         return new ObservationException(HttpStatus.NOT_FOUND, "Cette observation n'a pas de photo.");
     }

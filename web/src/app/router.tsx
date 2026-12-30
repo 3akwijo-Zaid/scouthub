@@ -39,6 +39,8 @@ export const router = createBrowserRouter([
           { path: 'glossaire', lazy: async () => ({ Component: (await import('@/features/glossary')).GlossaryPage }) },
           { path: 'qualite', lazy: async () => ({ Component: (await import('@/features/insights')).InsightsPage }) },
           { path: 'shortlist', lazy: async () => ({ Component: (await import('@/features/shortlist')).ShortlistPage }) },
+          { path: 'releve', lazy: async () => ({ Component: (await import('@/features/heirs')).HeirsPage }) },
+          { path: 'demandes', lazy: async () => ({ Component: (await import('@/features/requests')).RequestsPage }) },
           { path: 'galaxy', lazy: async () => ({ Component: (await import('@/features/galaxy')).GalaxyPage }) },
           { path: 'copilot', lazy: async () => ({ Component: (await import('@/features/copilot/CopilotPage')).CopilotPage }) },
           {

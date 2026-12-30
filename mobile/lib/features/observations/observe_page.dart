@@ -18,9 +18,12 @@ import 'zones.dart';
 
 /// Writing what one sees at the ground, thumb only: a shape to pull, a pitch to touch, an opinion.
 class ObservePage extends StatefulWidget {
-  const ObservePage({super.key, this.player});
+  const ObservePage({super.key, this.player, this.request});
 
   final Player? player;
+
+  /// What a recruiter wants to know about him.
+  final ObservationRequest? request;
 
   @override
   State<ObservePage> createState() => _ObservePageState();
@@ -32,7 +35,8 @@ class _ObservePageState extends State<ObservePage> {
   Map<String, int> _ratings = const {};
   List<Zone> _zones = const [];
   Verdict? _verdict;
-  final _match = TextEditingController(), _place = TextEditingController(), _note = TextEditingController();
+  late final _match = TextEditingController(text: widget.request?.matchLabel);
+  final _place = TextEditingController(), _note = TextEditingController();
   Position? _position;
   Uint8List? _photo;
   bool _locating = false, _saving = false;
@@ -173,6 +177,13 @@ class _ObservePageState extends State<ObservePage> {
             ),
           ],
         ),
+        if (widget.request?.question case final question?)
+          Container(
+            margin: const EdgeInsets.only(top: 20),
+            padding: const EdgeInsets.only(left: 14),
+            decoration: const BoxDecoration(border: Border(left: BorderSide(color: Night.accent, width: 3))),
+            child: Text('${widget.request!.requester} veut savoir : $question', style: type(16, weight: 600, height: 1.4)),
+          ),
         const SectionTitle('Vos notes', note: 'Tirez les coins de la forme, ou touchez un nom pour ajouter un point.'),
         RadarInput(ratings: _ratings, onChanged: (r) => setState(() => _ratings = r)),
         const SectionTitle('Où intervient-il ?', note: 'Touchez le terrain à chaque endroit où il joue. Il attaque vers la droite.'),

@@ -24,7 +24,10 @@ class TwinPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Loader<TwinResult>(
-      load: () => loadTwin(Services.of(context).api, id),
+      load: () async {
+        final api = Services.of(context).api;
+        return loadTwin(api, Player.fromJson(await api.kept<Json>('/players/$id')));
+      },
       builder: (context, result, _) => result.twin == null
           ? Empty(
               title: 'Personne ne joue comme lui',
@@ -143,7 +146,7 @@ class _DuelState extends State<_Duel> with SingleTickerProviderStateMixin {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(child: OutlinedButton(onPressed: () => context.push('/joueurs/${twin.player.id}'), child: const Text('Voir son Twin'))),
+                    Expanded(child: OutlinedButton(onPressed: () => context.push('/joueurs/${twin.player.id}'), child: Text(isHeir(widget.result) ? 'Voir sa relève' : 'Voir son Twin'))),
                   ],
                 ),
               ),

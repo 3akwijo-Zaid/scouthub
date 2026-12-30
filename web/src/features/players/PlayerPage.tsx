@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { hasRole, useSession } from '@/features/auth/session'
 import { CompareButton } from '@/features/compare/CompareButton'
+import { STAR_AGE } from '@/features/heirs/heirs'
 import { MetricRadar, type RadarSeries } from '@/features/compare/MetricRadar'
 import { listReports, type ReportSummary } from '@/features/copilot/api'
+import { ObserveDialog } from '@/features/observations/ObserveDialog'
 import { PlayerObservations } from '@/features/observations/PlayerObservations'
+import { AskButton } from '@/features/requests/AskButton'
+import { useRequests } from '@/features/requests/store'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { useShortlist } from '@/features/shortlist/store'
 import { getSeasons, type PlayerSeasons } from '@/features/talents/api'
@@ -20,6 +25,7 @@ import {
 import { getPlayer, type Player } from './api'
 import { PeerStrip } from './components/PeerStrip'
 import { ThisSeason } from './components/ThisSeason'
+import { VirtualTransfer } from './components/VirtualTransfer'
 import { spotFor } from './roles'
 import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueRange, type MetricKey } from './stats'
 import { usePlayers } from './store'
@@ -30,6 +36,7 @@ const FEET: Record<string, string> = { right: 'Droit', left: 'Gauche', both: 'Le
 export function PlayerPage() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
+  const user = useSession((s) => s.user)
   const { players, status, load, results, resultsPath } = usePlayers()
   const [fetched, setFetched] = useState<Player | null>(null)
   const [error, setError] = useState('')
@@ -80,6 +87,9 @@ export function PlayerPage() {
   }
 
   const age = ageOf(player)
+  const club = hasRole(user, 'RECRUITER', 'ANALYST', 'ADMIN')
+  // an established player leads to his heir; only a young one is worth a trip to the stadium
+  const established = (age ?? 0) >= STAR_AGE
   const role = roleLabel(player.subPosition ?? player.position)
   const share = async () => {
     const url = `${window.location.origin}/players/${player.id}`
@@ -146,7 +156,8 @@ export function PlayerPage() {
             </Pitch>
           )}
           <div className="flex flex-wrap gap-2">
-            {!isGoalkeeper(player) && player.goalsP90 != null && <ButtonLink to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>}
+            {established && !isGoalkeeper(player) && player.goalsP90 != null ? <ButtonLink to={`/releve?player=${player.id}`}>Voir sa relève</ButtonLink> : <FieldButton player={player} />}
+            {!isGoalkeeper(player) && player.goalsP90 != null && club && <ButtonLink variant="secondary" to={`/mission?player=${player.id}`}>Le remplacer</ButtonLink>}
             <ShortlistButton player={player} />
             <CompareButton player={player} />
             <Button variant="secondary" onClick={() => void share()}>Partager</Button>
@@ -167,7 +178,24 @@ export function PlayerPage() {
           <Reports player={player} />
         </div>
       </div>
+      {status === 'ready' && <VirtualTransfer player={player} players={players} />}
       <PlayerObservations playerId={player.id} />
+    </>
+  )
+}
+
+/** The recruiter sends somebody, the scout writes what he saw. */
+function FieldButton({ player }: { player: Player }) {
+  const user = useSession((s) => s.user)
+  const asked = useRequests((s) => s.items.find((r) => r.playerId === player.id && r.status === 'OPEN' && r.received))
+  const [open, setOpen] = useState(false)
+  if (hasRole(user, 'RECRUITER', 'ADMIN')) return <AskButton player={player} />
+  if (!hasRole(user, 'SCOUT')) return null
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{asked ? `Répondre à ${asked.requester}` : 'Observer'}</Button>
+      {open && <ObserveDialog player={player} matchLabel={asked?.matchLabel} question={asked?.question} onClose={() => setOpen(false)}
+        onSent={() => { void useRequests.getState().load(); window.dispatchEvent(new CustomEvent('scouthub:observed', { detail: player.id })) }} />}
     </>
   )
 }
