@@ -95,7 +95,7 @@ export function PlayerSearch({ onPick, value = '', label, hideLabel = false, sho
           value={q} onChange={(e) => { setQ(e.target.value); setOpen(true) }}
           onFocus={(e) => e.target.select()} onBlur={() => setTimeout(() => setOpen(false), 120)} onKeyDown={onKey} />
         {loading ? <Spinner className="absolute right-3 top-1/2 -mt-2 h-4 w-4 text-muted" />
-          : shortcut && !q && <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line/40 px-1.5 font-sans text-xs text-muted md:block">/</kbd>}
+          : null}
       </div>
       {showList && (
         <ul id={`${id}-list`} role="listbox" aria-label="Joueurs trouvés"

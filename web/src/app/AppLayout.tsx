@@ -95,10 +95,6 @@ function Workspace({ user }: { user: User }) {
             onPick={(p) => navigate(`/players/${p.id}`)} />
         </div>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Ouvrir la palette de commandes (Ctrl+K)"
-            className="hidden h-11 items-center gap-2 rounded-full border border-line/35 px-3 text-note text-muted hover:border-accent hover:text-fg lg:inline-flex">
-            <Icon name="command" className="h-4 w-4" />Aller à…<kbd className="rounded border border-line/40 px-1 text-[0.65rem]">Ctrl K</kbd>
-          </button>
           <AlertBell />
           <AccountMenu user={user} />
           <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Tout le menu" className="group hidden h-11 w-11 place-items-center rounded-full bg-mist hover:bg-accent hover:text-bg md:grid">
