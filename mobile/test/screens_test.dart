@@ -94,6 +94,10 @@ void main() {
     await t.pump(const Duration(milliseconds: 30));
     await t.pump(const Duration(milliseconds: 200));
   }));
+  testWidgets('star', (t) => shoot(t, '24_releve', '/joueurs/${id('mbappe')}', set: (b) => b.server.answers['GET /twins/players/${id('mbappe')}'] = (200, heir()), before: () async {
+    await t.scrollTo(find.textContaining('Sa relève a'));
+    await t.settle();
+  }));
   testWidgets('ticket', (t) => shoot(t, '18_demande', '/carnet', set: (b) => b.server.answers['GET /observation-requests'] = (200, [openRequest()])));
   testWidgets('ticket, half torn', (t) => shoot(t, '19_demande_dechiree', '/carnet', set: (b) => b.server.answers['GET /observation-requests'] = (200, [openRequest()]), before: () async {
     final finger = await t.startGesture(t.getCenter(find.bySemanticsLabel('J’y vais, déchirer le talon')));
@@ -104,11 +108,13 @@ void main() {
   }));
   testWidgets('stadium', (t) => shoot(t, '20_onze', '/suivis', before: () async {
     await t.tap(find.text('Entrez sur le terrain'));
-    await t.settle(8);
+    await t.settle();
+    await t.play();
   }));
   testWidgets('stadium, carrying', (t) => shoot(t, '21_onze_porte', '/suivis', before: () async {
     await t.tap(find.text('Entrez sur le terrain'));
-    await t.settle(8);
+    await t.settle();
+    await t.play();
     final finger = await t.startGesture(t.getCenter(find.descendant(of: find.byType(Stadium), matching: find.byType(CutOut)).first));
     await finger.moveBy(const Offset(0, 40));
     await finger.moveTo(const Offset(290, 420));

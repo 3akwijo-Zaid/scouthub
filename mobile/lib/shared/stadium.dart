@@ -339,7 +339,7 @@ class _StadiumState extends State<Stadium> with SingleTickerProviderStateMixin {
                     left: -30, right: -30, top: _tall + 7,
                     child: IgnorePointer(
                       child: Text(
-                        face == null ? role : _surname(face.name),
+                        face == null ? f.shortRole(widget.slots[i].role) : _surname(face.name),
                         textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: type(letters, weight: 820, width: 84, height: 1).copyWith(shadows: const [Shadow(color: Color(0xF0040E0A), blurRadius: 5), Shadow(color: Color(0xC0040E0A), blurRadius: 2)]),
                       ),

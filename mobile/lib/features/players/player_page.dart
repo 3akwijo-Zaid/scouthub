@@ -103,11 +103,10 @@ class _Content extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => context.push('/observer', extra: p),
-                        icon: const Icon(Icons.edit_note_rounded),
-                        label: const Text('Observer ce joueur'),
-                      ),
+                      child: twin != null && isHeir(data.twins!)
+                          // nobody goes to the stadium to discover a star: his page leads to the one to discover
+                          ? FilledButton.icon(onPressed: () => context.push('/joueurs/${twin.player.id}'), icon: const Icon(Icons.north_east_rounded), label: const Text('Voir sa relève'))
+                          : FilledButton.icon(onPressed: () => context.push('/observer', extra: p), icon: const Icon(Icons.edit_note_rounded), label: const Text('Observer ce joueur')),
                     ),
                     const SizedBox(width: 12),
                     FollowButton(playerId: p.id, name: p.name),

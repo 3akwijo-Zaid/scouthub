@@ -19,6 +19,15 @@ String league(String? code) => code == null ? '' : _leagues[code.toUpperCase()] 
 
 String role(String? value) => value == null ? '' : _roles[value.toLowerCase()] ?? value;
 
+/// "Central", under a shirt on the pitch where two neighbours leave no room for more.
+String shortRole(String? value) => switch (role(value)) {
+  'Défenseur central' => 'Central',
+  'Milieu central' => 'Milieu',
+  'Milieu défensif' => 'Sentinelle',
+  'Milieu offensif' => 'Meneur',
+  final other => other,
+};
+
 String userRole(String value) => _userRoles[value] ?? value;
 
 String decimal(double value, [int digits = 1]) => value.toStringAsFixed(digits).replaceAll('.', ',');

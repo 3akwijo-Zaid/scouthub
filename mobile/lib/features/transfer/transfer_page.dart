@@ -260,7 +260,11 @@ class _SlingState extends State<_Sling> with TickerProviderStateMixin {
               duration: calm(context) ? Duration.zero : const Duration(milliseconds: 260),
               curve: Curves.easeOutBack,
               builder: (_, t, _) => Text(
-                f.league(_leagues[i]).replaceFirst(' ', '\n'),
+                switch (f.league(_leagues[i])) {
+                  // two lines for a long name, one for "Ligue 1"
+                  final name when name.length > 8 => name.replaceFirst(' ', '\n'),
+                  final name => name,
+                },
                 textAlign: TextAlign.center,
                 style: display(17 + 6 * t, width: (68 + 34 * t).clamp(62, 125), color: Color.lerp(Night.muted, Night.accent, t.clamp(0, 1))!),
               ),

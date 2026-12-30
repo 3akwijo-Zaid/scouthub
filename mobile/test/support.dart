@@ -135,6 +135,13 @@ extension Phone on WidgetTester {
     fail('$target never came on the screen');
   }
 
+  /// Springs move by small steps: they need frames, not time.
+  Future<void> play([int frames = 240]) async {
+    for (var i = 0; i < frames; i++) {
+      await pump(const Duration(milliseconds: 16));
+    }
+  }
+
   /// Lets the fake network and the image decoder work, then plays the animations. Posters never rest, so no pumpAndSettle.
   Future<void> settle([int rounds = 4]) async {
     for (var i = 0; i < rounds; i++) {
@@ -165,3 +172,11 @@ Map<String, Object?> leaguePlayers() => {
       },
   ],
 };
+
+/// The recorded answer, where the closest player is a young one nobody knows yet.
+Json heir() {
+  final answer = jsonDecode(jsonEncode((recorded['responses'] as Map)['GET /twins/players/${id('mbappe')}'])) as Json;
+  final twin = ((answer['twins'] as List).first as Json)['player'] as Json;
+  twin.addAll({'id': id('talent'), 'name': 'Wael Mohya', 'club': 'Borussia Mönchengladbach', 'age': 18, 'marketValue': 6000000});
+  return answer;
+}

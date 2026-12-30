@@ -55,7 +55,8 @@ void main() {
     await tester.pumpWidget(bench.app(start: '/suivis'));
     await tester.settle();
     await tester.tap(find.text('Entrez sur le terrain'));
-    await tester.settle(6);
+    await tester.settle();
+    await tester.play();
     final pitch = tester.getRect(find.byType(Stadium));
     String count() => tester.widget<Text>(find.textContaining(' sur 11')).data!;
     final before = int.parse(count().split(' ').first);
@@ -82,6 +83,18 @@ void main() {
     expect(int.parse(count().split(' ').first), greaterThanOrEqualTo(before - 1));
   });
 
+  testWidgets('the page of a star leads to the one who comes after him', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    bench.server.answers['GET /twins/players/${id('mbappe')}'] = (200, heir());
+    await tester.pumpWidget(bench.app(start: '/joueurs/${id('mbappe')}'));
+    await tester.settle();
+    expect(find.text('Observer ce joueur'), findsNothing);
+    await tester.tap(find.text('Voir sa relève'));
+    await tester.settle();
+    expect(find.text('Observer ce joueur'), findsOneWidget);
+  });
+
   testWidgets('pulled back and let go, he lands in another league', (tester) async {
     tester.usePhone();
     final bench = (await tester.runAsync(Bench.create))!;
@@ -89,7 +102,8 @@ void main() {
     await tester.pumpWidget(bench.app(start: '/joueurs/${id('mbappe')}/transfert'));
     await tester.settle();
     await tester.timedDrag(find.byType(CutOut), const Offset(6, 100), const Duration(milliseconds: 400));
-    await tester.settle(8);
+    await tester.play();
+    await tester.settle();
     expect(find.text('Le relancer'), findsOneWidget);
     expect(find.textContaining('En '), findsOneWidget);
     expect(find.textContaining(' sur 25'), findsWidgets);

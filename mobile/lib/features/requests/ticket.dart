@@ -120,6 +120,7 @@ class _TicketState extends State<Ticket> with TickerProviderStateMixin {
                       );
                     },
                     child: Semantics(
+                      container: true,
                       button: true,
                       label: 'J’y vais, déchirer le talon',
                       onTap: () => _tear(const Offset(260, 420)),
@@ -215,17 +216,33 @@ class _Teeth extends CustomClipper<Path> {
 }
 
 /// Why he cannot go. Null when he changes his mind.
-Future<String?> askReason(BuildContext context, String requester) {
-  final reason = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Vous ne pouvez pas y aller ?'),
-      content: TextField(controller: reason, maxLength: 300, maxLines: 3, minLines: 1, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: 'Un mot pour $requester', counterText: '')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Garder la demande')),
-        TextButton(onPressed: () => Navigator.pop(context, reason.text.trim()), child: Text('Refuser', style: type(15, weight: 700, color: Night.down))),
-      ],
-    ),
-  ).whenComplete(reason.dispose);
+Future<String?> askReason(BuildContext context, String requester) => showDialog<String>(context: context, builder: (_) => _Refusal(requester: requester));
+
+class _Refusal extends StatefulWidget {
+  const _Refusal({required this.requester});
+
+  final String requester;
+
+  @override
+  State<_Refusal> createState() => _RefusalState();
+}
+
+class _RefusalState extends State<_Refusal> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Vous ne pouvez pas y aller ?'),
+    content: TextField(controller: _reason, maxLength: 300, maxLines: 3, minLines: 1, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: 'Un mot pour ${widget.requester}', counterText: '')),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Garder la demande')),
+      TextButton(onPressed: () => Navigator.pop(context, _reason.text.trim()), child: Text('Refuser', style: type(15, weight: 700, color: Night.down))),
+    ],
+  );
 }
