@@ -90,7 +90,8 @@ docker compose exec ml python scripts/update_season.py pitchapi   # environ 3 00
 ## Préparation et import des joueurs (Role A + Role C)
 
 Le notebook `ml/notebooks/01_preparation.ipynb` produit les trois exports canoniques dans
-`ml/data/processed/` (répertoire ignoré par Git) :
+`ml/data/processed/` (ignorés par Git ; les jeux de données versionnés sont décrits dans
+[ml/data/README.md](ml/data/README.md)) :
 
 - `players.csv` — colonnes alignées au schéma `players`; `fbref_id` reste vide car FBref ne fournit
   pas d'identifiant officiel.
