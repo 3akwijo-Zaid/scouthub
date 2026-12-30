@@ -101,14 +101,18 @@ class _FollowedCardState extends State<FollowedCard> with SingleTickerProviderSt
                   child: Align(
                     alignment: right ? Alignment.centerLeft : Alignment.centerRight,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(right ? Icons.arrow_forward_rounded : Icons.close_rounded, color: Night.bg, size: 22),
-                          const SizedBox(width: 8),
-                          Text(stage.label, style: type(16, weight: 800, color: Night.bg)),
-                        ],
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      // as wide as the card opens when the step is taken: the word is read whole
+                      child: SizedBox(
+                        width: _width * _enough,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(right ? Icons.arrow_forward_rounded : Icons.close_rounded, color: Night.bg, size: 24),
+                            const SizedBox(height: 4),
+                            Text(stage.label, textAlign: TextAlign.center, style: type(14, weight: 800, width: 84, color: Night.bg, height: 1.1)),
+                          ],
+                        ),
                       ),
                     ),
                   ),

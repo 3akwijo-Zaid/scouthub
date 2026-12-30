@@ -177,10 +177,11 @@ class _DuelState extends State<_Duel> with SingleTickerProviderStateMixin {
               children: [
                 Poster(key: const ValueKey('twin'), face: (id: twin.id, name: twin.name), paper: Night.accent, gap: 7),
                 ClipRect(key: const ValueKey('him'), clipper: _Before(at), child: front),
-                const IgnorePointer(
-                  child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0.5, 1]))),
-                ),
                 Positioned(left: x - 2, top: 0, bottom: 0, width: 4, child: const ColoredBox(color: Night.fg)),
+                // over the line: it fades out before the names
+                const IgnorePointer(
+                  child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0.5, 0.88]))),
+                ),
                 Positioned(
                   left: x - 26, top: box.maxHeight * 0.46, width: 52, height: 52,
                   child: const DecoratedBox(

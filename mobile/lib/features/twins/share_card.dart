@@ -137,7 +137,7 @@ class ShareCard extends StatelessWidget {
                 children: [
                   Text('${f.decimal(twin.score, 0)} %', style: display(76, color: Night.accent, width: 96)),
                   const SizedBox(width: 12),
-                  Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('de profil commun', style: display(20, width: 100)))),
+                  Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text('de profil commun', style: display(20, width: 100)), const SizedBox(height: 5), Text('Chiffres par 90 minutes', style: type(11.5, color: Night.muted))]))),
                 ],
               ),
             ),
@@ -156,7 +156,6 @@ class ShareCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                  Text('Par 90 minutes', style: type(11.5, color: Night.muted)),
                 ],
               ),
             ),
