@@ -3,10 +3,11 @@ import DeckGL from '@deck.gl/react'
 import { OrthographicView, type OrthographicViewState, type PickingInfo, type ViewStateChangeParameters } from '@deck.gl/core'
 import { LineLayer, ScatterplotLayer } from '@deck.gl/layers'
 import { spotFor } from '@/features/players/roles'
-import { money, playerLine } from '@/lib/format'
+import { money, num, playerLine } from '@/lib/format'
 import { cx, depth, Icon, PlayerPhoto, Scene, useCalm } from '@/ui'
 import { positionMeta, type Zone } from '../format'
-import type { GalaxyPlayer } from '../types'
+import { FAMILIES, MATRIX_PAD, matrixGrid, type GalaxyMatrix } from '../matrix'
+import { METRICS, type GalaxyPlayer } from '../types'
 
 export interface Focus {
   x: number
@@ -33,6 +34,8 @@ interface GalaxyMapProps {
   inset: { left: number; right: number; bottom: number; top: number }
   /** The boxes the panels actually occupy on screen; names are not drawn underneath them. */
   blocked: { x: number; y: number; w: number; h: number }[]
+  /** When set, the stars of this zone rearrange into the four-family strengths matrix. */
+  matrix: GalaxyMatrix | null
   onSelect: (player: GalaxyPlayer | null) => void
   onZone: (zone: Zone) => void
 }
@@ -44,11 +47,13 @@ interface Camera {
 }
 
 const VIEW = new OrthographicView({ id: 'galaxy', controller: { doubleClickZoom: false } })
+const METRIC_LABEL = new Map(METRICS.map((m) => [m.key, m.label]))
+
 /** Light adds up where players are dense, as in a photo of the sky. */
 const GLOW = { depthWriteEnabled: false, blendColorOperation: 'add', blendColorSrcFactor: 'src-alpha', blendColorDstFactor: 'one', blendAlphaOperation: 'add', blendAlphaSrcFactor: 'one', blendAlphaDstFactor: 'one' } as const
 
 /** Full-screen map of playing styles: named zones, a face for whoever is chosen, lines to his twins. */
-export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins, focus, resetNonce, inset, blocked, onSelect, onZone }: GalaxyMapProps) {
+export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins, focus, resetNonce, inset, blocked, matrix, onSelect, onZone }: GalaxyMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [camera, setCamera] = useState<Camera | null>(null)
@@ -83,6 +88,36 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
     return { x: (x0 + x1) / 2 - (cx - size.width / 2) / scale, y: (y0 + y1) / 2 - (cy - size.height / 2) / scale, zoom: Math.log2(scale) }
   }, [players, size, inset])
 
+  // the abilities matrix has its own square framing, padded for the titles and leader names
+  const matrixView = useMemo<Camera | null>(() => {
+    if (!matrix || !size.width || !size.height) return null
+    const w = Math.max(80, size.width - inset.left - inset.right)
+    const h = Math.max(80, size.height - inset.top - inset.bottom)
+    const worldW = (matrix.side + MATRIX_PAD) * 2
+    const worldH = (matrix.sideY + MATRIX_PAD) * 2
+    const scale = Math.min(w / worldW, h / worldH)
+    const cx = inset.left + w / 2
+    const cy = inset.top + h / 2
+    return {
+      x: matrix.center.x - (cx - size.width / 2) / scale,
+      y: matrix.center.y - (cy - size.height / 2) / scale,
+      zoom: Math.log2(scale),
+    }
+  }, [matrix, size, inset])
+
+  // returning from the matrix lands on the focused zone instead of the whole map
+  const zoneCamera = useMemo<Camera | null>(() => {
+    const target = zone != null ? zones.find((z) => z.id === zone) : null
+    if (!target || !full) return null
+    const zoom = full.zoom + 1.1
+    const scale = 2 ** zoom
+    return {
+      x: target.x + (inset.right - inset.left) / 2 / scale,
+      y: target.y + (inset.bottom - inset.top) / 2 / scale,
+      zoom,
+    }
+  }, [zone, zones, full, inset])
+
   // framed on the whole map until the user moves it himself
   useEffect(() => { if (full && !moved.current) setCamera(full) }, [full])
 
@@ -110,6 +145,19 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
     })
   }, [calm])
 
+  // entering, changing zone inside, or leaving the matrix dimension
+  const wasMatrix = useRef(false)
+  useEffect(() => {
+    if (matrixView) {
+      wasMatrix.current = true
+      fly(matrixView)
+    } else if (wasMatrix.current) {
+      wasMatrix.current = false
+      if (zoneCamera) fly(zoneCamera)
+      else if (full) fly(full)
+    }
+  }, [matrixView, zoneCamera, full, fly])
+
   useEffect(() => {
     if (resetNonce === 0 || !full) return
     moved.current = false
@@ -122,10 +170,11 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
   useEffect(() => {
     if (!focus || !full || handled.current === focus.nonce) return
     handled.current = focus.nonce
+    if (matrix) return // the matrix effect frames the zone while this dimension is open
     const zoom = full.zoom + focus.closer
     const scale = 2 ** zoom
     fly({ x: focus.x + (inset.right - inset.left) / 2 / scale, y: focus.y + (inset.bottom - inset.top) / 2 / scale, zoom })
-  }, [focus, full, fly, inset])
+  }, [focus, full, fly, inset, matrix])
 
   const onView = useCallback(({ viewState }: ViewStateChangeParameters<OrthographicViewState>) => {
     cancelAnimationFrame(flight.current)
@@ -151,37 +200,53 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
 
   const layers = useMemo(() => {
     const alpha = (p: GalaxyPlayer) => {
+      if (matrix) return matrix.stars.has(p.id) ? 255 : 12
       if (selected) return keep.has(p.id) ? 255 : 46
       if (zone !== null) return p.cluster === zone && lit.has(p.id) ? 255 : 28
       if (filtered) return lit.has(p.id) ? 255 : 26
       return p.cluster === -1 ? 95 : 210
     }
     const color = (p: GalaxyPlayer, a: number): [number, number, number, number] => [...positionMeta(p.position).rgb, a]
-    const position = (p: GalaxyPlayer): [number, number] => (landed ? [p.x, p.y] : home.get(p.id) ?? [p.x, p.y])
+    const position = (p: GalaxyPlayer): [number, number] => {
+      const star = matrix?.stars.get(p.id)
+      if (star) return [star.x, star.y]
+      if (matrix) return [p.x, p.y]
+      return landed ? [p.x, p.y] : home.get(p.id) ?? [p.x, p.y]
+    }
+    const radius = (p: GalaxyPlayer) => {
+      const star = matrix?.stars.get(p.id)
+      if (star) return (matrix!.leaderIds.has(p.id) ? 5.4 : 4.5) * (size.width < 768 ? 0.68 : 1)
+      return (p.cluster === -1 ? 3 : 4) * (size.width < 768 ? 0.62 : 1)
+    }
     const small = size.width < 768
     const why = [selected?.id, zone, filtered, lit, twins]
     const common = {
       data: players,
       getPosition: position,
       radiusUnits: 'pixels' as const,
-      transitions: calm ? undefined : { getPosition: { duration: 1700, easing: (t: number) => 1 - (1 - t) ** 3 }, getFillColor: 320 },
+      transitions: calm ? undefined : { getPosition: { duration: 1500, easing: (t: number) => 1 - (1 - t) ** 3 }, getFillColor: 320 },
     }
+    const grid = matrix ? matrixGrid(matrix) : []
     return [
+      new LineLayer<{ source: [number, number]; target: [number, number]; strong: boolean }>({
+        id: 'matrix-grid', data: grid, getSourcePosition: (d) => d.source, getTargetPosition: (d) => d.target,
+        getColor: (d) => (d.strong ? [138, 156, 196, 76] : [138, 156, 196, 34]), getWidth: (d) => (d.strong ? 1.5 : 1), widthUnits: 'pixels',
+      }),
       new ScatterplotLayer<GalaxyPlayer>({
         ...common, id: 'glow', getRadius: small ? 7 : 13, getFillColor: (p) => color(p, alpha(p) * 0.09), parameters: GLOW,
-        updateTriggers: { getPosition: [landed, home], getFillColor: why },
+        updateTriggers: { getPosition: [landed, home, matrix], getFillColor: [why, matrix] },
       }),
       new LineLayer<GalaxyPlayer>({
         id: 'links', data: selected ? twins : [], getSourcePosition: () => [selected?.x ?? 0, selected?.y ?? 0], getTargetPosition: (t) => [t.x, t.y],
         getColor: [34, 197, 94, 220], getWidth: 2, widthUnits: 'pixels',
       }),
       new ScatterplotLayer<GalaxyPlayer>({
-        ...common, id: 'players', getRadius: (p) => (p.cluster === -1 ? 3 : 4) * (small ? 0.62 : 1), getFillColor: (p) => color(p, alpha(p)),
+        ...common, id: 'players', getRadius: radius, getFillColor: (p) => color(p, alpha(p)),
         pickable: true, autoHighlight: true, highlightColor: [255, 255, 255, 255],
-        updateTriggers: { getPosition: [landed, home], getFillColor: why },
+        updateTriggers: { getPosition: [landed, home, matrix], getFillColor: [why, matrix], getRadius: [matrix, size.width] },
       }),
     ]
-  }, [players, selected, twins, zone, filtered, lit, landed, home, calm, keep, size.width])
+  }, [players, selected, twins, zone, filtered, lit, landed, home, calm, keep, size.width, matrix])
 
   const at = (x: number, y: number) => {
     const scale = 2 ** (camera?.zoom ?? 0)
@@ -230,8 +295,18 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
         <DeckGL width={size.width} height={size.height} views={VIEW} layers={layers} pickingRadius={8}
           viewState={{ target: [camera.x, camera.y, 0], zoom: camera.zoom, minZoom: full.zoom - 1, maxZoom: full.zoom + 5 }}
           onViewStateChange={onView} getCursor={({ isHovering, isDragging }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab')}
-          onHover={(i: PickingInfo<GalaxyPlayer>) => setHover(i.object ? { player: i.object, x: i.x, y: i.y } : null)}
-          onClick={(i: PickingInfo<GalaxyPlayer>) => onSelect(i.object ?? null)}
+          onHover={(i: PickingInfo<GalaxyPlayer>) => {
+            const p = i.object
+            if (matrix) setHover(p && matrix.stars.has(p.id) ? { player: p, x: i.x, y: i.y } : null)
+            else setHover(p ? { player: p, x: i.x, y: i.y } : null)
+          }}
+          onClick={(i: PickingInfo<GalaxyPlayer>) => {
+            if (matrix) {
+              if (i.object && matrix.stars.has(i.object.id)) onSelect(i.object)
+              return
+            }
+            onSelect(i.object ?? null)
+          }}
           onError={(e) => { if (/webgl|context|adapter/i.test(e.message)) setBroken(true) }} />
       )}
       {broken && (
@@ -240,7 +315,7 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
         </p>
       )}
 
-      {landed && camera && named.map(({ zone: z, left, top }) => {
+      {!matrix && landed && camera && named.map(({ zone: z, left, top }) => {
         const off = selected !== null || (zone !== null && zone !== z.id)
         return (
           <button key={z.id} type="button" style={{ left, top }} onClick={() => onZone(z)} aria-pressed={zone === z.id} aria-label={`${z.name}, ${z.size} joueurs`} disabled={selected !== null}
@@ -262,22 +337,70 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
         )
       })}
 
-      {hover && !keep.has(hover.player.id) && (
-        <div role="tooltip" className="pointer-events-none absolute z-30 flex w-64 items-center gap-3 rounded-2xl bg-fg p-2 text-bg shadow-xl shadow-black/50"
-          style={{ left: Math.min(Math.max(8, size.width - 270), hover.x + 16), top: Math.min(size.height - 90, Math.max(8, hover.y - 36)) }}>
-          <PlayerPhoto id={hover.player.id} name={hover.player.name} size="lg" />
-          <span className="min-w-0">
-            <span className="block truncate font-bold leading-tight">{hover.player.name}</span>
-            <span className="block text-xs leading-snug">{playerLine(hover.player)}</span>
-            <span className="block text-note font-bold">{money(hover.player.marketValue)}</span>
-          </span>
-        </div>
+      {matrix && camera && (
+        <>
+          {FAMILIES.map((fam) => {
+            const spot = at(matrix.center.x + fam.sx * matrix.side * 0.5, matrix.center.y + fam.sy * (matrix.sideY + 0.18))
+            // on phones the labels sit in their own half of the map so the two columns never touch
+            const mid = size.width < 768 ? at(matrix.center.x, matrix.center.y) : null
+            const style = mid
+              ? { left: mid.left + fam.sx * 6, top: spot.top, maxWidth: Math.max(88, mid.left - 14), transform: `translate(${fam.sx < 0 ? '-100%' : '0'}, -50%)` }
+              : { left: spot.left, top: spot.top }
+            return (
+              <div key={fam.id} data-matrix="family" style={style}
+                className={cx('pointer-events-none absolute z-20 flex flex-col gap-0.5', mid ? (fam.sx < 0 ? 'items-end text-right' : 'items-start text-left') : '-translate-x-1/2 -translate-y-1/2 items-center text-center')}>
+                <span className={cx('rounded-xl bg-bg/70 px-3 py-0.5 font-display text-sm font-black tracking-[-0.02em] text-fg [font-stretch:85%] sm:text-base', !mid && 'whitespace-nowrap md:rounded-full')}>{fam.label}</span>
+                <span className={cx('rounded-lg bg-bg/55 px-2 py-0.5 text-[0.58rem] font-semibold text-muted sm:text-[0.62rem]', !mid && 'whitespace-nowrap md:rounded-full')}>
+                  {fam.sx < 0 ? '←' : '→'} {METRIC_LABEL.get(fam.x)} · {METRIC_LABEL.get(fam.y)} {fam.sy < 0 ? '↑' : '↓'}
+                </span>
+              </div>
+            )
+          })}
+          {matrix.leaders.map(({ player, star, pct }) => {
+            const spot = at(star.x, star.y)
+            return (
+              <div key={player.id} data-matrix="leader" style={{ left: spot.left, top: spot.top + (star.family.sy < 0 ? 17 : -17) }}
+                className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-bg/85 px-2 py-0.5 text-[0.6rem] font-semibold text-fg shadow-lg shadow-black/40 ring-1 ring-accent/35 sm:text-[0.68rem]">
+                <span className="text-accent" aria-hidden="true">▲</span>
+                <span className="max-w-[5.6rem] truncate sm:max-w-[9rem]">{player.name}</span>
+                <span className="sr-only">patron de {star.family.label}, {Math.round(pct * 100)}e percentile</span>
+              </div>
+            )
+          })}
+        </>
       )}
 
-      <div data-galaxy-overlay className={cx('absolute bottom-4 z-10 flex overflow-hidden rounded-full bg-mist md:bottom-6', selected ? 'right-4 hidden md:right-[24rem] md:flex' : 'right-4 md:right-6')}>
+      {hover && !keep.has(hover.player.id) && (() => {
+        const hoverStar = matrix?.stars.get(hover.player.id)
+        if (matrix && !hoverStar) return null
+        return (
+          <div role="tooltip" className="pointer-events-none absolute z-30 flex w-64 items-center gap-3 rounded-2xl bg-fg p-2 text-bg shadow-xl shadow-black/50"
+            style={{ left: Math.min(Math.max(8, size.width - 270), hover.x + 16), top: Math.min(size.height - 132, Math.max(8, hover.y - 36)) }}>
+            <PlayerPhoto id={hover.player.id} name={hover.player.name} size="lg" />
+            <span className="min-w-0">
+              <span className="block truncate font-bold leading-tight">{hover.player.name}</span>
+              {hoverStar ? (
+                <>
+                  <span className="block text-note font-bold text-accent">{hoverStar.family.label}</span>
+                  <span className="block text-xs leading-snug">
+                    {METRIC_LABEL.get(hoverStar.family.x)} {num(hover.player[hoverStar.family.x], 2)} · {METRIC_LABEL.get(hoverStar.family.y)} {num(hover.player[hoverStar.family.y], 2)}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="block text-xs leading-snug">{playerLine(hover.player)}</span>
+                  <span className="block text-note font-bold">{money(hover.player.marketValue)}</span>
+                </>
+              )}
+            </span>
+          </div>
+        )
+      })()}
+
+      <div data-galaxy-overlay className={cx('absolute bottom-4 z-30 flex overflow-hidden rounded-full bg-mist md:bottom-6', selected ? 'right-4 hidden md:right-[24rem] md:flex' : 'right-4 md:right-6')}>
         <button type="button" className={tool} onClick={() => zoomBy(0.7)} aria-label="Zoomer">+</button>
         <button type="button" className={tool} onClick={() => zoomBy(-0.7)} aria-label="Dézoomer">−</button>
-        <button type="button" className={tool} onClick={() => full && fly(full)} aria-label="Voir toute la carte" title="Voir toute la carte"><Icon name="expand" /></button>
+        <button type="button" className={tool} onClick={() => matrixView ? fly(matrixView) : full && fly(full)} aria-label={matrixView ? 'Recentrer la matrice' : 'Voir toute la carte'} title={matrixView ? 'Recentrer la matrice' : 'Voir toute la carte'}><Icon name="expand" /></button>
       </div>
     </div>
   )
