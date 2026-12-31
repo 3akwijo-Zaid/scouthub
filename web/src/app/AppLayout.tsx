@@ -27,13 +27,13 @@ const NAV: NavItem[] = [
   { to: '/releve', label: 'La relève', text: 'Votre star, et le jeune qui joue comme lui', bar: true },
   { to: '/talents', label: 'One to watch', text: 'Les moins de 18 ans qui jouent déjà', bar: true },
   { to: '/demandes', label: 'Demandes', text: 'Qui va voir qui', roles: ['SCOUT', 'RECRUITER', 'ADMIN'], bar: ['SCOUT'] },
-  { to: '/players', label: 'Joueurs', text: 'Chercher par poste, âge, championnat', bar: true },
+  { to: '/players', label: 'Joueurs', text: 'Chercher par poste, âge, championnat' },
   { to: '/galaxy', label: 'Player Galaxy', text: 'La carte des styles de jeu', bar: true },
   { to: '/shortlist', label: 'Shortlist', text: 'Ceux que vous suivez, et votre onze', bar: true },
   { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', roles: CLUB, bar: CLUB },
   { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face' },
   { to: '/comparer', label: 'Comparer', text: 'Deux à quatre joueurs côte à côte' },
-  { to: '/copilot', label: 'Copilot', text: 'Interroger les rapports des scouts' },
+  { to: '/copilot', label: 'Copilot', text: 'Interroger les rapports des scouts', bar: true },
   { to: '/dashboards', label: 'Clubs et ligues', text: 'Valeur, âge et contrats des effectifs' },
   { to: '/datasets', label: 'Cohortes', text: 'Importer et contrôler des fichiers', roles: ['ANALYST', 'ADMIN'] },
   { to: '/qualite', label: 'Qualité des données', text: 'Fraîcheur et couverture', roles: ['ANALYST', 'ADMIN'] },
@@ -188,7 +188,7 @@ function FullMenu({ user, onClose }: { user: User; onClose: () => void }) {
   }, [])
   return (
     <dialog ref={ref} aria-label="Menu" onCancel={(e) => { e.preventDefault(); onClose() }} className="sh-menu">
-      <div className="flex min-h-full flex-col px-5 pb-8 pt-4 sm:px-8 lg:px-10">
+      <div className="flex min-h-full flex-col overflow-y-auto overscroll-contain px-5 pb-8 pt-4 sm:px-8 lg:px-10">
         <div className="flex items-center justify-between">
           <Logo tone="ink" />
           <button type="button" onClick={onClose} aria-label="Fermer le menu" className="grid h-12 w-12 place-items-center rounded-full bg-bg text-fg transition-transform duration-300 hover:rotate-90"><Icon name="close" /></button>
@@ -200,7 +200,7 @@ function FullMenu({ user, onClose }: { user: User; onClose: () => void }) {
                 <NavLink to={item.to} end={item.to === '/'} onClick={onClose} className="group flex items-baseline gap-5 outline-offset-0 focus-visible:outline-bg">
                   {({ isActive }) => (
                     <>
-                      <span className={cx('sh-stretch font-display text-[clamp(2.1rem,min(8.4vw,8.2dvh),6.5rem)] font-black leading-[0.98] tracking-[-0.045em]', isActive && 'is-on underline decoration-[0.07em] underline-offset-[0.08em]')}>{item.label}</span>
+                      <span className={cx('sh-stretch whitespace-nowrap font-display text-[clamp(1.5rem,min(7vw,5.4dvh),6rem)] font-black leading-[0.98] tracking-[-0.045em]', isActive && 'is-on underline decoration-[0.07em] underline-offset-[0.08em]')}>{item.label}</span>
                       <span className="hidden text-lg font-semibold opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 md:block">{item.text}</span>
                     </>
                   )}
@@ -216,16 +216,17 @@ function FullMenu({ user, onClose }: { user: User; onClose: () => void }) {
 
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const toSee = useToSee()
-  const item = 'flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium'
+  const item = 'flex h-full flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-medium'
   const link = ({ isActive }: { isActive: boolean }) => cx(item, isActive ? 'text-accent' : 'text-muted')
   return (
     <nav aria-label="Accès rapide" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-      <NavLink to="/" end className={link}><Icon name="home" />Accueil</NavLink>
       <NavLink to="/releve" className={link}><Icon name="mission" />La relève</NavLink>
+      <NavLink to="/talents" className={link}><Icon name="expand" />Talents</NavLink>
       <NavLink to="/players" className={link}><Icon name="search" />Joueurs</NavLink>
       <NavLink to="/shortlist" className={link}>
         {({ isActive }) => <><Shirt kit={isActive ? 'home' : 'empty-dark'} className="h-5 w-6" />Shortlist</>}
       </NavLink>
+      <NavLink to="/copilot" className={link}><Icon name="copilot" />IA</NavLink>
       <button type="button" onClick={onMenu} aria-haspopup="dialog" className={cx(item, 'text-muted')}><span className="relative"><Icon name="menu" />{toSee > 0 && <i aria-hidden="true" className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent" />}</span>Menu</button>
     </nav>
   )

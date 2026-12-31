@@ -8,8 +8,16 @@ import type { MetricGap, TwinMatch } from '@/features/twins/types'
 import { toApiError } from '@/lib/api'
 import { inline, money, num, plural, roleLabel } from '@/lib/format'
 import { remember } from '@/lib/recent'
-import { Button, ButtonLink, CountUp, cx, CutOut, EmptyState, FaceReveal, Icon, LoadingRows, Marquee, showToast, WipeLines } from '@/ui'
+import { Button, ButtonLink, CountUp, cx, CutOut, EmptyState, Icon, initials, LoadingRows, Marquee, showToast, WipeLines } from '@/ui'
+import { photoUrl } from '@/ui/Picture'
 import { DISCOVERY_VALUE, heirsOf, STAR_AGE, type Heirs } from './heirs'
+
+/** The torn edge between the star's side and the heir's: one zigzag shared by both halves,
+ *  so the tear is seamless and slices the names printed on each poster. */
+const SEAM = Array.from({ length: 15 }, (_, k) => `${k % 2 === 0 ? 48 : 56},${((k * 100) / 14).toFixed(2)}%`)
+const SEAM_POINTS = SEAM.join(' ')
+const LEFT_CLIP = `polygon(0% 0%, ${SEAM_POINTS}, 0% 100%)`
+const RIGHT_CLIP = `polygon(100% 0%, 100% 100%, ${[...SEAM].reverse().join(' ')})`
 
 /** "La relève": a star everybody knows, and the kid who already plays like him. */
 export function HeirsPage() {
@@ -60,7 +68,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
   const [data, setData] = useState<Heirs | null>(null)
   const [error, setError] = useState('')
   const [index, setIndex] = useState(0)
-  const [shown, setShown] = useState(false)
+  const [starFront, setStarFront] = useState(false)
   useEffect(() => {
     let live = true
     heirsOf(id).then((d) => {
@@ -101,23 +109,71 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
   return (
     <>
       <Link to="/releve" className="-ml-1 mb-3 inline-flex items-center gap-1 rounded text-note font-medium text-muted hover:text-fg"><Icon name="back" className="h-4 w-4" />Changer de star</Link>
-      <header className="relative -mx-4 min-h-[38rem] sm:-mx-8 lg:-mx-10 lg:min-h-[44rem]">
-        <FaceReveal key={`${kid.id}-${shown}`} photo front={shown ? kid : star} back={shown ? star : kid} className="sh-relay !absolute inset-0">
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/25 to-transparent" />
-        </FaceReveal>
-        <div className="pointer-events-none absolute inset-x-4 bottom-0 sm:inset-x-8 lg:inset-x-10">
-          <p className="text-lg font-semibold text-fg/90">La relève de {star.name}</p>
-          <h1 key={kid.id} className="is-in text-[clamp(3rem,11.5vw,11.5rem)] font-black leading-[0.82] tracking-[-0.055em] text-accent"><WipeLines lines={kid.name.includes(' ') ? [kid.name.slice(0, kid.name.indexOf(' ')), kid.name.slice(kid.name.indexOf(' ') + 1)] : [kid.name]} /></h1>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-            <dl className="flex flex-wrap gap-x-10 gap-y-3">
-              <Fact value={heir.player.age ?? 0} unit="ans" label={[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(', ')} />
-              <Fact value={heir.score} unit="%" label="de jeu en commun" />
-              {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher : ${money(heir.player.marketValue)} contre ${money(target.marketValue)}`} />}
-            </dl>
-            <div className="pointer-events-auto flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => setShown((s) => !s)}>{shown ? `Revoir ${star.name}` : 'Le voir en entier'}</Button>
-              <ShortlistButton player={kid} />
-              <Button variant="ghost" onClick={() => void share()}>Partager</Button>
+      <header className="relative -mx-4 sm:-mx-8 lg:-mx-10">
+        <div className="relative h-[30rem] overflow-hidden rounded-[2rem] border border-line/25 bg-bg sm:h-[44rem]">
+          {/* Two posters torn apart: the star's side on the left, the heir's on the right. */}
+          <div className="absolute inset-0" style={{ clipPath: LEFT_CLIP }}>
+            <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(75%_65%_at_22%_30%,rgb(var(--sh-blue)/.28),transparent_70%)]" />
+            <span aria-hidden="true" className="absolute left-[4%] top-[5%] text-[0.62rem] font-black uppercase tracking-[0.22em] text-blue/60">La star</span>
+            <span aria-hidden="true" className="absolute bottom-[16%] left-[3%] whitespace-nowrap font-display text-[clamp(2.6rem,6.5vw,5.6rem)] font-black leading-[0.88] tracking-[-0.045em] text-blue/30 [font-stretch:68%]">{star.name}</span>
+          </div>
+          <div className="absolute inset-0" style={{ clipPath: RIGHT_CLIP }}>
+            <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(75%_65%_at_78%_30%,rgb(var(--sh-accent)/.28),transparent_70%)]" />
+            <span aria-hidden="true" className="absolute right-[4%] top-[5%] text-[0.62rem] font-black uppercase tracking-[0.22em] text-accent/70">La relève</span>
+            <span aria-hidden="true" className="absolute bottom-[16%] right-[2%] whitespace-nowrap font-display text-[clamp(2.6rem,6.5vw,5.6rem)] font-black leading-[0.88] tracking-[-0.045em] text-accent/30 [font-stretch:68%]">{kid.name}</span>
+          </div>
+
+          {/* The tear: a pale gap under a dark score line, then the accent edge. */}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true">
+            <polyline points={SEAM_POINTS} fill="none" stroke="rgb(var(--sh-bg))" strokeWidth="7" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.9" />
+            <polyline points={SEAM_POINTS} fill="none" stroke="rgb(var(--sh-line))" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.9" />
+            <polyline points={SEAM_POINTS} fill="none" stroke="rgb(var(--sh-accent))" strokeWidth="1" strokeLinejoin="round" strokeDasharray="2 5" vectorEffect="non-scaling-stroke" opacity="0.55" className="sh-dash" />
+            {/* One long arc star → heir, discontinued by the score badge at its apex. */}
+            <path d="M16 36 Q50 -8 80 36" fill="none" stroke="rgb(var(--sh-bg))" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.7" />
+            <path d="M16 36 Q50 -8 80 36" fill="none" stroke="rgb(var(--sh-accent))" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="3 6" vectorEffect="non-scaling-stroke" opacity="0.8" className="sh-dash" />
+          </svg>
+
+          {/* Flow: chevrons crossing the tear toward the heir. */}
+          {[30, 50, 70].map((top, i) => (
+            <span key={top} aria-hidden="true" className="sh-flow pointer-events-none absolute z-10 h-0 w-0 border-y-[7px] border-y-transparent border-l-[12px] border-l-accent/70"
+              style={{ left: `${54 + i * 3}%`, top: `${top}%`, animationDelay: `${i * 0.35}s` }} />
+          ))}
+
+          <RelayFigure id={star.id} name={star.name} front={starFront}
+            spot="bottom-0 left-[4%] aspect-[3/4] h-[68%] sm:left-[10%] sm:h-[95%]"
+            onToggle={() => setStarFront(true)} />
+          <RelayFigure id={kid.id} name={kid.name} front={!starFront} delay
+            spot="bottom-0 right-[2%] aspect-[3/4] h-[82%] sm:right-[8%] sm:h-[110%]"
+            onToggle={() => setStarFront(false)} />
+
+          <div className="pointer-events-none absolute left-1/2 top-[7%] z-40 -translate-x-1/2">
+            <div className="sh-badge-float grid h-16 w-16 place-items-center rounded-full bg-accent text-bg shadow-[0_14px_44px_rgb(var(--sh-accent)/.4),0_0_0_6px_rgb(var(--sh-bg)/.4)] ring-1 ring-bg/40 sm:h-24 sm:w-24">
+              <p className="text-center font-display font-black leading-none tracking-[-0.04em]">
+                <CountUp value={heir.score} format={(n) => `${Math.round(n)}`} className="text-2xl sm:text-3xl" /><span className="text-xs font-bold sm:text-sm"> %</span>
+              </p>
+            </div>
+            <p className="mt-1.5 text-center text-[0.6rem] font-bold uppercase tracking-[0.14em] text-fg/75">de jeu<br />en commun</p>
+          </div>
+
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-bg/85 to-transparent" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_110px_rgb(0_0_0/.5)]" />
+
+          <div className="pointer-events-none absolute inset-x-5 bottom-0 pb-7 pt-3 sm:inset-x-9 sm:pb-10 lg:inset-x-12">
+            <p className="text-lg font-semibold text-fg/90">La relève de {star.name}</p>
+            <h1 key={kid.id} className="is-in text-[clamp(3rem,11.5vw,11.5rem)] font-black leading-[0.82] tracking-[-0.055em] text-accent"><WipeLines lines={kid.name.includes(' ') ? [kid.name.slice(0, kid.name.indexOf(' ')), kid.name.slice(kid.name.indexOf(' ') + 1)] : [kid.name]} /></h1>
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+              <dl className="flex flex-wrap gap-x-10 gap-y-3">
+                <Fact value={heir.player.age ?? 0} unit="ans" label={[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(', ')} />
+                <Fact value={heir.score} unit="%" label="de jeu en commun" />
+                {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher : ${money(heir.player.marketValue)} contre ${money(target.marketValue)}`} />}
+              </dl>
+              <div className="pointer-events-auto relative z-40 flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-line/30 bg-bg/70 p-1.5 shadow-[0_10px_30px_rgb(0_0_0/.35)] backdrop-blur-md">
+                <ShortlistButton player={kid} compact />
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-line/40" />
+                <Button variant="ghost" size="sm" onClick={() => void share()} aria-label="Partager" className="font-bold text-fg/85">
+                  <Icon name="share" className="h-4 w-4" /><span className="hidden min-[430px]:inline">Partager</span>
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -131,7 +187,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
           <ul className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-6">
             {data.heirs.map((h, i) => (
               <li key={h.player.id}>
-                <button type="button" aria-pressed={i === index} onClick={() => { setIndex(i); setShown(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group relative h-60 w-44 text-center sm:w-52">
+                <button type="button" aria-pressed={i === index} onClick={() => { setIndex(i); setStarFront(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="group relative h-60 w-44 text-center sm:w-52">
                   <span aria-hidden="true" className={cx('absolute inset-x-6 bottom-[3.6rem] h-9 rounded-[50%] border-2 transition-all duration-300 group-hover:border-accent group-hover:shadow-[0_0_36px_8px_rgb(var(--sh-accent)/.22)] z-0', i === index ? 'border-accent shadow-[0_0_36px_8px_rgb(var(--sh-accent)/.22)]' : 'border-line/30')} />
                   <CutOut id={h.player.id!} name={h.player.name} className="!bottom-[4.6rem] !h-36 !w-36 z-10 pointer-events-none sh-pop" />
                   <span className="absolute inset-x-0 bottom-0">
@@ -152,6 +208,32 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
       </div>
       <p className="mt-6 max-w-[72ch] text-note text-muted">Comparés sur huit gestes par 90 minutes, saison 2024–25. Un jeune qui joue comme lui n’est pas promis à la même carrière : c’est une bonne raison d’aller le voir. Les équipes de jeunes et les académies n’ont pas de statistiques publiques, on part donc de ceux qui jouent déjà avec les pros.</p>
     </>
+  )
+}
+
+/** One figure of the relay: cut-out photo, initials when there is none. The one behind is dimmed and smaller. */
+function RelayFigure({ id, name, front, delay = false, onToggle, spot }: {
+  id: number
+  name: string
+  front: boolean
+  delay?: boolean
+  onToggle: () => void
+  spot: string
+}) {
+  const [failed, setFailed] = useState<number | null>(null)
+  const photo = id != null && failed !== id
+  return (
+    <button type="button" onClick={onToggle} aria-pressed={front}
+      className={cx('sh-relay-photo group absolute bottom-0 cursor-pointer transition-all duration-500',
+        delay && 'late', front ? 'z-20' : 'z-10 -translate-y-3 scale-[.92] opacity-55 saturate-[.5] brightness-[.75]', spot)}>
+      <span className={cx('absolute inset-0 grid place-items-center overflow-hidden rounded-t-[50%]', !photo && 'bg-[radial-gradient(90%_70%_at_50%_35%,#34487a,#18233f)]')}>
+        {!photo && <span aria-hidden="true" className="font-display text-[clamp(3rem,9vw,6rem)] font-black text-line/25 [font-stretch:62%]">{initials(name)}</span>}
+        {photo && <img src={photoUrl(id, true)} alt="" draggable={false} decoding="async" referrerPolicy="no-referrer"
+          onError={() => setFailed(id)}
+          className="absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_20px_36px_rgb(0_0_0/.5)] transition-transform duration-500 group-hover:scale-[1.03]" />}
+      </span>
+      <span aria-hidden="true" className={cx('absolute -bottom-1 left-1/2 h-7 w-[62%] -translate-x-1/2 rounded-[50%] bg-black/55 blur-lg transition-opacity duration-500', front ? 'opacity-100' : 'opacity-60')} />
+    </button>
   )
 }
 
