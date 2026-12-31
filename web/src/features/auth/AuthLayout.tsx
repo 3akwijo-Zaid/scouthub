@@ -88,7 +88,7 @@ function BrandPane({ mode, step }: { mode: Mode; step: number }) {
         <div className="mt-6 hidden flex-wrap items-end justify-between gap-x-8 gap-y-2 md:flex">
           <p className="leading-snug">
             <strong>{star.name}</strong>, {money(star.value)}<br />
-            <span className="text-accent"><strong>{twin.name}</strong>, {money(twin.value)}, {num(score, 1)} % de profil commun</span>
+            <span className="text-accent"><strong>{twin.name}</strong>, {twin.value != null && `${money(twin.value)}, `}{num(score, 1)} % de profil commun</span>
           </p>
         </div>
       </div>

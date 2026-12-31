@@ -9,6 +9,7 @@ function params(filters: TwinFilters, limit = LIMIT) {
     maxAge: filters.maxAge || undefined,
     maxValue: filters.maxValue || undefined,
     excludeOwnClub: filters.excludeOwnClub || undefined,
+    unknownValue: filters.unknownValue || undefined,
     limit,
   }
 }

@@ -1,7 +1,7 @@
 import '../../core/api_client.dart';
 import '../../core/models.dart';
 
-/// Above this he is no longer a discovery.
+/// Above this he is no longer a discovery. A player whose value nobody has written down yet still is one.
 const discoveryValue = 40000000;
 const heirAge = 21;
 
@@ -43,6 +43,7 @@ Future<Heirs> heirsOf(ApiClient api, int id) async {
     final answer = await api.get<Json>('/twins/players/$id', query: {
       'maxAge': maxAge,
       'maxValue': discoveryValue,
+      'unknownValue': true,
       'excludeOwnClub': true,
       'limit': 6,
     });

@@ -101,7 +101,7 @@ def test_packaged_artifact_returns_the_real_projection():
     assert body["model_version"] == MODEL_VERSION
     assert body["min_minutes"] == 450
     assert body["features"] == list(FEATURE_COLUMNS)
-    assert len(body["players"]) >= 1500
+    assert len(body["players"]) >= 1000  # half a season: fewer players have 450 minutes than after a full one
     assert len(body["clusters"]) >= 5
     assert body["noise_count"] > 0
     assert all(math.isfinite(point["x"]) and math.isfinite(point["y"]) for point in body["players"])

@@ -39,9 +39,10 @@ public class TwinController {
                                   @RequestParam(value = "league", required = false) String league,
                                   @RequestParam(value = "excludeOwnClub", defaultValue = "false") boolean excludeOwnClub,
                                   @RequestParam(value = "limit", required = false) Integer limit,
-                                  @RequestParam(value = "metrics", required = false) List<String> metrics) {
+                                  @RequestParam(value = "metrics", required = false) List<String> metrics,
+                                  @RequestParam(value = "unknownValue", defaultValue = "false") boolean unknownValue) {
         return service.forPlayer(id, new TwinService.Filters(position, maxAge, maxValue, league,
-                excludeOwnClub, limit, metrics));
+                excludeOwnClub, limit, metrics, unknownValue));
     }
 
     @PostMapping("/search")

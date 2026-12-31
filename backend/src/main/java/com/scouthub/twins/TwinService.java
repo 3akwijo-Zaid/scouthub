@@ -46,9 +46,17 @@ public class TwinService {
         this.repository = repository;
     }
 
-    /** Search filters, shared by both endpoints. Null = no filter. */
+    /**
+     * Search filters, shared by both endpoints. Null = no filter. {@code unknownValue} keeps, under a budget cap,
+     * the players whose market value is not in the base: most of the young ones who came up this season.
+     */
     public record Filters(String position, Integer maxAge, Long maxValue, String league,
-                          boolean excludeOwnClub, Integer limit, List<String> metrics) {
+                          boolean excludeOwnClub, Integer limit, List<String> metrics, boolean unknownValue) {
+
+        public Filters(String position, Integer maxAge, Long maxValue, String league,
+                       boolean excludeOwnClub, Integer limit, List<String> metrics) {
+            this(position, maxAge, maxValue, league, excludeOwnClub, limit, metrics, false);
+        }
 
         public static Filters none() {
             return new Filters(null, null, null, null, false, null, null);
@@ -178,7 +186,7 @@ public class TwinService {
                 return false;
             }
         }
-        if (f.maxValue() != null && (c.marketValue() == null || c.marketValue() > f.maxValue())) {
+        if (f.maxValue() != null && (c.marketValue() == null ? !f.unknownValue() : c.marketValue() > f.maxValue())) {
             return false;
         }
         return true;

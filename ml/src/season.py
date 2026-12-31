@@ -269,7 +269,11 @@ def match_events(totals: dict[str, dict], season: pd.DataFrame, squads: dict[str
 
 def club_named(team: str, known: dict[int, str]) -> int | None:
     """club_id of a PitchAPI team, or None: a club that left the five leagues may be unknown to the base."""
-    words = set(name_key(team).split())
+    key = name_key(team)
+    usual = next((i for squad, (i, _) in CLUBS.items() if name_key(squad) == PITCHAPI_CLUBS.get(key, key)), None)
+    if usual in known:  # Barcelona is not Espanyol Barcelona, Milan is not Inter Milan
+        return usual
+    words = set((PITCHAPI_CLUBS.get(key) or key).split())
     exact = [i for i, n in known.items() if set(name_key(n).split()) == words]
     close = exact or [i for i, n in known.items() if words and (words <= set(name_key(n).split()) or set(name_key(n).split()) <= words)]
     return close[0] if len(close) == 1 else None

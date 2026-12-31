@@ -111,6 +111,12 @@ def test_a_relegated_club_may_be_unknown():
     assert S.club_named("Manchester", known) is None
 
 
+def test_a_short_name_is_not_the_neighbour():
+    known = {131: "FC Barcelona", 714: "RCD Espanyol Barcelona", 5: "AC Milan", 46: "Inter Milan", 27: "Bayern Munich", 985: "Manchester United"}
+
+    assert [S.club_named(n, known) for n in ("Barcelona", "Espanyol", "Milan", "Inter", "Bayern München", "Manchester United")] == [131, 714, 5, 46, 27, 985]
+
+
 def test_client_keeps_finished_matches_waits_and_stops_at_the_quota(tmp_path, monkeypatch):
     waits = []
     monkeypatch.setattr("scripts.update_season.time.sleep", waits.append)
@@ -128,3 +134,24 @@ def test_client_keeps_finished_matches_waits_and_stops_at_the_quota(tmp_path, mo
     assert api.get("/matches/m2/shots", keep=True) is None
     with pytest.raises(QuotaReached):
         api.get("/matches/m3/shots")
+
+
+def test_without_a_key_the_matches_already_downloaded_are_enough(tmp_path):
+    from scripts.update_season import PitchApi
+
+    answers = iter([httpx.Response(200, json={"data": {"matches": ["m1"]}})])
+    with_key = PitchApi("k", tmp_path, httpx.MockTransport(lambda request: next(answers)))
+    assert with_key.listing("calendar", "/leagues/l1/matches") == {"matches": ["m1"]}
+
+    def refuse(request):
+        raise AssertionError("no key, no request")
+
+    def cut(request):
+        raise httpx.ConnectError("no address")
+
+    assert PitchApi("k", tmp_path, httpx.MockTransport(cut)).listing("calendar", "/leagues/l1/matches") == {"matches": ["m1"]}
+    without = PitchApi("", tmp_path, httpx.MockTransport(refuse))
+    assert without.listing("calendar", "/leagues/l1/matches") == {"matches": ["m1"]}
+    assert without.get("/matches/m9/shots", keep=True) is None
+    with pytest.raises(SystemExit):
+        without.listing("another", "/leagues/l2/matches")

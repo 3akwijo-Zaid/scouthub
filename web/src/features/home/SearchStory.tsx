@@ -9,10 +9,10 @@ import raw from './points.json'
 const ROLES = ['Left-Back', 'Centre-Back', 'Right-Back', 'Defensive Midfield', 'Left Midfield', 'Central Midfield', 'Right Midfield', 'Attacking Midfield', 'Left Winger', 'Second Striker', 'Right Winger', 'Centre-Forward']
 
 const STEPS = [
-  { title: 'Un nom que tout le monde connaît.', text: 'Achraf Hakimi. En face, 1 566 joueurs de champ dans les cinq grands championnats.' },
+  { title: 'Un nom que tout le monde connaît.', text: 'Achraf Hakimi. En face, 1 285 joueurs de champ dans les cinq grands championnats.' },
   { title: 'Rangés par style, pas par réputation.', text: 'Huit mesures par 90 minutes. Deux points voisins font la même chose sur le terrain.' },
-  { title: 'On écarte les autres stars.', text: 'Un latéral droit, 30 M€ au maximum, dix matchs complets : il en reste 112.' },
-  { title: 'Cinq noms à découvrir.', text: 'Pourquoi eux, et ce qui les sépare de lui, geste par geste.' },
+  { title: 'On écarte les autres stars.', text: 'Un latéral droit, 30 M€ au maximum, dix matchs complets : il en reste 35.' },
+  { title: 'Quatre noms à découvrir.', text: 'Pourquoi eux, et ce qui les sépare de lui, geste par geste.' },
 ]
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
@@ -63,9 +63,9 @@ export function SearchStory() {
       const pitchScale = Math.min(area.w / 105, area.h / 68)
       const pitch = (x: number, y: number) => [area.x + area.w / 2 + (x - 50) * 1.05 * pitchScale, area.y + area.h / 2 + (y - 50) * 0.68 * pitchScale] as const
       const zoom = span(p, 0.7, 0.9)
-      const scale = Math.min(area.w / 13, area.h / 6) * mix(1, phone ? 2.6 : 3, zoom)
-      const cx0 = mix(3.9, 3.9, zoom)
-      const cy0 = mix(5.15, 6.45, zoom)
+      const scale = Math.min(area.w / 10.5, area.h / 7.8) * mix(1, phone ? 2.2 : 2.6, zoom)
+      const cx0 = mix(2.33, 1.85, zoom)
+      const cy0 = mix(5.44, 7.95, zoom)
       const star = (x: number, y: number) => [area.x + area.w / 2 + (x - cx0) * scale, area.y + area.h / 2 + (y - cy0) * scale] as const
 
       const lines = 1 - span(p, 0.14, 0.3)

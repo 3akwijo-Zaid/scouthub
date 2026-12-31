@@ -52,7 +52,7 @@ function Hero() {
           <div className="pointer-events-auto md:text-right">
             <div aria-live="polite" className="text-lg leading-snug">
               <p><strong>{star.name}</strong>, {money(star.value)}</p>
-              <p className="text-accent"><strong>{twin.name}</strong>, {twin.age} ans, {money(twin.value)}, {num(score)} % de jeu en commun</p>
+              <p className="text-accent"><strong>{twin.name}</strong>, {twin.age} ans, {twin.value != null && `${money(twin.value)}, `}{num(score)} % de jeu en commun</p>
             </div>
             <div className="mt-3 flex gap-2 md:justify-end" role="group" aria-label="Changer d’exemple">
               {PAIRS.map((p, i) => (
@@ -89,7 +89,7 @@ function Triggers() {
 
 function Numbers() {
   const items = [
-    { n: 1797, label: 'joueurs' }, { n: 96, label: 'clubs' }, { n: 5, label: 'grands championnats' }, { n: 8, label: 'mesures par 90 minutes' },
+    { n: 3014, label: 'joueurs' }, { n: 96, label: 'clubs' }, { n: 5, label: 'grands championnats' }, { n: 8, label: 'mesures par 90 minutes' },
   ]
   return (
     <section className="bg-fg px-5 py-16 text-bg sm:px-8 lg:px-12 lg:py-24">
