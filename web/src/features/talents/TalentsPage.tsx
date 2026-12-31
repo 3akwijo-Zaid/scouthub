@@ -56,7 +56,7 @@ export function TalentsPage() {
   return (
     <>
       <PageHeader title="One to watch" lead={`Ils ont ${age} ans et jouent déjà dans les cinq grands championnats${page?.season ? `, saison ${page.season.replace('-', '–')}` : ''}.`} />
-      <div className="mb-8 grid gap-5">
+      <div className="mb-8 grid grid-cols-[minmax(0,1fr)] gap-5">
         <AgeDial value={age} onChange={(a) => set('age', a === 18 ? '' : String(a))} />
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
           <Segmented label="Ligne" showLabel options={LINES} value={position} onChange={(v) => set('poste', v)} />
@@ -95,7 +95,7 @@ export function TalentsPage() {
 function First({ talent: t }: { talent: Talent }) {
   return (
     <article className="relative overflow-hidden rounded-[1.75rem] bg-mist">
-      <FaceReveal photo front={t} back={t.playsLike} className="min-h-[27rem] sm:min-h-[31rem]" radius={0.17}>
+      <FaceReveal photo front={t} back={t.playsLike} className="min-h-[37rem] sm:min-h-[31rem]" radius={0.17}>
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/25 to-transparent" />
       </FaceReveal>
       <span aria-hidden="true" className="pointer-events-none absolute right-5 top-3 font-display text-[clamp(6rem,17vw,15rem)] font-black leading-none tracking-[-0.07em] text-accent mix-blend-screen">{t.age}</span>

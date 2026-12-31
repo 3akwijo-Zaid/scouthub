@@ -76,7 +76,7 @@ export function Story({ player, age }: { player: { id: number; name: string }; a
           {list.map((x, i) => {
             const nth = marks.findIndex((s) => s.at === i), step = marks[nth]
             // two marks side by side: the second one is written higher
-            const high = nth > 0 && step.at - marks[nth - 1].at < 9 && nth % 2 === 1
+            const high = nth > 0 && step.at - marks[nth - 1].at < 9 && !(nth > 1 && marks[nth - 1].at - marks[nth - 2].at < 9)
             return (
               <li key={x.match.id} className={cx(i > 0 && list[i - 1].season !== x.season && 'is-new')}>
                 <button type="button" onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={() => setAt(i)} aria-current={i === now || undefined}
