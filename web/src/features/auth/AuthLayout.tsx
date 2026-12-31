@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { BallPitch } from './BallPitch'
+import type { Mood } from './pitch'
 import { PAIRS } from '@/features/home/pairs'
 import { money, num } from '@/lib/format'
 import { Curtain, cx, FaceReveal, Ground, Logo, WipeLines } from '@/ui'
@@ -8,8 +10,10 @@ import { Curtain, cx, FaceReveal, Ground, Logo, WipeLines } from '@/ui'
 // Height tiers (tailwind.config.js): `short:` ≤ 860px, `tiny:` ≤ 700px, so the page fits a laptop window without scrolling.
 type Mode = 'login' | 'register' | 'forgot'
 
-export function AuthLayout({ mode, step = 0, title, intro, lead, footer, children }: {
+export function AuthLayout({ mode, mood = 'play', step = 0, title, intro, lead, footer, children }: {
   mode: Mode
+  /** What the ball does while the form is sent. */
+  mood?: Mood
   /** Sign-up wizard: index of the current onboarding step. */
   step?: number
   title: string
@@ -34,7 +38,7 @@ export function AuthLayout({ mode, step = 0, title, intro, lead, footer, childre
   return (
     <div className="grid min-h-dvh md:grid-cols-[minmax(0,1.15fr)_minmax(26rem,0.85fr)] md:[@media(min-height:600px)]:h-dvh md:[@media(min-height:600px)]:overflow-hidden">
       <Curtain trigger="auth" />
-      <BrandPane mode={mode} step={step} />
+      {mode === 'register' ? <BrandPane step={step} /> : <PlayPane mood={mood} />}
 
       <div className="relative isolate flex min-h-0 flex-col bg-bg">
       <Ground className="absolute" />
@@ -71,7 +75,28 @@ export function AuthSwitchLink({ to, children, className = 'sh-link' }: {
   return <Link to={next ? `${to}?next=${encodeURIComponent(next)}` : to} className={className}>{children}</Link>
 }
 
-function BrandPane({ mode, step }: { mode: Mode; step: number }) {
+/** Signing in: the pitch, and a ball that is yours. */
+function PlayPane({ mood }: { mood: Mood }) {
+  return (
+    <BallPitch mood={mood} className="h-[44dvh] md:h-dvh">
+      {(goals) => (
+        <>
+          <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_62%_at_0%_100%,rgb(var(--sh-bg)/0.97)_35%,transparent),radial-gradient(16rem_7rem_at_0%_0%,rgb(var(--sh-bg)/0.95)_45%,transparent)]" />
+          <Link to="/" aria-label="Accueil ScoutHub" className="absolute left-5 top-5 rounded-lg sm:left-8 md:left-10 md:top-8"><Logo size="lg" inverse /></Link>
+          <div className="pointer-events-none absolute inset-x-5 bottom-4 sm:inset-x-8 md:inset-x-10 md:bottom-9">
+            <p className="is-in font-display text-[clamp(2rem,5.6vw,6rem)] font-black leading-[0.86] tracking-[-0.045em]">
+              <span className="block [font-stretch:122%]"><WipeLines lines={['Le ballon']} delay={350} /></span>
+              <span key={goals} className="block text-accent [font-stretch:68%] [word-spacing:0.14em]"><WipeLines lines={[goals === 0 ? 'est à vous.' : goals === 1 ? 'est au fond.' : `est au fond, ${goals} fois.`]} delay={goals ? 0 : 500} /></span>
+            </p>
+            <p className="mt-3 text-note text-muted md:mt-5 md:text-base"><span className="hidden md:inline">Il suit votre souris. Cliquez pour tirer.</span><span className="md:hidden">Lancez-le du doigt.</span></p>
+          </div>
+        </>
+      )}
+    </BallPitch>
+  )
+}
+
+function BrandPane({ step }: { step: number }) {
   const [pair] = useState(() => PAIRS[Math.floor(Math.random() * PAIRS.length)])
   const { star, twin, score } = pair
   return (
@@ -79,12 +104,7 @@ function BrandPane({ mode, step }: { mode: Mode; step: number }) {
       <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/25 to-bg/50" />
       <Link to="/" aria-label="Accueil ScoutHub" className="absolute left-5 top-5 rounded-lg sm:left-8 md:left-10 md:top-8"><Logo size="lg" inverse /></Link>
       <div className="pointer-events-none absolute inset-x-5 bottom-5 sm:inset-x-8 md:inset-x-10 md:bottom-9">
-        {mode === 'register' ? <OnboardingPanel step={step} /> : (
-          <p className="is-in font-display text-[clamp(2.25rem,6.4vw,7rem)] font-black leading-[0.86] tracking-[-0.045em]">
-            <span className="block [font-stretch:122%]"><WipeLines lines={['La mission']} delay={350} /></span>
-            <span className="block text-accent [font-stretch:64%]"><WipeLines lines={['reprend maintenant.']} delay={500} /></span>
-          </p>
-        )}
+        <OnboardingPanel step={step} />
         <div className="mt-6 hidden flex-wrap items-end justify-between gap-x-8 gap-y-2 md:flex">
           <p className="leading-snug">
             <strong>{star.name}</strong>, {money(star.value)}<br />

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toApiError } from '@/lib/api'
-import { Alert, Button, Checkbox, Field } from '@/ui'
+import { Alert, Button, Checkbox, Field, useCalm } from '@/ui'
 import { AuthLayout, AuthSwitchLink } from './AuthLayout'
 import { GoogleSignIn } from './GoogleSignIn'
+import type { Mood } from './pitch'
 import { safeNext } from './guards'
 import { useSession } from './session'
 import { checkEmail, firstInvalid, type FieldErrors } from './validation'
@@ -24,6 +25,8 @@ export function LoginPage() {
   const [errors, setErrors] = useState<FieldErrors<Key>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [mood, setMood] = useState<Mood>('play')
+  const calm = useCalm()
 
   const inputs = { email: useRef<HTMLInputElement>(null), password: useRef<HTMLInputElement>(null) }
   const alertRef = useRef<HTMLDivElement>(null)
@@ -51,6 +54,7 @@ export function LoginPage() {
     }
 
     setSubmitting(true)
+    setMood('wait')
     setFormError(null)
     clearNotice()
     try {
@@ -61,11 +65,12 @@ export function LoginPage() {
       setErrors(apiError.fields as FieldErrors<Key>)
       setFormError(apiError.message)
       setSubmitting(false)
+      setMood(calm ? 'play' : 'post') // so close: the ball comes back off the post
     }
   }
 
   return (
-    <AuthLayout mode="login" title="Connexion" intro="Retrouvez votre shortlist et vos rapports."
+    <AuthLayout mode="login" mood={mood} title="Connexion" intro="Retrouvez vos joueurs, vos équipes et leurs matchs."
       footer={<>Pas encore de compte ? <AuthSwitchLink to="/register">Créer un compte</AuthSwitchLink></>}>
       <GoogleSignIn remember={remember}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6 short:gap-4">

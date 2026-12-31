@@ -18,6 +18,9 @@ interface ShortlistState {
   alertsStatus: Status
   alertsError: string
   unread: number
+  /** Goals and cards playing full screen, see features/matches/Moments. */
+  moments: AlertItem[]
+  play: (moments: AlertItem[]) => void
   /** Players being added or removed right now. */
   busy: Record<number, boolean>
   load: () => Promise<void>
@@ -32,7 +35,7 @@ interface ShortlistState {
 }
 
 const EMPTY = {
-  items: [], status: 'idle' as Status, error: '', alerts: [], alertsStatus: 'idle' as Status, alertsError: '', unread: 0, busy: {},
+  items: [], status: 'idle' as Status, error: '', alerts: [], alertsStatus: 'idle' as Status, alertsError: '', unread: 0, moments: [] as AlertItem[], busy: {},
 }
 
 export const useShortlist = create<ShortlistState>((set, get) => ({
@@ -53,10 +56,14 @@ export const useShortlist = create<ShortlistState>((set, get) => ({
     try {
       const page = await getAlerts()
       set({ alerts: page.content, unread: page.unread, alertsStatus: 'ready', alertsError: '' })
+      const news = unseen(page.content)
+      if (news.length && !document.hidden) get().play(news)
     } catch (e) {
       set({ alertsStatus: 'error', alertsError: toApiError(e).message })
     }
   },
+
+  play: (moments) => { remember(moments); set({ moments }) },
 
   refreshUnread: async () => {
     try {
@@ -137,6 +144,20 @@ export const useShortlist = create<ShortlistState>((set, get) => ({
 
   reset: () => set(EMPTY),
 }))
+
+/** Last alert already played full screen in this browser: a goal is celebrated once. */
+const PLAYED = 'scouthub.moments.v1'
+const MOST = 6
+
+function unseen(alerts: AlertItem[]): AlertItem[] {
+  let last = 0
+  try { last = Number(localStorage.getItem(PLAYED)) || 0 } catch { return [] }
+  return alerts.filter((a) => !a.read && a.id > last && ['GOAL', 'YELLOW', 'RED'].includes(a.kind)).slice(0, MOST)
+}
+
+function remember(moments: AlertItem[]) {
+  try { localStorage.setItem(PLAYED, String(Math.max(Number(localStorage.getItem(PLAYED)) || 0, ...moments.map((a) => a.id)))) } catch { /* private window */ }
+}
 
 function report(e: unknown) {
   showToast(toApiError(e).message)

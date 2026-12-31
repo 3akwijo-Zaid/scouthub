@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { hasRole, useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
+import { Moments } from '@/features/matches/Moments'
 import { AlertList } from '@/features/shortlist/AlertList'
 import { useRequests, useToSee } from '@/features/requests/store'
 import { useShortlist } from '@/features/shortlist/store'
@@ -89,6 +90,7 @@ function Workspace({ user }: { user: User }) {
   return (
     <div className="relative isolate flex min-h-full flex-col overflow-x-clip pb-16 md:pb-0">
       <Ground />
+      <Moments />
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-control focus:bg-action focus:px-4 focus:py-2 focus:text-bg">
         Aller au contenu
       </a>
