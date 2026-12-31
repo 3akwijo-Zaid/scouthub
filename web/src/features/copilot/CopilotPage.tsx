@@ -7,8 +7,8 @@ import { toApiError } from '@/lib/api'
 import { day, num, playerLine, plural } from '@/lib/format'
 import { Alert, Button, cx, Dialog, EmptyState, ErrorState, Icon, LoadingRows, PageHeader, PlayerPhoto, showToast } from '@/ui'
 import {
-  askCopilot, createReport, deleteReport, getReport, listReports, updateReport,
-  type CopilotAnswer, type CopilotSource, type ReportDetail, type ReportSummary,
+  askCopilot, createReport, deleteReport, getCopilotProvider, getReport, listReports, setCopilotProvider, updateReport,
+  type CopilotAnswer, type CopilotProvider, type CopilotSource, type ReportDetail, type ReportSummary,
 } from './api'
 import { mentionedPlayers } from './mentions'
 import { PlayerCard } from './PlayerCard'
@@ -142,6 +142,7 @@ export function CopilotPage() {
     <>
       <PageHeader title="Copilot" lead="Posez une question : il répond uniquement avec ce que vos scouts ont écrit, cite les passages et garde vos conversations."
         actions={<>
+          <ProviderButton />
           <Button variant="secondary" onClick={openReports}>Rapports{reportCount ? ` (${num(reportCount)})` : ''}</Button>
           <Button variant="secondary" onClick={() => setParams({ ecrire: '1' })}>Écrire un rapport</Button>
         </>} />
@@ -239,6 +240,37 @@ export function CopilotPage() {
       {writing && <WriteDialog reportId={editingId} playerId={Number(params.get('player')) || null} modele={params.get('modele') ?? ''}
         onClose={close} onSaved={() => { close(); void refreshCount() }} />}
     </>
+  )
+}
+
+/** Toggles the chat provider for everyone until the backend restarts: local Ollama or Groq. */
+function ProviderButton() {
+  const [state, setState] = useState<CopilotProvider | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let live = true
+    getCopilotProvider().then((p) => { if (live) setState(p) }).catch(() => {})
+    return () => { live = false }
+  }, [])
+  if (!state) return null
+  const groq = state.provider === 'groq'
+  const next = groq ? 'ollama' : 'groq'
+  const blocked = !groq && !state.groqAvailable
+  return (
+    <Button variant="secondary" loading={busy} disabled={blocked}
+      title={blocked ? 'Groq nécessite GROQ_API_KEY côté serveur' : `Modèle de réponse : ${groq ? 'Groq' : 'local (Ollama)'} — cliquer pour changer jusqu’au prochain redémarrage`}
+      onClick={async () => {
+        setBusy(true)
+        try {
+          setState(await setCopilotProvider(next))
+        } catch (e) {
+          showToast(errorText(e, 'Le fournisseur n’a pas pu être changé.'))
+        } finally {
+          setBusy(false)
+        }
+      }}>
+      {groq ? 'IA : Groq' : 'IA : Local'}
+    </Button>
   )
 }
 

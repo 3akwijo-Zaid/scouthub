@@ -139,6 +139,22 @@ void main() {
     expect(bench.server.requests.where((r) => r.$1 == 'GET' && r.$2 == '/players'), isNotEmpty);
   });
 
+  testWidgets('Copilot toggles the chat provider until restart', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    bench.server.answers['GET /copilot/provider'] = (200, {'provider': 'ollama', 'groqAvailable': true});
+    bench.server.answers['POST /copilot/provider'] = (200, {'provider': 'groq', 'groqAvailable': true});
+    await tester.pumpWidget(bench.app(start: '/copilot'));
+    await tester.settle();
+
+    await tester.tap(find.text('IA : Local'));
+    await tester.settle();
+
+    expect(find.text('IA : Groq'), findsOneWidget);
+    final posted = bench.server.requests.where((r) => r.$1 == 'POST' && r.$2 == '/copilot/provider').single;
+    expect(posted.$3, {'provider': 'groq'});
+  });
+
   testWidgets('Copilot library opens a report: sommaire, player and related reports', (tester) async {
     tester.usePhone();
     final bench = (await tester.runAsync(Bench.create))!;

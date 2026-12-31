@@ -127,6 +127,25 @@ Future<ReportDetail> getReport(ApiClient api, int id) => api.get<Json>('/reports
 Future<CopilotAnswer> askCopilot(ApiClient api, String question) =>
     api.post<Json>('/copilot/ask', {'question': question}).then(CopilotAnswer.fromJson);
 
+/// The chat provider behind the Copilot: "ollama" or "groq", switchable until the backend restarts.
+class CopilotProvider {
+  const CopilotProvider({required this.provider, required this.groqAvailable});
+
+  factory CopilotProvider.fromJson(Json j) => CopilotProvider(
+    provider: j['provider'] as String? ?? 'ollama',
+    groqAvailable: j['groqAvailable'] as bool? ?? false,
+  );
+
+  final String provider;
+  final bool groqAvailable;
+}
+
+Future<CopilotProvider> getCopilotProvider(ApiClient api) =>
+    api.get<Json>('/copilot/provider').then(CopilotProvider.fromJson);
+
+Future<CopilotProvider> setCopilotProvider(ApiClient api, String provider) =>
+    api.post<Json>('/copilot/provider', {'provider': provider}).then(CopilotProvider.fromJson);
+
 Future<ReportCreated> createReport(ApiClient api, {required String title, required String body, int? playerId}) => api
     .post<Json>('/reports', {'title': title, 'body': body, 'playerId': ?playerId})
     .then(ReportCreated.fromJson);

@@ -147,6 +147,11 @@ public class ApiExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail badArgument(IllegalArgumentException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Requête invalide", e.getMessage());
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail unreadableBody(HttpMessageNotReadableException e) {
         return problem(HttpStatus.BAD_REQUEST, "Requête invalide", "Le corps de la requête n'est pas un JSON valide.");

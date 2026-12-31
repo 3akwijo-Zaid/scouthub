@@ -62,6 +62,21 @@ export async function askCopilot(question: string): Promise<CopilotAnswer> {
   return data
 }
 
+export interface CopilotProvider {
+  provider: string
+  groqAvailable: boolean
+}
+
+export async function getCopilotProvider(): Promise<CopilotProvider> {
+  const { data } = await api.get<CopilotProvider>('/copilot/provider')
+  return data
+}
+
+export async function setCopilotProvider(provider: string): Promise<CopilotProvider> {
+  const { data } = await api.post<CopilotProvider>('/copilot/provider', { provider })
+  return data
+}
+
 export async function createReport(title: string, body: string, playerId?: number): Promise<ReportCreated> {
   const { data } = await api.post<ReportCreated>('/reports', { title, body, playerId })
   return data

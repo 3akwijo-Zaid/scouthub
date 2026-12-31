@@ -132,6 +132,8 @@ class _CopilotPageState extends State<CopilotPage> {
   final _saved = <String>[];
   var _asking = false;
   String _askError = '';
+  CopilotProvider? _provider;
+  var _switching = false;
   var _handledParams = false;
 
   ApiClient get _api => Services.of(context).api;
@@ -142,6 +144,7 @@ class _CopilotPageState extends State<CopilotPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadStorage();
       _refreshCount();
+      _loadProvider();
       _handleParams();
     });
   }
@@ -190,6 +193,28 @@ class _CopilotPageState extends State<CopilotPage> {
 
   void _writeSaved() {
     unawaited(_prefs?.setString(_savedKey, jsonEncode(_saved)));
+  }
+
+  Future<void> _loadProvider() async {
+    try {
+      final p = await getCopilotProvider(_api);
+      if (mounted) setState(() => _provider = p);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleProvider() async {
+    final p = _provider;
+    if (p == null || _switching) return;
+    final next = p.provider == 'groq' ? 'ollama' : 'groq';
+    setState(() => _switching = true);
+    try {
+      final updated = await setCopilotProvider(_api, next);
+      if (mounted) setState(() => _provider = updated);
+    } catch (e) {
+      if (mounted) toast(context, _errorText(e, 'Le fournisseur n’a pas pu être changé.'));
+    } finally {
+      if (mounted) setState(() => _switching = false);
+    }
   }
 
   Future<void> _refreshCount() async {
@@ -407,6 +432,13 @@ class _CopilotPageState extends State<CopilotPage> {
                     label: const Text('Écrire un rapport'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14), textStyle: type(13, weight: 700)),
                   ),
+                  if (_provider != null)
+                    OutlinedButton.icon(
+                      onPressed: _switching || (_provider!.provider != 'groq' && !_provider!.groqAvailable) ? null : _toggleProvider,
+                      icon: Icon(_provider!.provider == 'groq' ? Icons.bolt_rounded : Icons.memory_rounded, size: 18),
+                      label: Text(_switching ? '…' : (_provider!.provider == 'groq' ? 'IA : Groq' : 'IA : Local')),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14), textStyle: type(13, weight: 700)),
+                    ),
                 ],
               ),
               const SizedBox(height: 10),

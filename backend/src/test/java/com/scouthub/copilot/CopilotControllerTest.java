@@ -46,6 +46,9 @@ class CopilotControllerTest {
     @MockitoBean
     private RagService service;
 
+    @MockitoBean
+    private SwitchableChatClient chat;
+
     @Test
     @WithMockUser(username = "scout@scouthub.ma")
     void createsReportAndReturns201WithLocation() throws Exception {
@@ -150,6 +153,44 @@ class CopilotControllerTest {
         mvc.perform(post("/copilot/ask").contentType(MediaType.APPLICATION_JSON)
                         .with(csrf()).content("{\"question\":\"q\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser
+    void providerStatusReportsCurrentAndAvailability() throws Exception {
+        when(chat.provider()).thenReturn("ollama");
+        when(chat.groqAvailable()).thenReturn(true);
+
+        mvc.perform(get("/copilot/provider"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.provider").value("ollama"))
+                .andExpect(jsonPath("$.groqAvailable").value(true));
+    }
+
+    @Test
+    @WithMockUser
+    void choosesProviderAndReturnsNewStatus() throws Exception {
+        when(chat.provider()).thenReturn("groq", "groq");
+        when(chat.groqAvailable()).thenReturn(true);
+
+        mvc.perform(post("/copilot/provider").contentType(MediaType.APPLICATION_JSON)
+                        .with(csrf()).content("{\"provider\":\"groq\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.provider").value("groq"));
+
+        verify(chat).setProvider("groq");
+    }
+
+    @Test
+    @WithMockUser
+    void groqWithoutKeyReturns400() throws Exception {
+        doThrow(new IllegalArgumentException("Groq n'est pas configuré : définissez GROQ_API_KEY."))
+                .when(chat).setProvider("groq");
+
+        mvc.perform(post("/copilot/provider").contentType(MediaType.APPLICATION_JSON)
+                        .with(csrf()).content("{\"provider\":\"groq\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Groq n'est pas configuré : définissez GROQ_API_KEY."));
     }
 
     @Test
