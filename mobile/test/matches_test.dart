@@ -73,6 +73,9 @@ void main() {
     await tester.scrollTo(find.text('Son histoire'));
     expect(find.text('De 1 minute contre Tottenham à 97 contre Aston Villa.'), findsOneWidget);
     expect(find.textContaining('Premier but. 97 min'), findsOneWidget);
+    await tester.scrollTo(find.textContaining('Une barre par match joué')); // above the button at the bottom
+    await tester.drag(find.byType(ListView).first, const Offset(0, -160));
+    await tester.settle();
     final bars = tester.getRect(find.bySemanticsLabel('Temps de jeu match après match'));
     await tester.tapAt(bars.centerLeft + const Offset(4, 0));
     await tester.pump();
