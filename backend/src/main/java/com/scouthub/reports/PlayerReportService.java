@@ -20,7 +20,6 @@ import com.scouthub.twins.dto.TwinDtos.TwinMatch;
 import com.scouthub.twins.dto.TwinDtos.TwinPlayer;
 import com.scouthub.twins.dto.TwinDtos.TwinResponse;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -86,7 +85,6 @@ public class PlayerReportService {
         return "scouthub-fiche-" + slug + "-" + day + ".pdf";
     }
 
-    @Transactional(readOnly = true)
     public byte[] playerPdf(long playerId, String readerEmail) {
         PlayerDto player = players.get(playerId);
         PlayerSeasons seasons = talents.seasons(playerId);

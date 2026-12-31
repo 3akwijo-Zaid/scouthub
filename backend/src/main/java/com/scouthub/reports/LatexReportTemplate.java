@@ -614,6 +614,10 @@ final class LatexReportTemplate {
         return value == null ? "--" : String.format(Locale.FRANCE, "%,d", value.longValue());
     }
 
+    private static String n1(Double value) {
+        return value == null ? "--" : n1(value.doubleValue());
+    }
+
     private static String n1(double value) {
         return String.format(Locale.FRANCE, "%.1f", value);
     }
