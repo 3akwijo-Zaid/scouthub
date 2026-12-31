@@ -248,21 +248,26 @@ void main() {
   testWidgets('the phone bar uses the six web destinations and Menu reaches the rest', (tester) async {
     tester.usePhone();
     final bench = (await tester.runAsync(Bench.create))!;
+    matchDays(bench);
     bench.server.answers['GET /galaxy'] = (200, galaxy());
     await tester.pumpWidget(bench.app(start: '/'));
     await tester.settle();
 
     final bar = find.byKey(const ValueKey('phone-bar'));
     expect(bar, findsOneWidget);
-    for (final label in ['La relève', 'Talents', 'Joueurs', 'Shortlist', 'IA', 'Menu']) {
+    for (final label in ['Matchs', 'La relève', 'Talents', 'Shortlist', 'IA', 'Menu']) {
       expect(find.descendant(of: bar, matching: find.text(label)), findsOneWidget);
     }
 
     Future<void> barTap(String label) => tester.tap(find.descendant(of: bar, matching: find.text(label)));
 
-    await barTap('Joueurs');
+    await barTap('Matchs');
     await tester.settle();
-    expect(find.text('Joueurs'), findsWidgets);
+    if (find.text('Tout passer').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Tout passer'));
+      await tester.settle();
+    }
+    expect(find.text('Ils ont joué'), findsOneWidget);
 
     await barTap('Shortlist');
     await tester.settle();
@@ -282,6 +287,13 @@ void main() {
     await tester.settle();
     expect(find.text('Observer un joueur'), findsOneWidget);
     expect(find.text('Player Galaxy'), findsOneWidget);
+    await tester.tap(find.text('Joueurs'));
+    await tester.settle();
+    expect(find.text('Joueurs'), findsWidgets);
+    expect(bar, findsOneWidget);
+
+    await barTap('Menu');
+    await tester.settle();
     await tester.tap(find.text('Carnet'));
     await tester.settle();
     expect(find.text('Carnet'), findsOneWidget);

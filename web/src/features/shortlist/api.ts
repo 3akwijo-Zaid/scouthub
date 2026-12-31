@@ -25,6 +25,7 @@ export interface WatchItem {
   tags?: string[]
   note?: string | null
   statusChangedAt?: string
+  nextMatch?: MatchInfo
 }
 
 export interface WatchPatch {
@@ -39,19 +40,37 @@ export const patchWatch = async (playerId: number, patch: WatchPatch) => {
   await api.patch(`/watchlist/${playerId}`, patch)
 }
 
-export type AlertKind = 'VALUE_UP' | 'VALUE_DOWN' | 'FORM_UP' | 'FORM_DOWN'
+export type AlertKind = 'VALUE_UP' | 'VALUE_DOWN' | 'FORM_UP' | 'FORM_DOWN' | 'GOAL' | 'YELLOW' | 'RED' | 'MATCH' | 'RESULT'
+
+/** A match seen from one player. No goals: still to play. No kick-off: the league has not set the time. */
+export interface MatchInfo {
+  id: number
+  homeClubId: number
+  home: string
+  awayClubId: number
+  away: string
+  homeGoals?: number
+  awayGoals?: number
+  day: string
+  kickoff?: string
+  atHome: boolean
+  minute?: number
+}
 
 export interface AlertItem {
   id: number
-  playerId: number
-  playerName: string
+  /** Absent for the news of a team: `club` names it. */
+  playerId?: number
+  playerName?: string
   club?: string
   kind: AlertKind
+  message?: string
   oldValue?: number
   newValue?: number
   changePct?: number
   createdAt: string
   read: boolean
+  match?: MatchInfo
 }
 
 export interface AlertPage {

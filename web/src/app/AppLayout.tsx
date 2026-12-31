@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { hasRole, useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
+import { Ball } from '@/features/matches/NewsIcon'
+import { Moments } from '@/features/matches/Moments'
 import { AlertList } from '@/features/shortlist/AlertList'
 import { useRequests, useToSee } from '@/features/requests/store'
 import { useShortlist } from '@/features/shortlist/store'
@@ -24,6 +26,7 @@ interface NavItem {
 /** A fan starts from a star and finds the young player who comes after him; a club also replaces who leaves. `bar`: also in the top bar, for everybody or for some roles. */
 const CLUB: Role[] = ['RECRUITER', 'ANALYST', 'ADMIN']
 const NAV: NavItem[] = [
+  { to: '/matchs', label: 'Matchs', text: 'Résultats, buteurs et prochains matchs', bar: true },
   { to: '/releve', label: 'La relève', text: 'Votre star, et le jeune qui joue comme lui', bar: true },
   { to: '/talents', label: 'One to watch', text: 'Les moins de 18 ans qui jouent déjà', bar: true },
   { to: '/demandes', label: 'Demandes', text: 'Qui va voir qui', roles: ['SCOUT', 'RECRUITER', 'ADMIN'], bar: ['SCOUT'] },
@@ -89,6 +92,7 @@ function Workspace({ user }: { user: User }) {
   return (
     <div className="relative isolate flex min-h-full flex-col overflow-x-clip pb-16 md:pb-0">
       <Ground />
+      <Moments />
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-control focus:bg-action focus:px-4 focus:py-2 focus:text-bg">
         Aller au contenu
       </a>
@@ -152,9 +156,9 @@ function MainNav() {
   return (
     <nav aria-label="Navigation principale" className="hidden lg:block">
       <ul ref={list} className="relative flex items-center" onPointerOver={over} onFocus={over} onPointerLeave={() => setPointed(null)} onBlur={() => setPointed(null)}>
-        {NAV.filter((i) => i.bar === true || (!!user && !!i.bar && hasRole(user, ...i.bar))).map((item) => (
-          <li key={item.to}>
-            <NavLink to={item.to} className={({ isActive }) => cx('flex h-16 items-center px-3 font-bold transition-colors', isActive ? 'text-accent' : 'text-fg/85 hover:text-fg')}>
+        {NAV.filter((i) => i.bar === true || (!!user && !!i.bar && hasRole(user, ...i.bar))).map((item, i) => (
+          <li key={item.to} className={cx(i > 4 && 'max-xl:hidden')}>
+            <NavLink to={item.to} className={({ isActive }) => cx('flex h-16 items-center whitespace-nowrap px-3 font-bold transition-colors', isActive ? 'text-accent' : 'text-fg/85 hover:text-fg')}>
               {item.label}<ShortlistCount to={item.to} />{item.to === '/demandes' && <ToSeeCount />}
             </NavLink>
           </li>
@@ -220,9 +224,9 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const link = ({ isActive }: { isActive: boolean }) => cx(item, isActive ? 'text-accent' : 'text-muted')
   return (
     <nav aria-label="Accès rapide" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <NavLink to="/matchs" className={link}>{({ isActive }) => <><Ball size={20} className={isActive ? '' : 'opacity-60'} />Matchs</>}</NavLink>
       <NavLink to="/releve" className={link}><Icon name="mission" />La relève</NavLink>
       <NavLink to="/talents" className={link}><Icon name="expand" />Talents</NavLink>
-      <NavLink to="/players" className={link}><Icon name="search" />Joueurs</NavLink>
       <NavLink to="/shortlist" className={link}>
         {({ isActive }) => <><Shirt kit={isActive ? 'home' : 'empty-dark'} className="h-5 w-6" />Shortlist</>}
       </NavLink>
@@ -266,7 +270,7 @@ function AlertBell() {
             </>
           ) : (
             <p className="mt-2 text-note text-muted">
-              {status === 'error' ? 'Les alertes n’ont pas pu être chargées.' : 'Rien n’a bougé dans votre shortlist au-delà de vos seuils.'}
+              {status === 'error' ? 'Les alertes n’ont pas pu être chargées.' : 'Rien de neuf. Buts, cartons, prochains matchs et changements de valeur arrivent ici.'}
             </p>
           )}
         </section>

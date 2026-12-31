@@ -33,7 +33,9 @@ public class RedisAlertPublisher implements AlertPublisher {
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("alertId", String.valueOf(pending.alert().id()));
         fields.put("userId", pending.userId().toString());
-        fields.put("playerId", String.valueOf(pending.alert().playerId()));
+        if (pending.alert().playerId() != null) {
+            fields.put("playerId", String.valueOf(pending.alert().playerId()));
+        }
         fields.put("kind", pending.alert().kind().name());
         fields.put("message", pending.alert().message());
         fields.put("createdAt", String.valueOf(pending.alert().createdAt()));

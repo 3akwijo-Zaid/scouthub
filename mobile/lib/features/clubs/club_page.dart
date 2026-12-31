@@ -11,6 +11,7 @@ import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/tilt.dart';
 import '../../shared/widgets.dart';
+import '../matches/followed_clubs.dart';
 
 /// A club in figures: its players from the youngest to the oldest, each one as tall as his price.
 class ClubPage extends StatelessWidget {
@@ -59,6 +60,8 @@ class ClubPage extends StatelessWidget {
               icon: const Icon(Icons.stadium_rounded),
               label: const Text('Voir le onze'),
             ),
+            const SizedBox(height: 10),
+            FollowClubButton(id: id, name: club['name'] as String? ?? name),
             if (squad.any((p) => p.age != null)) ...[
               const SectionTitle('Du plus jeune au plus âgé', note: 'Passez le doigt sur les joueurs. Plus la barre est haute, plus il vaut cher.'),
               Skyline(squad: squad),

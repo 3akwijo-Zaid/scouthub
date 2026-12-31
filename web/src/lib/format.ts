@@ -96,3 +96,18 @@ export function inline(label: string): string {
 export function searchable(value: string): string {
   return value.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
+
+const CLUBS: Record<string, string> = {
+  'Società Sportiva Lazio S.p.A.': 'Lazio', 'Associazione Sportiva Roma': 'Roma', 'Bologna Football Club 1909': 'Bologna', 'Inter Milan': 'Inter',
+  'Olympique Lyon': 'Lyon', 'Olympique Marseille': 'Marseille', 'Paris Saint-Germain': 'PSG', 'Borussia Mönchengladbach': 'Gladbach', 'Borussia Dortmund': 'Dortmund',
+  'Bayern Munich': 'Bayern', 'Bayer 04 Leverkusen': 'Leverkusen', 'Eintracht Frankfurt': 'Francfort', 'Atlético de Madrid': 'Atlético', 'Athletic Bilbao': 'Bilbao',
+  'Real Betis Balompié': 'Betis', 'RCD Espanyol Barcelona': 'Espanyol', 'Deportivo de La Coruña': 'La Corogne', 'Stade Brestois 29': 'Brest', 'Stade Rennais FC': 'Rennes',
+  'RC Strasbourg Alsace': 'Strasbourg', 'Brighton & Hove Albion': 'Brighton', 'Tottenham Hotspur': 'Tottenham', 'Newcastle United': 'Newcastle', 'Paris FC': 'Paris FC',
+  'TSG 1899 Hoffenheim': 'Hoffenheim', 'LOSC Lille': 'Lille', 'ESTAC Troyes': 'Troyes', 'Hamburger SV': 'Hambourg', 'AC Milan': 'Milan', 'AS Monaco': 'Monaco',
+}
+
+/** The name people say: "Arsenal FC" → "Arsenal", "Società Sportiva Lazio S.p.A." → "Lazio". */
+export function clubLabel(name?: string | null): string {
+  if (!name) return ''
+  return CLUBS[name] ?? name.replace(/^(1\. ?FC|1\. ?FSV|AFC|FC|SC|SV|SSC|ACF|AC|AS|US|UC|CA|RC|OGC|AJ|VfB|VfL|RB) /, '').replace(/ (FC|CF|AFC|UD|SCO|AC|BC|CFC|Calcio|1907|1913|04|05|07)( 1913)?$/, '').replace(/ Calcio$/, '')
+}

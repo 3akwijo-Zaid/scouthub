@@ -18,6 +18,9 @@ export interface Player {
   contractExpiration?: string | null
   age?: number | null
   marketValue?: number | null
+  /** Estimate of FotMob, for those Transfermarkt's export does not have. */
+  estimatedValue?: number | null
+  shirtNumber?: number | null
   fairValue?: number | null
   signal?: ValueSignal | string | null
   minutes?: number | null

@@ -33,6 +33,7 @@ class TalentEngineTest {
 
         assertEquals(List.of(4L, 1L), ids(engine.rank(18, 180, "", "", 10))); // twice the minutes
         assertEquals(List.of(4L), ids(engine.rank(18, 180, "defender", "FR1", 10)));
+        assertEquals(List.of(1L), ids(engine.rank(17, 17, 180, "", "", 10))); // one exact age
         assertEquals(List.of(), ids(engine.rank(18, 180, "", "GB1", 10)));
     }
 

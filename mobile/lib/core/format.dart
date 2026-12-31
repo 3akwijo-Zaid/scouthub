@@ -60,3 +60,30 @@ String initials(String name) {
 }
 
 String signed(double pct) => pct.round() == 0 ? 'stable' : '${pct > 0 ? '+' : '−'}${pct.abs().round()} %';
+
+const _clubs = {
+  'Società Sportiva Lazio S.p.A.': 'Lazio', 'Associazione Sportiva Roma': 'Roma', 'Bologna Football Club 1909': 'Bologna', 'Inter Milan': 'Inter',
+  'Olympique Lyon': 'Lyon', 'Olympique Marseille': 'Marseille', 'Paris Saint-Germain': 'PSG', 'Borussia Mönchengladbach': 'Gladbach', 'Borussia Dortmund': 'Dortmund',
+  'Bayern Munich': 'Bayern', 'Bayer 04 Leverkusen': 'Leverkusen', 'Eintracht Frankfurt': 'Francfort', 'Atlético de Madrid': 'Atlético', 'Athletic Bilbao': 'Bilbao',
+  'Real Betis Balompié': 'Betis', 'RCD Espanyol Barcelona': 'Espanyol', 'Deportivo de La Coruña': 'La Corogne', 'Stade Brestois 29': 'Brest', 'Stade Rennais FC': 'Rennes',
+  'RC Strasbourg Alsace': 'Strasbourg', 'Brighton & Hove Albion': 'Brighton', 'Tottenham Hotspur': 'Tottenham', 'Newcastle United': 'Newcastle', 'Paris FC': 'Paris FC',
+  'TSG 1899 Hoffenheim': 'Hoffenheim', 'LOSC Lille': 'Lille', 'ESTAC Troyes': 'Troyes', 'Hamburger SV': 'Hambourg', 'AC Milan': 'Milan', 'AS Monaco': 'Monaco',
+};
+
+final _before = RegExp(r'^(1\. ?FC|1\. ?FSV|AFC|FC|SC|SV|SSC|ACF|AC|AS|US|UC|CA|RC|OGC|AJ|VfB|VfL|RB) '), _after = RegExp(r' (FC|CF|AFC|UD|SCO|AC|BC|CFC|Calcio|1907|1913|04|05|07)( 1913)?$');
+
+/// The name people say: "Arsenal FC" → "Arsenal".
+String club(String? name) => name == null ? '' : _clubs[name] ?? name.replaceFirst(_before, '').replaceFirst(_after, '');
+
+const _weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/// "aujourd’hui", "demain", "samedi 2 janvier"
+String nearDay(DateTime date, [DateTime? today]) {
+  final now = today ?? DateTime.now(), days = DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  return switch (days) { 0 => 'aujourd’hui', 1 => 'demain', -1 => 'hier', _ => '${_weekdays[date.weekday - 1]} ${date.day == 1 ? '1er' : date.day} ${_months[date.month - 1]}' };
+}
+
+/// "lun", for a small space
+String shortWeekday(DateTime date) => _weekdays[date.weekday - 1].substring(0, 3);
+
+String hour(DateTime date) => '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';

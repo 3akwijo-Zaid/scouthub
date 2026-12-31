@@ -159,6 +159,16 @@ public class AlertService {
         return new Batch(rows.size(), created);
     }
 
+    /** Alerts raised from the matches: goals and cards of the followed players, and the matches they play soon. */
+    @Transactional
+    public int scanMatches() {
+        List<AlertKind> raised = new ArrayList<>(repository.raiseMatches());
+        raised.addAll(repository.raiseTeams());
+        raised.addAll(repository.raiseEvents());
+        raised.forEach(AlertMetrics::created);
+        return raised.size();
+    }
+
     public int countWatches() {
         return repository.countWatches();
     }

@@ -8,6 +8,7 @@ import {
   Button, ButtonLink, Delta, EmptyState, ErrorState, Icon, LoadingRows, PageHeader, PlayerName,
   TabPanel, Tabs, Tag, cx, showToast,
 } from '@/ui'
+import { Coming } from '@/features/matches/Coming'
 import { AlertList } from './AlertList'
 import { ElevenBoard } from './ElevenBoard'
 import { SquadBoard } from './SquadBoard'
@@ -46,7 +47,7 @@ export function ShortlistPage() {
   return (
     <>
       <PageHeader title="Suivre votre shortlist"
-        lead="Les joueurs que vous gardez à l’œil, leur avancement dans le pipeline et les alertes de valeur ou de rendement."
+        lead="Les joueurs que vous gardez à l’œil : leurs prochains matchs, leurs buts, et ce qui change pour eux."
         actions={<ButtonLink to="/players" variant="secondary">Chercher un joueur</ButtonLink>} />
 
       <Tabs id="shortlist" label="Shortlist" value={tab} onChange={(v) => setVue(v as Tab)}
@@ -57,6 +58,7 @@ export function ShortlistPage() {
         ]} />
 
       <TabPanel id="shortlist" value={tab} className="pt-6">
+        {tab === 'joueurs' && <Coming className="mb-10" />}
         {tab === 'joueurs' && <Players />}
         {tab === 'pipeline' && <Pipeline />}
         {tab === 'alertes' && <Alerts />}

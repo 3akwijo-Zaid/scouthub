@@ -13,6 +13,8 @@ import 'features/eleven/eleven_page.dart';
 import 'features/galaxy/galaxy_page.dart';
 import 'features/glossary/glossary_page.dart';
 import 'features/heirs/heirs_page.dart';
+import 'features/matches/matches_page.dart';
+import 'features/matches/moments.dart';
 import 'features/mission/mission_page.dart';
 import 'features/observations/notebook_page.dart';
 import 'features/observations/observe_page.dart';
@@ -48,7 +50,7 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
     routes: [
       GoRoute(path: '/connexion', pageBuilder: (_, state) => _stripes(state, const Ground(child: LoginPage()))),
       StatefulShellRoute.indexedStack(
-        pageBuilder: (_, state, shell) => _stripes(state, Ground(child: Shell(shell: shell))),
+        pageBuilder: (_, state, shell) => _stripes(state, Ground(child: MomentsWatch(child: Shell(shell: shell)))),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(
@@ -76,6 +78,7 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
             ),
           ]),
           StatefulShellBranch(routes: [GoRoute(path: '/carnet', builder: (_, _) => const NotebookPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/matchs', builder: (_, _) => const MatchesPage())]),
         ],
       ),
       GoRoute(
@@ -178,14 +181,14 @@ class _Stripes extends CustomClipper<Path> {
   bool shouldReclip(_Stripes old) => old.t != t;
 }
 
-/// The phone bar mirrors the site: La relève · Talents · Joueurs · Shortlist · IA · Menu.
-/// Carnet is the sixth shell branch, reached through Menu and kept alive with its badges.
+/// The phone bar mirrors the site: Matchs · La relève · Talents · Shortlist · IA · Menu.
+/// Joueurs and Carnet stay alive as shell branches, reached through Menu.
 class Shell extends StatelessWidget {
   const Shell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
-  static const branchPaths = ['/releve', '/', '/joueurs', '/suivis', '/copilot', '/carnet'];
+  static const branchPaths = ['/releve', '/', '/joueurs', '/suivis', '/copilot', '/carnet', '/matchs'];
 
   @override
   Widget build(BuildContext context) {
@@ -246,12 +249,13 @@ class Shell extends StatelessWidget {
 }
 
 class _BarDestination {
-  const _BarDestination(this.index, this.label, {this.icon, this.shirt = false});
+  const _BarDestination(this.index, this.label, {this.icon, this.shirt = false, this.unread = false});
 
   final int index;
   final String label;
   final IconData? icon;
   final bool shirt;
+  final bool unread;
 }
 
 class _PhoneBar extends StatelessWidget {
@@ -261,10 +265,10 @@ class _PhoneBar extends StatelessWidget {
   final VoidCallback onMenu;
 
   static const _destinations = [
+    _BarDestination(6, 'Matchs', icon: Icons.sports_soccer_rounded),
     _BarDestination(0, 'La relève', icon: Icons.auto_awesome_rounded),
     _BarDestination(1, 'Talents', icon: Icons.local_fire_department_rounded),
-    _BarDestination(2, 'Joueurs', icon: Icons.search_rounded),
-    _BarDestination(3, 'Shortlist', shirt: true),
+    _BarDestination(3, 'Shortlist', shirt: true, unread: true),
     _BarDestination(4, 'IA', icon: Icons.chat_bubble_outline_rounded),
   ];
 
@@ -295,7 +299,7 @@ class _PhoneBar extends StatelessWidget {
     var icon = destination.shirt
         ? ShirtIcon(on: on, color: color, size: 23)
         : Icon(destination.icon, color: color, size: 23);
-    if (destination.index == 3 && unread > 0) {
+    if (destination.unread && unread > 0) {
       icon = Badge(
         isLabelVisible: true,
         label: Text('$unread', style: type(9.5, weight: 800)),
@@ -330,7 +334,7 @@ class _PhoneBar extends StatelessWidget {
   }
 
   Widget _menu(BuildContext context, int attention) {
-    final on = shell.currentIndex == 5;
+    final on = !_destinations.any((destination) => destination.index == shell.currentIndex);
     final color = on ? Night.accent : Night.muted;
     return Expanded(
       child: Semantics(
@@ -394,6 +398,7 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
       onResume: () {
         _services.tilt.start();
         _services.outbox.flush(); // back from the tunnel of the stadium
+        if (_services.session.user != null) _services.watchlist.load().catchError((Object _) {}); // the goals scored meanwhile
       },
       onPause: _services.tilt.stop,
     );

@@ -4,6 +4,7 @@ import com.scouthub.alerts.AlertDetector.Current;
 import com.scouthub.alerts.AlertDetector.Detected;
 import com.scouthub.alerts.AlertDetector.Seen;
 import com.scouthub.alerts.dto.AlertDtos.AlertItem;
+import com.scouthub.alerts.dto.AlertDtos.MatchInfo;
 import com.scouthub.alerts.dto.AlertDtos.WatchItem;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -31,6 +32,11 @@ public class AlertRepository {
     /** Player numbers the scan watches, as one comparable string (nulls kept distinct). */
     static final String FINGERPRINT = "md5(concat_ws('|', coalesce(p.market_value_eur::text, '-'), "
             + "coalesce(p.goals_p90::text, '-'), coalesce(p.assists_p90::text, '-')))";
+
+    /** The match {@code m} between {@code h} and {@code v}: whether the player's club receives, then the minute. */
+    private static final String MATCH_COLUMNS = """
+            m.id as match_id, m.home_club_id, h.name as home, m.away_club_id, v.name as away,
+                   m.home_goals, m.away_goals, m.day, m.kickoff, %s as at_home, %s as minute""";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -88,13 +94,20 @@ public class AlertRepository {
                        date_part('year', age(current_date, coalesce(p.birth_date, make_date(p.birth_year, 7, 1))))::int as age,
                        p.market_value_eur, w.followed_value, w.followed_form,
                        p.goals_p90 + p.assists_p90 as form, w.value_threshold_pct, w.created_at,
-                       p.contract_expiration, w.status, w.priority, w.tags, w.note, w.status_changed_at
+                       p.contract_expiration, w.status, w.priority, w.tags, w.note, w.status_changed_at,
+                       %s
                 from watchlist w
                 join players p on p.id = w.player_id
                 left join clubs c on c.id = p.club_id
+                left join lateral (
+                    select n.* from matches n
+                    where p.club_id in (n.home_club_id, n.away_club_id) and n.home_goals is null and n.day >= current_date
+                    order by n.day, n.kickoff limit 1) m on true
+                left join clubs h on h.id = m.home_club_id
+                left join clubs v on v.id = m.away_club_id
                 where w.user_id = :userId
                 order by w.created_at desc, w.id desc
-                """;
+                """.formatted(MATCH_COLUMNS.formatted("p.club_id = m.home_club_id", "null::smallint"));
         return jdbc.query(sql, Map.of("userId", userId), (rs, i) -> {
             Long value = nullableLong(rs, "market_value_eur");
             Long followed = nullableLong(rs, "followed_value");
@@ -109,7 +122,7 @@ public class AlertRepository {
                     rs.getInt("value_threshold_pct"), time(rs, "created_at"),
                     rs.getObject("contract_expiration", LocalDate.class),
                     rs.getString("status"), rs.getString("priority"), tags, rs.getString("note"),
-                    time(rs, "status_changed_at"));
+                    time(rs, "status_changed_at"), match(rs));
         });
     }
 
@@ -218,15 +231,86 @@ public class AlertRepository {
                 .addValue("pct", alert.changePct()).addValue("message", alert.message()));
     }
 
+    /** How long after a match its goals and cards are still news, and how long before a match it is announced. */
+    static final int NEWS_DAYS = 14;
+    static final int SOON_DAYS = 3;
+    static final int RESULT_DAYS = 7;
+
+    /** Goals and cards of followed players, once each. The oldest first, so that the last one is on top. */
+    public List<AlertKind> raiseEvents() {
+        return jdbc.query("""
+                insert into alerts (user_id, player_id, kind, message, match_id, minute, club_id)
+                select w.user_id, e.player_id, e.kind,
+                       p.name || case e.kind when 'GOAL' then ' a marqué' when 'YELLOW' then ' a pris un carton jaune'
+                                             else ' a été expulsé' end
+                              || ' à la ' || e.minute || case when e.minute = 1 then 're' else 'e' end
+                              || ' minute contre ' || o.name,
+                       e.match_id, e.minute, e.club_id
+                from match_events e
+                join matches m on m.id = e.match_id
+                join watchlist w on w.player_id = e.player_id
+                join players p on p.id = e.player_id
+                join clubs o on o.id = case when e.club_id = m.home_club_id then m.away_club_id else m.home_club_id end
+                where m.day >= current_date - :days and w.status <> 'DISMISSED'
+                order by m.day, m.kickoff, m.id, e.minute
+                on conflict do nothing
+                returning kind
+                """, Map.of("days", NEWS_DAYS), (rs, i) -> AlertKind.valueOf(rs.getString("kind")));
+    }
+
+    /** Matches the followed players are about to play, once each. */
+    public List<AlertKind> raiseMatches() {
+        return jdbc.query("""
+                insert into alerts (user_id, player_id, kind, message, match_id, club_id)
+                select w.user_id, p.id, 'MATCH', p.name || ' joue bientôt : ' || h.name || ' - ' || v.name, m.id, p.club_id
+                from watchlist w
+                join players p on p.id = w.player_id
+                join matches m on p.club_id in (m.home_club_id, m.away_club_id)
+                join clubs h on h.id = m.home_club_id
+                join clubs v on v.id = m.away_club_id
+                where m.home_goals is null and m.day between current_date and current_date + :days
+                  and coalesce(m.kickoff, m.day + interval '1 day') > now() and w.status <> 'DISMISSED'
+                order by m.day desc, m.kickoff desc, m.id
+                on conflict do nothing
+                returning kind
+                """, Map.of("days", SOON_DAYS), (rs, i) -> AlertKind.valueOf(rs.getString("kind")));
+    }
+
+    /** Followed teams: the match they play soon, then its score. One alert each. */
+    public List<AlertKind> raiseTeams() {
+        return jdbc.query("""
+                insert into alerts (user_id, kind, message, match_id, club_id)
+                select f.user_id, case when m.home_goals is null then 'MATCH' else 'RESULT' end,
+                       case when m.home_goals is null then c.name || ' joue bientôt : ' || h.name || ' - ' || v.name
+                            else h.name || ' ' || m.home_goals || ' - ' || m.away_goals || ' ' || v.name end,
+                       m.id, f.club_id
+                from club_follows f
+                join clubs c on c.id = f.club_id
+                join matches m on f.club_id in (m.home_club_id, m.away_club_id)
+                join clubs h on h.id = m.home_club_id
+                join clubs v on v.id = m.away_club_id
+                where (m.home_goals is not null and m.day >= current_date - :news)
+                   or (m.home_goals is null and m.day between current_date and current_date + :soon
+                       and coalesce(m.kickoff, m.day + interval '1 day') > now())
+                order by m.home_goals is not null, m.day, m.id
+                on conflict do nothing
+                returning kind
+                """, Map.of("news", RESULT_DAYS, "soon", SOON_DAYS), (rs, i) -> AlertKind.valueOf(rs.getString("kind")));
+    }
+
     // ── alerts for one user ──────────────────────────────────────────────
 
     private static final String ALERT_SELECT = """
             select a.id, a.player_id, p.name as player_name, c.name as club, a.kind, a.message,
-                   a.old_value, a.new_value, a.change_pct, a.created_at, a.read_at, a.user_id, a.published_at
+                   a.old_value, a.new_value, a.change_pct, a.created_at, a.read_at, a.user_id, a.published_at,
+                   %s
             from alerts a
-            join players p on p.id = a.player_id
-            left join clubs c on c.id = p.club_id
-            """;
+            left join players p on p.id = a.player_id
+            left join clubs c on c.id = coalesce(p.club_id, a.club_id)
+            left join matches m on m.id = a.match_id
+            left join clubs h on h.id = m.home_club_id
+            left join clubs v on v.id = m.away_club_id
+            """.formatted(MATCH_COLUMNS.formatted("a.club_id = m.home_club_id", "a.minute"));
 
     public List<AlertItem> alerts(UUID userId, boolean unreadOnly, int page, int size) {
         String sql = ALERT_SELECT + """
@@ -286,10 +370,18 @@ public class AlertRepository {
     // ── mapping ──────────────────────────────────────────────────────────
 
     private static final RowMapper<AlertItem> ALERT = (rs, i) -> new AlertItem(
-            rs.getLong("id"), rs.getLong("player_id"), rs.getString("player_name"), rs.getString("club"),
+            rs.getLong("id"), nullableLong(rs, "player_id"), rs.getString("player_name"), rs.getString("club"),
             AlertKind.valueOf(rs.getString("kind")), rs.getString("message"),
             nullableDouble(rs, "old_value"), nullableDouble(rs, "new_value"), nullableDouble(rs, "change_pct"),
-            time(rs, "created_at"), rs.getTimestamp("read_at") != null);
+            time(rs, "created_at"), rs.getTimestamp("read_at") != null, match(rs));
+
+    private static MatchInfo match(ResultSet rs) throws SQLException {
+        long id = rs.getLong("match_id");
+        return rs.wasNull() ? null : new MatchInfo(id, rs.getLong("home_club_id"), rs.getString("home"),
+                rs.getLong("away_club_id"), rs.getString("away"), nullableInt(rs, "home_goals"),
+                nullableInt(rs, "away_goals"), rs.getObject("day", LocalDate.class), time(rs, "kickoff"),
+                rs.getBoolean("at_home"), nullableInt(rs, "minute"));
+    }
 
     private static OffsetDateTime time(ResultSet rs, String column) throws SQLException {
         Timestamp t = rs.getTimestamp(column);

@@ -161,6 +161,10 @@ class QuotaReached(Exception):
     pass
 
 
+def read_kept(file: Path) -> dict:
+    return json.loads(gzip.decompress(file.read_bytes()))
+
+
 class PitchApi:
     """Small client: one key, one response cache, waits when asked to. Without a key, it reads the cache and nothing else."""
 

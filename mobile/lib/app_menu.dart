@@ -16,6 +16,7 @@ class AppMenuDestination {
 }
 
 const appMenuDestinations = [
+  AppMenuDestination(route: '/matchs', title: 'Matchs', subtitle: 'Résultats, buteurs et prochains matchs', icon: Icons.sports_soccer_rounded),
   AppMenuDestination(route: '/releve', title: 'La relève', subtitle: 'Votre star, et le jeune qui joue comme lui', icon: Icons.auto_awesome_rounded),
   AppMenuDestination(route: '/', title: 'One to watch', subtitle: 'Les moins de 18 ans qui jouent déjà', icon: Icons.local_fire_department_rounded),
   AppMenuDestination(route: '/joueurs', title: 'Joueurs', subtitle: 'Chercher par poste, âge, championnat', icon: Icons.search_rounded),

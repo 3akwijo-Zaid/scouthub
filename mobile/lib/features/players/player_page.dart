@@ -9,6 +9,7 @@ import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import '../matches/story.dart';
 import '../observations/observation_card.dart';
 import '../observations/radar.dart';
 import '../seasons/season_story.dart';
@@ -85,6 +86,7 @@ class _Content extends StatelessWidget {
                 children: [
                   const OfflineNote(),
                   _identity(p),
+                  Story(player: p),
                   if (data.currentSeason != null) Rise(order: 1, child: SeasonStory(seasons: data.seasons, current: data.currentSeason!, keeper: p.position == 'Goalkeeper')),
                   if (twin != null) Rise(order: 2, child: _twin(context, twin, data.twins!.strengths)),
                   if (data.twins != null) Rise(order: 3, child: _profile(data.twins!)),
@@ -132,7 +134,8 @@ class _Content extends StatelessWidget {
       runSpacing: 14,
       children: [
         if (p.age != null) _fact('Âge', '${p.age} ans'),
-        _fact('Valeur', p.marketValue == null ? 'Inconnue' : f.money(p.marketValue)),
+        if (p.marketValue == null && p.estimate != null) _fact('Valeur estimée', f.money(p.estimate)) else _fact('Valeur', p.marketValue == null ? 'Inconnue' : f.money(p.marketValue)),
+        if (p.shirt != null) _fact('Numéro', '${p.shirt}'),
         if (p.league != null) _fact('Championnat', f.league(p.league)),
         if (p.nationality != null) _fact('Nationalité', p.nationality!),
         if (p.heightCm != null) _fact('Taille', '${p.heightCm} cm'),

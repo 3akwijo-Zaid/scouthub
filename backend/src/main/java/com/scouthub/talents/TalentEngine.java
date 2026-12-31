@@ -52,8 +52,12 @@ public final class TalentEngine {
 
     /** Players of the season aged {@code maxAge} or less who pass the filters, best first. */
     public List<Ranked> rank(int maxAge, int minMinutes, String position, String league, int limit) {
+        return rank(0, maxAge, minMinutes, position, league, limit);
+    }
+
+    public List<Ranked> rank(int minAge, int maxAge, int minMinutes, String position, String league, int limit) {
         return season.stream()
-                .filter(p -> p.age() != null && p.age() <= maxAge && p.minutes() >= Math.max(1, minMinutes))
+                .filter(p -> p.age() != null && p.age() >= minAge && p.age() <= maxAge && p.minutes() >= Math.max(1, minMinutes))
                 .filter(p -> p.position() != null && (position.isEmpty() || position.equalsIgnoreCase(p.position())))
                 .filter(p -> league.isEmpty() || league.equalsIgnoreCase(p.league()))
                 .map(this::evaluate)

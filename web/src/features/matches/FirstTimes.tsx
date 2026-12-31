@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
+import { cx, photoUrl, Shirt } from '@/ui'
+import { getFirstTimes, type FirstTime } from './api'
+import { dayName, opponent } from './words'
+import { Ball } from './NewsIcon'
+
+const WHAT = { GOAL: 'Premier but', DEBUT: 'Première apparition', FULL: 'Premier match entier' } as const
+
+/** Young players on the day something happened to them for the first time. Shows nothing when there is no news. */
+export function FirstTimes({ limit = 12, className }: { limit?: number; className?: string }) {
+  const [firsts, setFirsts] = useState<FirstTime[]>([])
+  useEffect(() => {
+    let live = true
+    getFirstTimes(30, limit).then((f) => { if (live) setFirsts(f) }).catch(() => {}) // the page works without this news
+    return () => { live = false }
+  }, [limit])
+  if (firsts.length === 0) return null
+  return (
+    <section aria-labelledby="premieres" className={className}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <h2 id="premieres" className="text-[clamp(1.75rem,4vw,3.25rem)] font-black leading-none tracking-[-0.04em]">Vous les aurez vus <span className="text-accent">débuter</span></h2>
+        <p className="text-note text-muted">20 ans au plus. Dans les cinq grands championnats, depuis août 2025.</p>
+      </div>
+      <ul className="-mx-4 mt-6 flex snap-x gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
+        {firsts.map((f) => <li key={`${f.playerId}-${f.match.id}`} className="w-[15.5rem] shrink-0 snap-start"><First first={f} /></li>)}
+      </ul>
+    </section>
+  )
+}
+
+function First({ first: f }: { first: FirstTime }) {
+  const goal = f.kind === 'GOAL'
+  const [photo, setPhoto] = useState<'wait' | 'ok' | 'none'>('wait')
+  return (
+    <article className="group relative isolate flex h-[21rem] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-raised p-4 transition-colors duration-300 hover:bg-accent hover:text-bg">
+      <span aria-hidden="true" className="absolute -right-2 -top-3 -z-10 font-display text-[9rem] font-black leading-none tracking-[-0.08em] text-fg/10 transition-colors duration-300 group-hover:text-bg/20">{f.age}</span>
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-[7.25rem] -z-10 grid h-44 place-items-center">
+        {photo !== 'ok' && <Shirt kit="empty-dark" className="h-28 w-32 opacity-60" />}
+        {photo !== 'none' && <img src={photoUrl(f.playerId)} alt="" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setPhoto('ok')} onError={() => setPhoto('none')}
+          className={cx('absolute bottom-0 h-44 object-contain transition-[transform,opacity] duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-105', photo !== 'ok' && 'opacity-0')} />}
+      </span>
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-36 bg-raised transition-colors duration-300 group-hover:bg-accent" />
+      <p className="flex items-center gap-2 font-bold text-accent group-hover:text-bg">{goal && <Ball size={20} className="transition-transform duration-700 group-hover:rotate-[360deg]" />}{WHAT[f.kind]}</p>
+      <h3 className="mt-1 text-xl font-black leading-tight tracking-[-0.03em]">
+        <Link to={`/players/${f.playerId}`} className="after:absolute after:inset-0 after:content-['']">{f.playerName}</Link>
+      </h3>
+      <p className="mt-1 text-note leading-snug opacity-80">{f.age} ans. Contre {opponent(f.match)}, {dayName(new Date(`${f.match.day}T12:00`))}, {f.minutes} min.</p>
+      <span className="absolute right-3 top-3"><ShortlistButton player={{ id: f.playerId, name: f.playerName }} compact /></span>
+    </article>
+  )
+}

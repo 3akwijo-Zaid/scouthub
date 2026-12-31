@@ -139,7 +139,9 @@ public class PlayerService {
                 p.getTacklesP90(),
                 p.getInterceptionsP90(),
                 p.getDribblesP90(),
-                p.getStatsSeason());
+                p.getStatsSeason(),
+                p.getShirtNumber() == null ? null : p.getShirtNumber().intValue(),
+                p.getEstimatedValueEur());
     }
 
     static Sort sortFor(String sortField, String direction) {

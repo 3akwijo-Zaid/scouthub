@@ -31,9 +31,12 @@ public class TalentService {
     }
 
     @Transactional(readOnly = true)
-    public TalentPage talents(int maxAge, int minMinutes, String position, String league, int limit) {
+    public TalentPage talents(int minAge, int maxAge, int minMinutes, String position, String league, int limit) {
         if (maxAge < MIN_AGE || maxAge > MAX_AGE) {
             throw new PlayerQueryException("maxAge doit être entre " + MIN_AGE + " et " + MAX_AGE + ".");
+        }
+        if (minAge > maxAge) {
+            throw new PlayerQueryException("minAge ne peut pas dépasser maxAge.");
         }
         if (limit < 1 || limit > MAX_LIMIT) {
             throw new PlayerQueryException("limit doit être entre 1 et " + MAX_LIMIT + ".");
@@ -43,7 +46,7 @@ public class TalentService {
             return new TalentPage(null, maxAge, List.of());
         }
         List<Talent> talents = new TalentEngine(repository.season(season))
-                .rank(maxAge, minMinutes, trim(position), trim(league), limit).stream()
+                .rank(minAge, maxAge, minMinutes, trim(position), trim(league), limit).stream()
                 .map(TalentService::toDto)
                 .toList();
         return new TalentPage(season, maxAge, talents);
