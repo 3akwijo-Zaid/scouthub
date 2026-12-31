@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/features/galaxy/matrix.dart';
 import 'package:scouthub_mobile/features/galaxy/zones.dart';
+import 'package:scouthub_mobile/features/reports/player_card.dart';
 import 'package:scouthub_mobile/features/reports/report_page.dart';
 
 import 'support.dart';
@@ -105,6 +106,37 @@ void main() {
     await tester.settle();
     await tester.scrollTo(find.text('Ouvrir le rapport').first);
     expect(find.textContaining('avant-centre complet'), findsWidgets);
+  });
+
+  test('playersInQuestion finds the players a question names, and only them', () async {
+    final bench = await Bench.create();
+
+    final found = await playersInQuestion(bench.api, 'Que sait-on de Lamine Yamal et de Mbappé ?');
+    expect(found.map((p) => p.id), containsAll([937958, id('mbappe')]));
+    expect(found, hasLength(2));
+
+    final compared = await playersInQuestion(bench.api, 'Compare Mbappé et Yamal, qui est le plus rapide ?');
+    expect(compared.map((p) => p.id), containsAll([937958, id('mbappe')]));
+
+    expect(await playersInQuestion(bench.api, 'Donne-moi les limites les plus fréquentes'), isEmpty);
+    expect(await playersInQuestion(bench.api, 'Quels joueurs sont en progression ?'), isEmpty);
+  });
+
+  testWidgets('Copilot shows a card for the player a question names', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    await tester.pumpWidget(bench.app(start: '/copilot'));
+    await tester.settle();
+
+    await tester.enterText(find.byType(TextField), 'Que sait-on de Lamine Yamal ?');
+    await tester.pump();
+    await tester.tap(find.text('Demander'));
+    await tester.settle();
+
+    expect(find.textContaining('JOUEUR REPÉRÉ'), findsOneWidget);
+    expect(find.text('Lamine Yamal'), findsOneWidget);
+    expect(find.textContaining('Ailier droit'), findsWidgets);
+    expect(bench.server.requests.where((r) => r.$1 == 'GET' && r.$2 == '/players'), isNotEmpty);
   });
 
   testWidgets('Copilot library opens a report: sommaire, player and related reports', (tester) async {

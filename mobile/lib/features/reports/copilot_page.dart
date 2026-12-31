@@ -11,6 +11,7 @@ import '../../core/models.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import 'player_card.dart';
 import 'report_form.dart';
 import 'reports.dart';
 
@@ -38,15 +39,26 @@ String _errorText(Object error, String fallback) {
 }
 
 class _Message {
-  const _Message({required this.q, required this.a});
+  const _Message({required this.q, required this.a, this.players = const []});
 
-  factory _Message.fromJson(Json j) => _Message(q: j['q'] as String, a: CopilotAnswer.fromJson(j['a'] as Json));
+  factory _Message.fromJson(Json j) => _Message(
+    q: j['q'] as String,
+    a: CopilotAnswer.fromJson(j['a'] as Json),
+    players: [for (final p in j['players'] as List? ?? const []) Player.fromJson(p as Json)],
+  );
 
   final String q;
   final CopilotAnswer a;
 
+  /// Players the question was about, found in the index when it was asked.
+  final List<Player> players;
+
   Json toJson() => {
     'q': q,
+    'players': [
+      for (final p in players)
+        {'id': p.id, 'name': p.name, 'position': p.position, 'subPosition': p.subPosition, 'club': p.club, 'age': p.age},
+    ],
     'a': {
       'answer': a.answer,
       'sources': [
@@ -207,7 +219,10 @@ class _CopilotPageState extends State<CopilotPage> {
       _askError = '';
     });
     try {
-      final answer = await askCopilot(_api, clean);
+      final answerFuture = askCopilot(_api, clean);
+      final playersFuture = playersInQuestion(_api, clean).catchError((_) => <Player>[]);
+      final answer = await answerFuture;
+      final players = await playersFuture;
       if (!mounted) return;
       final existing = _thread;
       final id = existing?.id ?? 't${DateTime.now().microsecondsSinceEpoch}';
@@ -216,7 +231,7 @@ class _CopilotPageState extends State<CopilotPage> {
         id: id,
         title: title,
         createdAt: existing?.createdAt ?? DateTime.now(),
-        messages: [...?existing?.messages, _Message(q: clean, a: answer)],
+        messages: [...?existing?.messages, _Message(q: clean, a: answer, players: players)],
       );
       setState(() {
         _threads
@@ -665,6 +680,16 @@ class _AnswerBlockState extends State<_AnswerBlock> {
               child: Text(m.q, style: type(14.5, weight: 600, height: 1.3)),
             ),
           ),
+          if (m.players.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(f.plural(m.players.length, 'Joueur repéré', 'Joueurs repérés').toUpperCase(), style: type(11.5, weight: 800, color: Night.muted, spacing: 1.0)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [for (final p in m.players) SizedBox(width: 240, child: PlayerCard(player: p, compact: true))],
+            ),
+          ],
           const SizedBox(height: 12),
           Text.rich(TextSpan(style: type(15.5, height: 1.55, color: Night.fg.withValues(alpha: 0.94)), children: spans)),
           if (expanded != null) Padding(padding: const EdgeInsets.only(top: 10), child: _SourceCard(source: expanded, onOpen: widget.onOpen)),
@@ -742,13 +767,13 @@ class _SourceCard extends StatelessWidget {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (source.playerId != null) _PlayerLink(id: source.playerId!),
             InkWell(
               onTap: () => onOpen(source.reportId),
               child: Text('Ouvrir le rapport', style: type(12.5, weight: 700, color: Night.accent)),
             ),
           ],
         ),
+        if (source.playerId != null) Padding(padding: const EdgeInsets.only(top: 8), child: SourcePlayerCard(id: source.playerId!)),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.only(left: 10),
@@ -757,36 +782,6 @@ class _SourceCard extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-class _PlayerLink extends StatefulWidget {
-  const _PlayerLink({required this.id});
-
-  final int id;
-
-  @override
-  State<_PlayerLink> createState() => _PlayerLinkState();
-}
-
-class _PlayerLinkState extends State<_PlayerLink> {
-  String? _name;
-  var _asked = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_asked) return;
-    _asked = true;
-    Services.of(context).api.kept<Json>('/players/${widget.id}').then((j) {
-      if (mounted) setState(() => _name = j['name'] as String?);
-    }).catchError((Object _) {});
-  }
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => context.push('/joueurs/${widget.id}'),
-    child: Text(_name ?? 'Voir la fiche joueur', style: type(12.5, weight: 700, color: Night.accent)),
   );
 }
 

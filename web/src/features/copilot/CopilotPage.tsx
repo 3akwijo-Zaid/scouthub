@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useSession } from '@/features/auth/session'
-import { getPlayer, type Player } from '@/features/players/api'
+import { getPlayer, type Player, type PlayerHit } from '@/features/players/api'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { toApiError } from '@/lib/api'
 import { day, num, playerLine, plural } from '@/lib/format'
@@ -10,6 +10,8 @@ import {
   askCopilot, createReport, deleteReport, getReport, listReports, updateReport,
   type CopilotAnswer, type CopilotSource, type ReportDetail, type ReportSummary,
 } from './api'
+import { mentionedPlayers } from './mentions'
+import { PlayerCard } from './PlayerCard'
 
 const EXAMPLES = [
   'Quels joueurs sont décrits comme en progression ?',
@@ -22,7 +24,7 @@ const FOLLOW_UPS = [
   'Quels joueurs sont à revoir en priorité ?',
 ]
 
-interface Message { q: string; a: CopilotAnswer }
+interface Message { q: string; a: CopilotAnswer; players?: PlayerHit[] }
 interface Thread { id: string; title: string; createdAt: string; messages: Message[] }
 
 const THREADS_KEY = 'scouthub.copilot.threads.v1'
@@ -85,13 +87,16 @@ export function CopilotPage() {
     if (!clean || asking) return
     setAsking(true); setAskError('')
     try {
-      const answer = await askCopilot(clean)
+      const [answer, players] = await Promise.all([
+        askCopilot(clean),
+        mentionedPlayers(clean).catch(() => [] as PlayerHit[]),
+      ])
       const existing = threadId ? threads.find((t) => t.id === threadId) : null
       const id = existing?.id ?? `t${Date.now()}`
       const title = existing?.title && existing.messages.length > 0 ? existing.title : clean.slice(0, 60)
       const next: Thread = existing
-        ? { ...existing, messages: [...existing.messages, { q: clean, a: answer }] }
-        : { id, title, createdAt: new Date().toISOString(), messages: [{ q: clean, a: answer }] }
+        ? { ...existing, messages: [...existing.messages, { q: clean, a: answer, players }] }
+        : { id, title, createdAt: new Date().toISOString(), messages: [{ q: clean, a: answer, players }] }
       setThreads((prev) => [next, ...prev.filter((t) => t.id !== id)].slice(0, 20))
       setThreadId(id)
       setQuestion('')
@@ -256,6 +261,14 @@ function AnswerBlock({ message: m, onAsk, onOpen }: { message: Message; onAsk: (
   const parts = m.a.answer.split(/(\[\d+\])/g)
   return (
     <article className="mt-3 max-w-[70ch]">
+      {m.players != null && m.players.length > 0 && (
+        <div className="mb-3">
+          <h3 className="text-note font-bold uppercase tracking-[0.12em] text-muted">{plural(m.players.length, 'Joueur repéré', 'Joueurs repérés')}</h3>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {m.players.map((p) => <div key={p.id} className="w-56 max-w-full"><PlayerCard player={p} compact /></div>)}
+          </div>
+        </div>
+      )}
       <p className="whitespace-pre-wrap text-[1.0625rem] leading-relaxed">
         {parts.map((part, i) => {
           const match = /^\[(\d+)\]$/.exec(part)
@@ -298,27 +311,36 @@ function SourceCard({ source: s, onOpen }: { source: CopilotSource; onOpen: (id:
         <span className="ml-auto text-note text-muted">perinence {Math.round(s.score * 100)} %</span>
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-muted">
-        {s.playerId != null && <PlayerLink id={s.playerId} />}
         <button type="button" className="sh-link" onClick={() => onOpen(s.reportId)}>Ouvrir le rapport</button>
       </div>
+      {s.playerId != null && <div className="mt-2 max-w-xs"><SourcePlayerCard id={s.playerId} /></div>}
       <blockquote className="mt-2 border-l-2 border-accent/40 pl-3 text-[0.95rem] leading-relaxed text-fg/85">« {s.excerpt} »</blockquote>
     </div>
   )
 }
 
-const playerNames = new Map<number, string | null>()
+/** Full player behind a citation, fetched once per session then shown as a card. */
+const players = new Map<number, Promise<Player>>()
+function fetchPlayer(id: number): Promise<Player> {
+  let p = players.get(id)
+  if (!p) {
+    p = getPlayer(id)
+    p.catch(() => players.delete(id))
+    players.set(id, p)
+  }
+  return p
+}
 
-/** Link to a player's page; resolves and caches the name so citations can name who they talk about. */
-function PlayerLink({ id }: { id: number }) {
-  const [name, setName] = useState<string | null | undefined>(() => playerNames.get(id))
+function SourcePlayerCard({ id }: { id: number }) {
+  const [player, setPlayer] = useState<Player | null | undefined>(undefined)
   useEffect(() => {
-    if (name !== undefined) return
     let live = true
-    getPlayer(id).then((p) => { playerNames.set(id, p.name); if (live) setName(p.name) })
-      .catch(() => { playerNames.set(id, null); if (live) setName(null) })
+    fetchPlayer(id).then((p) => { if (live) setPlayer(p) }).catch(() => { if (live) setPlayer(null) })
     return () => { live = false }
-  }, [id, name])
-  return <Link to={`/players/${id}`} className="sh-link">{name ?? 'Voir la fiche joueur'}</Link>
+  }, [id])
+  if (player === undefined) return <div className="h-[3.25rem] animate-pulse rounded-xl bg-mist/60" aria-hidden="true" />
+  if (player === null) return <Link to={`/players/${id}`} className="sh-link text-note">Voir la fiche joueur</Link>
+  return <PlayerCard player={player} compact />
 }
 
 /** The report library as a slide-over: search, then the list. Opens a report on top of it. */
