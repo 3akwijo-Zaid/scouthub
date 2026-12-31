@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/core/models.dart';
 import 'package:scouthub_mobile/features/clubs/club_page.dart';
