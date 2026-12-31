@@ -38,10 +38,32 @@ class FakeServer implements HttpClientAdapter {
     if (offline) throw const SocketException('offline');
     requests.add((options.method, path, options.data));
     if (path.startsWith('/media/')) return ResponseBody.fromBytes(File('test/fixtures/face.png').readAsBytesSync(), 200);
-    final (status, body) = answers[key] ?? (200, (recorded['responses'] as Map)[key] ?? (options.method == 'GET' ? null : <String, Object?>{}));
+    final recordedAnswer = !answers.containsKey(key) ? _filterRecorded(key, options.queryParameters) : null;
+    final (status, body) = answers[key] ?? (200, recordedAnswer ?? (recorded['responses'] as Map)[key] ?? (options.method == 'GET' ? null : <String, Object?>{}));
     if (status == null) throw const SocketException('offline');
     if (body == null) return ResponseBody.fromString('{"detail":"Introuvable."}', 404, headers: _json);
     return ResponseBody.fromString(jsonEncode(body), status, headers: _json);
+  }
+
+  /// The recorded reports list, narrowed by the query parameters the real API honours.
+  static Object? _filterRecorded(String key, Map<String, dynamic> query) {
+    if (key != 'GET /reports' || !(query.containsKey('playerId') || query.containsKey('q'))) return null;
+    final source = (recorded['responses'] as Map)['GET /reports'] as Map?;
+    if (source == null) return null;
+    var content = [...(source['content'] as List)];
+    final playerId = int.tryParse('${query['playerId']}');
+    if (playerId != null) content = content.where((r) => (r as Map)['playerId'] == playerId).toList();
+    final q = '${query['q'] ?? ''}'.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      final responses = recorded['responses'] as Map;
+      content = content.where((r) {
+        final item = r as Map;
+        if ('${item['title']}'.toLowerCase().contains(q)) return true;
+        final detail = responses['GET /reports/${item['id']}'] as Map?;
+        return '${detail?['body'] ?? ''}'.toLowerCase().contains(q);
+      }).toList();
+    }
+    return {...source, 'content': content, 'totalItems': content.length};
   }
 
   static const _json = {

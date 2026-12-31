@@ -249,6 +249,8 @@ class _Content extends StatelessWidget {
         if (p.position != 'Goalkeeper') _way(context, Icons.compare_arrows_rounded, 'Le mettre face à un autre', 'À la saison de votre choix', '/joueurs/${p.id}/duel'),
         if (p.clubId != null && p.league != null) _way(context, Icons.stadium_rounded, 'Le onze de son club', p.club ?? '', '/clubs/${p.clubId}?nom=${Uri.encodeQueryComponent(p.club ?? '')}'),
         if (p.position != 'Goalkeeper') _way(context, Icons.scatter_plot_rounded, 'Sa place dans la Player Galaxy', 'Qui joue comme lui', '/galaxy?joueur=${p.id}'),
+        if (p.position != 'Goalkeeper') _way(context, Icons.auto_awesome_rounded, 'Trouver sa relève', 'Le jeune qui joue déjà comme lui', '/releve?joueur=${p.id}'),
+        _way(context, Icons.menu_book_rounded, 'Ses rapports de scouting', 'Ce que les scouts ont écrit sur lui', '/joueurs/${p.id}/rapports?nom=${Uri.encodeQueryComponent(p.name)}'),
       ],
     ),
   );
