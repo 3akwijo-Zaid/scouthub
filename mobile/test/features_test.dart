@@ -252,6 +252,10 @@ void main() {
     bench.server.answers['GET /galaxy'] = (200, galaxy());
     await tester.pumpWidget(bench.app(start: '/'));
     await tester.settle();
+    if (find.text('Tout passer').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Tout passer'));
+      await tester.settle();
+    }
 
     final bar = find.byKey(const ValueKey('phone-bar'));
     expect(bar, findsOneWidget);
@@ -263,10 +267,6 @@ void main() {
 
     await barTap('Matchs');
     await tester.settle();
-    if (find.text('Tout passer').evaluate().isNotEmpty) {
-      await tester.tap(find.text('Tout passer'));
-      await tester.settle();
-    }
     expect(find.text('Ils ont joué'), findsOneWidget);
 
     await barTap('Shortlist');
@@ -294,15 +294,19 @@ void main() {
 
     await barTap('Menu');
     await tester.settle();
+    await tester.ensureVisible(find.text('Carnet'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Carnet'));
     await tester.settle();
-    expect(find.text('Carnet'), findsOneWidget);
+    expect(find.text('Observer un joueur'), findsNothing);
+    expect(find.text('Carnet'), findsWidgets);
     expect(bar, findsOneWidget);
 
     await barTap('Menu');
     await tester.settle();
     await tester.tap(find.text('Player Galaxy'));
     await tester.settle();
+    expect(find.text('Observer un joueur'), findsNothing);
     expect(find.byKey(const ValueKey('phone-bar')), findsNothing);
     expect(find.text('Player Galaxy'), findsOneWidget);
   });

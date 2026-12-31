@@ -121,7 +121,8 @@ class _MomentsPageState extends State<MomentsPage> with SingleTickerProviderStat
 
   void _start(int at) {
     _at = at;
-    _net = _now.kind == 'GOAL' ? NetScene() : null;
+    // one seed per alert: the drops fall the same way each time it is replayed
+    _net = _now.kind == 'GOAL' ? NetScene(Random(_now.id)) : null;
     _struck = false;
     _time.value = 0;
   }
