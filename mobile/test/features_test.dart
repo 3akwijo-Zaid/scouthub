@@ -33,6 +33,8 @@ void main() {
     expect(find.text('LA RELÈVE'), findsOneWidget);
     expect(find.textContaining('Wael Mohya'), findsWidgets);
     expect(find.textContaining('de jeu en commun'), findsNothing);
+    expect(find.textContaining('moins cher'), findsNothing);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
     await tester.scrollTo(find.textContaining('Nassim Larbi'));
     await tester.settle(6);
     expect(find.textContaining('Nassim Larbi'), findsOneWidget);

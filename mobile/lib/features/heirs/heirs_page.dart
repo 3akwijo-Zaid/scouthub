@@ -297,11 +297,10 @@ class _SuccessionState extends State<_Succession> {
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+            child: TextButton(
               onPressed: () => context.go('/releve'),
-              icon: const Icon(Icons.arrow_back_rounded, size: 18),
-              label: const Text('Changer de star'),
               style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: Night.muted, textStyle: type(14, weight: 600)),
+              child: const Text('Changer de star'),
             ),
           ),
         ),
@@ -486,7 +485,6 @@ class _RelayHero extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width - 24;
     final height = (width * 1.28).clamp(470.0, 560.0);
     final kid = heir.player;
-    final ratio = (star.marketValue != null && kid.marketValue != null && kid.marketValue! > 0) ? star.marketValue! / kid.marketValue! : null;
     return SizedBox(
       height: height,
       child: ClipRRect(
@@ -613,7 +611,7 @@ class _RelayHero extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(left: 20, right: 20, bottom: 26, child: _heroFoot(star, heir, ratio)),
+                  Positioned(left: 20, right: 20, bottom: 26, child: _heroFoot(star, heir)),
                 ],
               );
             },
@@ -623,7 +621,7 @@ class _RelayHero extends StatelessWidget {
     );
   }
 
-  Widget _heroFoot(Player star, Twin heir, double? ratio) {
+  Widget _heroFoot(Player star, Twin heir) {
     final kid = heir.player;
     final words = kid.name.split(' ');
     final lines = words.length > 1 ? [words.first, words.sublist(1).join(' ')] : [kid.name];
@@ -645,12 +643,6 @@ class _RelayHero extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
             _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(', ')),
-            if (ratio != null && ratio >= 1.5)
-              _Fact(
-                value: f.decimal(ratio, ratio >= 10 ? 0 : 1),
-                unit: 'fois',
-                label: 'moins cher : ${f.money(kid.marketValue)} contre ${f.money(star.marketValue)}',
-              ),
           ],
         ),
         const SizedBox(height: 12),
