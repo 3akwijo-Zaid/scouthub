@@ -94,14 +94,16 @@ function Score({ match: m }: { match: MatchInfo }) {
 function Moment({ item }: { item: AlertItem }) {
   const kind = item.kind as Kind
   const goal = kind === 'GOAL'
+  // on a slow computer the ball takes longer: the scorer waits for it, not for a clock
+  const [clear, setClear] = useState(!goal)
   const hit = goal ? `${IMPACT * 1000}ms` : '520ms'
   return (
-    <div className="absolute inset-0" style={{ '--tone': TONE[kind], '--hit': hit, '--face': goal ? '1900ms' : '0ms' } as CSSProperties} aria-hidden="true">
+    <div className="absolute inset-0" style={{ '--tone': TONE[kind], '--hit': hit, '--face': '0ms' } as CSSProperties} aria-hidden="true">
       <div className="sh-moment-light" />
       {!goal && [0, 160, 320].map((d) => <span key={d} className="sh-moment-ring" style={{ '--d': `${200 + d}ms` } as CSSProperties} />)}
       <p className="sh-moment-word font-display" style={{ fontSize: goal ? 'min(35vw, 56dvh)' : `min(${kind === 'RED' ? 16.5 : 20}vw, 36dvh)` }}>{WORD[kind]}</p>
-      <div className={cx('sh-moment-face', kind === 'RED' && 'is-off')} style={{ backgroundImage: `url("${photoUrl(item.playerId ?? 0)}")` }} />
-      {goal ? <Net /> : (
+      {clear && <div className={cx('sh-moment-face', kind === 'RED' && 'is-off')} style={{ backgroundImage: `url("${photoUrl(item.playerId ?? 0)}")` }} />}
+      {goal ? <Net onClear={() => setClear(true)} /> : (
         <div className="sh-moment-arm">
           <div className="sh-moment-card grid content-between p-[9%] font-display font-black">
             <span className="text-[clamp(2.2rem,6.5vw,4rem)] leading-[0.8] tracking-[-0.06em]">{item.match?.minute}’</span>
@@ -113,25 +115,28 @@ function Moment({ item }: { item: AlertItem }) {
   )
 }
 
-function Net() {
+function Net({ onClear }: { onClear: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const calm = useCalm()
+  const clear = useRef(onClear)
+  clear.current = onClear
   useEffect(() => {
     const el = canvas.current, c = el?.getContext('2d')
     if (!el || !c) return
     const scene = new NetScene()
-    let frame = 0, last = performance.now()
+    let frame = 0, last = performance.now(), told = false
     const fit = () => {
       const k = Math.min(2, window.devicePixelRatio || 1)
       el.width = el.clientWidth * k; el.height = el.clientHeight * k; c.setTransform(k, 0, 0, k, 0, 0)
     }
     const paint = () => scene.draw(c, el.clientWidth, el.clientHeight)
     const tick = (t: number) => {
-      scene.step(Math.min(0.05, (t - last) / 1000)); last = t
+      scene.step(Math.min(0.2, (t - last) / 1000)); last = t
       paint()
+      if (scene.clear && !told) { told = true; clear.current() }
       if (scene.time < 6) frame = requestAnimationFrame(tick)
     }
-    if (calm) scene.still()
+    if (calm) { scene.still(); clear.current() }
     else frame = requestAnimationFrame(tick)
     const sized = new ResizeObserver(() => { fit(); paint() }) // also once the dialog is open
     sized.observe(el)

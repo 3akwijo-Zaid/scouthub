@@ -96,10 +96,13 @@ export class NetScene {
     for (const d of this.drops) { d.vy += 11 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt }
   }
 
+  /** The ball has let go of the net and falls: the way is clear for the scorer. */
+  get clear() { return this.time > FLIGHT + PUSH + HOLD + 0.12 }
+
   /** Moves on by ``dt`` seconds of film; the impact plays slower. */
   step(dt: number) {
     const slow = this.time > FLIGHT && this.time < FLIGHT + PUSH + HOLD ? 0.62 : 1
-    for (let n = Math.min(8, Math.round(dt * slow * 120)); n > 0; n--) this.tick()
+    for (let n = Math.min(24, Math.round(dt * slow * 120)); n > 0; n--) this.tick()
   }
 
   /** Straight to the ball held in the net, for those who asked for less motion. */
