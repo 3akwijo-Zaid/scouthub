@@ -1,4 +1,5 @@
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
+import { useStatsSeason } from '@/features/players/seasons'
 import type { TwinPlayer } from '@/features/twins/types'
 import { why } from '@/features/twins/reasons'
 import { day, money, num } from '@/lib/format'
@@ -8,12 +9,13 @@ import { gaps, noteText, type Candidate } from '../rank'
 /** What the recruiter takes to the meeting. Same facts as the copied text. */
 export function Note({ leaving, strengths, list, budget }: { leaving: TwinPlayer; strengths: string[]; list: Candidate[]; budget: number }) {
   const [first, ...others] = list
+  const season = useStatsSeason()
   const p = first.match.player
   const check = gaps(first.match, strengths, 3)
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(noteText(leaving, strengths, list, budget))
+      await navigator.clipboard.writeText(noteText(leaving, strengths, list, budget, season))
       showToast('Note copiée. Collez-la dans votre e-mail.')
     } catch {
       showToast('Le navigateur a refusé la copie. Sélectionnez le texte de la note à la main.')

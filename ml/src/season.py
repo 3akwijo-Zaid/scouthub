@@ -1,9 +1,11 @@
 """Current season: who plays where, how much, and what he produced.
 
-Two sources feed ``player_seasons`` (totals per player and season):
+Three sources feed ``player_seasons`` (totals per player and season):
 
 * the FBref table of the season (identity, club, minutes, goals...), one CSV for the five leagues;
-* PitchAPI (event data), which adds xG, progressive passes and carries, tackles and dribbles.
+* PitchAPI (event data), which adds xG, progressive passes and carries, tackles and dribbles, and gives the
+  whole of the season before;
+* the 2024-25 profile the base was built on (``data/season/profile_2024_25.csv``).
 
 Pure functions here; database and network access live in ``scripts/update_season.py``.
 """
@@ -182,7 +184,7 @@ def nation_names(season: pd.DataFrame, ids: pd.Series, base: pd.DataFrame) -> di
 
 # ── PitchAPI: event data, match by match ─────────────────────────────
 
-EVENT_TOTALS = ("minutes", "goals", "assists", "xg", "prog_passes", "prog_carries", "tackles", "interceptions", "dribbles")
+EVENT_TOTALS = ("matches", "minutes", "goals", "shots", "assists", "xg", "prog_passes", "prog_carries", "tackles", "interceptions", "dribbles")
 
 
 def add_match(totals: dict[str, dict], advanced: dict, shots: dict | list) -> None:
@@ -198,6 +200,7 @@ def add_match(totals: dict[str, dict], advanced: dict, shots: dict | list) -> No
         passing, carrying, defending = (line.get(k) or {} for k in ("passing", "carrying", "defending"))
         t = totals.setdefault(ref["id"], {"name": ref["name"], "teams": Counter(), **dict.fromkeys(EVENT_TOTALS, 0)})
         t["teams"][line["team_id"]] += minutes
+        t["matches"] += 1
         t["minutes"] += minutes
         t["assists"] += passing.get("assists") or 0
         t["prog_passes"] += passing.get("progressive_passes") or 0
@@ -205,21 +208,32 @@ def add_match(totals: dict[str, dict], advanced: dict, shots: dict | list) -> No
         t["dribbles"] += carrying.get("take_ons_won") or 0
         t["tackles"] += defending.get("tackles") or 0
         t["interceptions"] += defending.get("interceptions") or 0
-    for shot in shots.get("shots", []) if isinstance(shots, dict) else shots:
+    for shot in _shots(shots):
         shooter = totals.get((shot.get("player") or {}).get("id"))
         if shooter is None or shot.get("is_own_goal"):
             continue
+        shooter["shots"] += 1
         shooter["xg"] += shot.get("expected_goals") or 0.0
         shooter["goals"] += shot.get("event_type") == "Goal"
 
 
-def match_events(totals: dict[str, dict], season: pd.DataFrame, squads: dict[str, str]) -> dict[int, dict]:
+def _shots(data: dict | list) -> list[dict]:
+    """The shots of a match, which PitchAPI groups by half (``periods``). A flat list is accepted too."""
+    if isinstance(data, list):
+        return data
+    if "periods" in data:
+        return [shot for period in data["periods"] or [] for shot in period.get("shots") or []]
+    return data.get("shots") or []
+
+
+def match_events(totals: dict[str, dict], season: pd.DataFrame, squads: dict[str, str],
+                 links: dict[str, int] | None = None) -> dict[int, dict]:
     """player_id -> totals. ``season`` is the matched FBref table (player_id, key, squad, minutes),
     ``squads`` names each PitchAPI team id. PitchAPI has no year of birth, so a name counts only inside
-    its club, with comparable minutes."""
+    its club, with comparable minutes. ``links``, when given, receives PitchAPI id -> player_id."""
     clubs = {name_key(s): s for s in season["squad"].unique()}
     result: dict[int, dict] = {}
-    for t in totals.values():
+    for event_id, t in totals.items():
         team = name_key(squads.get(t["teams"].most_common(1)[0][0], ""))
         squad = clubs.get(team) or next((s for k, s in clubs.items() if set(k.split()) <= set(team.split())), None)
         if squad is None:
@@ -235,5 +249,39 @@ def match_events(totals: dict[str, dict], season: pd.DataFrame, squads: dict[str
                 )
             ]
         if len(same) == 1 and abs(int(same["minutes"].iat[0]) - t["minutes"]) <= max(180, 0.25 * t["minutes"]):
-            result[int(same["player_id"].iat[0])] = {k: t[k] for k in EVENT_TOTALS}
+            player_id = int(same["player_id"].iat[0])
+            result[player_id] = {k: t[k] for k in EVENT_TOTALS}
+            if links is not None:
+                links[event_id] = player_id
     return result
+
+
+def club_named(team: str, known: dict[int, str]) -> int | None:
+    """club_id of a PitchAPI team, or None: a club that left the five leagues may be unknown to the base."""
+    words = set(name_key(team).split())
+    exact = [i for i, n in known.items() if set(name_key(n).split()) == words]
+    close = exact or [i for i, n in known.items() if words and (words <= set(name_key(n).split()) or set(name_key(n).split()) <= words)]
+    return close[0] if len(close) == 1 else None
+
+
+def match_past(totals: dict[str, dict], links: dict[str, int], base: pd.DataFrame) -> dict[int, dict]:
+    """player_id -> totals of an earlier season.
+
+    A player recognised this season keeps his PitchAPI id from one season to the next: that link comes first.
+    The others count only when their full name belongs to a single player of the base, still free.
+    """
+    names = base.assign(key=base["name"].map(name_key)).groupby("key")["id"].agg(list)
+    result = {links[i]: t for i, t in totals.items() if i in links}
+    proposals: dict[int, list[dict]] = {}
+    for i, t in totals.items():
+        key = name_key(t["name"])
+        found = names.get(key, [])
+        if i not in links and len(key.split()) >= 2 and len(found) == 1 and int(found[0]) not in result:
+            proposals.setdefault(int(found[0]), []).append(t)
+    result.update({player_id: found[0] for player_id, found in proposals.items() if len(found) == 1})
+    return result
+
+
+def main_team(t: dict) -> str:
+    """PitchAPI id of the team he played most for."""
+    return t["teams"].most_common(1)[0][0]

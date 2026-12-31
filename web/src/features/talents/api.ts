@@ -47,6 +47,8 @@ export interface SeasonFigures {
   tacklesWon?: number
   interceptions?: number
   xg?: number
+  /** Per 90 minutes, with his rank among the players of his role that season. Empty for goalkeepers. */
+  stats?: { key: string; label: string; value: number; percentile?: number }[]
 }
 
 export interface PlayerSeasons {

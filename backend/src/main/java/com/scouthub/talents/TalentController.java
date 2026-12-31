@@ -1,6 +1,7 @@
 package com.scouthub.talents;
 
 import com.scouthub.talents.dto.TalentDtos.PlayerSeasons;
+import com.scouthub.talents.dto.TalentDtos.SeasonList;
 import com.scouthub.talents.dto.TalentDtos.TalentPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,6 +29,12 @@ public class TalentController {
                               @RequestParam(value = "league", required = false) String league,
                               @RequestParam(value = "limit", defaultValue = "30") int limit) {
         return service.talents(maxAge, minMinutes, position, league, limit);
+    }
+
+    @GetMapping("/seasons")
+    @Operation(summary = "Saisons présentes dans la base")
+    public SeasonList seasons() {
+        return service.seasonList();
     }
 
     @GetMapping("/players/{id}/seasons")

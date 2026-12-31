@@ -2,12 +2,15 @@
 
     python scripts/update_season.py fbref                 # clubs, players and figures of 2026-27 (file in data/season)
     python scripts/update_season.py fbref --refresh       # same, with today's file from Kaggle
-    python scripts/update_season.py pitchapi              # + xG, progressive passes and carries, tackles, dribbles
+    python scripts/update_season.py pitchapi              # + xG, progressive passes and carries, tackles, dribbles,
+                                                          #   and the whole of 2025-26
+    python scripts/update_season.py history               # only the 2024-25 season, already in the repository
 
 In Docker: docker compose exec ml python scripts/update_season.py fbref
 
-``pitchapi`` needs PITCHAPI_KEY (free key: https://pitchapi.dev/get-api-key). Every match downloaded is kept in
-data/season/cache, so a run stopped by the daily quota resumes where it was.
+``pitchapi`` needs PITCHAPI_KEY (free key: https://pitchapi.dev/get-api-key). The free key reads the current season and
+the one before it, 600 requests a minute. Every match downloaded is kept in data/season/cache, so a run that was
+stopped resumes where it was.
 Running a command twice gives the same result.
 """
 
@@ -20,6 +23,7 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -32,6 +36,10 @@ sys.path.insert(0, str(ROOT))
 from src import season as S  # noqa: E402
 
 SEASON = "2026-27"
+PREVIOUS = "2025-26"
+# The season the base was built on; its market values are those of 30 June 2025
+FIRST = "2024-25"
+FIRST_CSV = ROOT / "data" / "season" / "profile_2024_25.csv"
 CSV = ROOT / "data" / "season" / "fbref_2026_27.csv"
 CACHE = ROOT / "data" / "season" / "cache"
 KAGGLE = (
@@ -39,9 +47,11 @@ KAGGLE = (
     "football-players-stats-2026-2027/players_data_light-2026_2027.csv"
 )
 PITCHAPI = "https://api.pitchapi.dev/v1"
-PITCHAPI_LEAGUES = {("Premier League", "ENG"), ("LaLiga", "ESP"), ("Serie A", "ITA"), ("Bundesliga", "GER"), ("Ligue 1", "FRA")}
+PITCHAPI_LEAGUES = {("Premier League", "ENG"): "GB1", ("LaLiga", "ESP"): "ES1", ("Serie A", "ITA"): "IT1", ("Bundesliga", "GER"): "L1", ("Ligue 1", "FRA"): "FR1"}
 # A per-90 profile over fewer minutes says more about luck than about the player
 MIN_PROFILE_MINUTES = 450
+# Eight at a time stays under the 600 requests a minute of the free key; a refusal is waited out anyway
+WORKERS = 8
 
 BASE = """
     select id, name, coalesce(birth_year, extract(year from birth_date))::int as birth_year, position, club_id, nationality
@@ -188,36 +198,105 @@ class PitchApi:
         return data
 
 
-def update_from_pitchapi(db: sa.Connection, api: PitchApi, csv: Path, limit: int | None = None) -> None:
-    season = load_season(db, csv)
-    if season["player_id"].isna().any():
-        raise SystemExit("Lancez d'abord la commande fbref : les joueurs de la saison ne sont pas tous en base.")
-    wanted = SEASON[:4] + "/20" + SEASON[5:]
+def collect(api: PitchApi, season: str, limit: int | None = None) -> tuple[dict[str, dict], dict[str, str], int, dict[str, str]]:
+    """Every played match of the five leagues in ``season`` (2026-27): totals per player, team names, matches read,
+    league of each team.
+
+    The database is not touched, so nobody waits while thousands of matches come in.
+    """
+    wanted = season[:4] + "/20" + season[5:]
     totals: dict[str, dict] = {}
     teams: dict[str, str] = {}
+    league_of: dict[str, str] = {}
     leagues = [x for x in api.get("/leagues")["leagues"] if (x["name"], x["country_code"]) in PITCHAPI_LEAGUES]
     if len(leagues) != len(PITCHAPI_LEAGUES):
         raise RuntimeError(f"Championnats trouvés chez PitchAPI : {[x['name'] for x in leagues]}")
+
+    def read(match: dict) -> tuple[dict | None, dict | list | None]:
+        return (api.get(f"/matches/{match['id']}/advanced/players", keep=True), api.get(f"/matches/{match['id']}/shots", keep=True))
+
     done = 0
-    try:
-        for league in leagues:
-            matches = api.get(f"/leagues/{league['id']}/matches", season=wanted)["matches"]
-            for match in matches[:limit]:
-                for side in ("home_team", "away_team"):
-                    teams[match[side]["id"]] = match[side]["name"]
-                advanced = api.get(f"/matches/{match['id']}/advanced/players", keep=True)
-                shots = api.get(f"/matches/{match['id']}/shots", keep=True)
+    for league in leagues:
+        matches = api.get(f"/leagues/{league['id']}/matches", season=wanted)["matches"][:limit]
+        for match in matches:
+            for side in ("home_team", "away_team"):
+                teams[match[side]["id"]] = match[side]["name"]
+                league_of[match[side]["id"]] = PITCHAPI_LEAGUES[(league["name"], league["country_code"])]
+        with ThreadPoolExecutor(WORKERS) as pool:
+            for advanced, shots in pool.map(read, matches):
                 if advanced is not None:
                     S.add_match(totals, advanced, shots or [])
                     done += 1
-            print(f"{league['name']} : {len(matches)} matchs", flush=True)
-    except QuotaReached:
-        raise SystemExit("Quota du jour atteint. Les matchs reçus sont gardés : relancez la même commande demain.") from None
+        print(f"{season}, {league['name']} : {len(matches)} matchs", flush=True)
+    return totals, teams, done, league_of
 
-    found = S.match_events(totals, season, teams)
+
+PROFILE = """update players set minutes = :minutes, stats_season = :season, updated_at = now(),
+                    goals_p90 = :goals * :p90, assists_p90 = :assists * :p90, xg_p90 = :xg * :p90,
+                    prog_passes_p90 = :prog_passes * :p90, prog_carries_p90 = :prog_carries * :p90,
+                    tackles_p90 = :tackles * :p90, interceptions_p90 = :interceptions * :p90,
+                    dribbles_p90 = :dribbles * :p90
+             where id = :id and coalesce(position, '') <> 'Goalkeeper'"""
+
+
+def set_profiles(db: sa.Connection, rows: list[dict]) -> int:
+    """The per-90 profile of the players who played enough. The eight figures always come from one source and the same matches."""
+    full = [r for r in rows if r["minutes"] >= MIN_PROFILE_MINUTES]
+    each(db, PROFILE, full)
+    return len(full)
+
+
+def update_history(db: sa.Connection, csv: Path = FIRST_CSV) -> int:
+    """The 2024-25 season, kept apart before the profiles move on to the current one."""
+    known = set(db.execute(sa.text("select id from players")).scalars())
+    clubs = set(db.execute(sa.text("select id from clubs")).scalars())
+    rows = [r | {"season": FIRST, "club_id": r["club_id"] if r["club_id"] in clubs else None}
+            for r in pd.read_csv(csv).to_dict("records") if r["player_id"] in known]
+    each(
+        db,
+        """insert into player_seasons (player_id, season, club_id, league, minutes, goals, assists, xg, prog_passes, prog_carries,
+                                       tackles, interceptions, dribbles, source)
+           values (:player_id, :season, :club_id, :league, :minutes, :goals, :assists, :xg, :prog_passes, :prog_carries,
+                   :tackles, :interceptions, :dribbles, 'fbref')
+           on conflict (player_id, season) do nothing""",
+        rows,
+    )
+    print(f"{FIRST} : {len(rows)} joueurs.")
+    return len(rows)
+
+
+def update_previous(db: sa.Connection, totals: dict[str, dict], teams: dict[str, str], links: dict[str, int], league_of: dict[str, str]) -> int:
+    """The season before, from PitchAPI alone. It is also the profile of who has not played enough this season."""
+    base = pd.read_sql(sa.text(BASE), db)
+    known = {row.id: row.name for row in db.execute(sa.text("select id, name from clubs"))}
+    rows = []
+    for player_id, t in S.match_past(totals, links, base).items():
+        rows.append({"id": player_id, "season": PREVIOUS, "club_id": S.club_named(teams.get(S.main_team(t), ""), known),
+                     "league": league_of.get(S.main_team(t)), "p90": 90 / t["minutes"], **{k: t[k] for k in S.EVENT_TOTALS}})
+    each(
+        db,
+        f"""insert into player_seasons (player_id, season, club_id, league, {', '.join(S.EVENT_TOTALS)}, source)
+            values (:id, :season, :club_id, :league, {', '.join(':' + k for k in S.EVENT_TOTALS)}, 'pitchapi')
+            on conflict (player_id, season) do update set club_id = excluded.club_id, league = excluded.league,
+            {', '.join(f'{k} = excluded.{k}' for k in S.EVENT_TOTALS)}, updated_at = now()""",
+        rows,
+    )
+    set_profiles(db, rows)
+    return len(rows)
+
+
+def update_from_pitchapi(db: sa.Connection, now: tuple, before: tuple, csv: Path) -> None:
+    """``now`` and ``before``: what :func:`collect` returned for the current season and the previous one."""
+    season = load_season(db, csv)
+    if season["player_id"].isna().any():
+        raise SystemExit("Lancez d'abord la commande fbref : les joueurs de la saison ne sont pas tous en base.")
+    links: dict[str, int] = {}
+    found = S.match_events(now[0], season, now[1], links)
     rows = [{"id": i, "season": SEASON, **t, "p90": 90 / t["minutes"]} for i, t in found.items()]
     if not rows:
         raise RuntimeError("Aucun joueur de PitchAPI reconnu dans la base.")
+    update_history(db)
+    past = update_previous(db, before[0], before[1], links, before[3])
     each(
         db,
         """update player_seasons set xg = :xg, prog_passes = :prog_passes, prog_carries = :prog_carries,
@@ -225,19 +304,14 @@ def update_from_pitchapi(db: sa.Connection, api: PitchApi, csv: Path, limit: int
                    where player_id = :id and season = :season""",
         rows,
     )
-    # the eight per-90 figures always come from one source and the same matches
-    full = [r for r in rows if r["minutes"] >= MIN_PROFILE_MINUTES]
-    each(
-        db,
-        """update players set minutes = :minutes, stats_season = :season, updated_at = now(),
-                          goals_p90 = :goals * :p90, assists_p90 = :assists * :p90, xg_p90 = :xg * :p90,
-                          prog_passes_p90 = :prog_passes * :p90, prog_carries_p90 = :prog_carries * :p90,
-                          tackles_p90 = :tackles * :p90, interceptions_p90 = :interceptions * :p90,
-                          dribbles_p90 = :dribbles * :p90
-                   where id = :id and coalesce(position, '') <> 'Goalkeeper'""",
-        full,
-    )
-    print(f"{done} matchs lus ({api.calls} requêtes). {len(rows)} joueurs reconnus, {len(full)} profils complets sur {SEASON}.")
+    full = set_profiles(db, rows)
+    # a new season is not a change of form: followers are not to be alerted about it
+    db.execute(sa.text(
+        """update watchlist w set seen_goals_p90 = p.goals_p90, seen_assists_p90 = p.assists_p90, seen_xg_p90 = p.xg_p90,
+                  seen_minutes = p.minutes, followed_form = p.goals_p90 + p.assists_p90
+           from players p where p.id = w.player_id"""))
+    print(f"{PREVIOUS} : {before[2]} matchs lus, {past} joueurs reconnus.")
+    print(f"{SEASON} : {now[2]} matchs lus, {len(rows)} joueurs reconnus, {full} profils complets.")
 
 
 def main() -> None:
@@ -246,9 +320,10 @@ def main() -> None:
     fbref = commands.add_parser("fbref", help="clubs, joueurs et chiffres de la saison")
     fbref.add_argument("--csv", type=Path, default=CSV)
     fbref.add_argument("--refresh", action="store_true", help="télécharger le fichier du jour")
-    pitchapi = commands.add_parser("pitchapi", help="données d'événements, match par match")
+    pitchapi = commands.add_parser("pitchapi", help="données d'événements, match par match, des deux dernières saisons")
     pitchapi.add_argument("--csv", type=Path, default=CSV)
     pitchapi.add_argument("--limit", type=int, help="matchs par championnat, pour un essai")
+    commands.add_parser("history", help="saison 2024-25, déjà dans le dépôt")
     args = parser.parse_args()
 
     if args.command == "fbref" and args.refresh:
@@ -258,11 +333,21 @@ def main() -> None:
     key = os.environ.get("PITCHAPI_KEY", "").strip()
     if args.command == "pitchapi" and not key:
         raise SystemExit("PITCHAPI_KEY est vide. Clé gratuite : https://pitchapi.dev/get-api-key")
+    seasons = []
+    if args.command == "pitchapi":  # everything comes in first: the base is only held for the few seconds of writing
+        api = PitchApi(key)
+        try:
+            seasons = [collect(api, SEASON, args.limit), collect(api, PREVIOUS, args.limit)]
+        except QuotaReached:
+            raise SystemExit("Quota du jour atteint. Les matchs reçus sont gardés : relancez la même commande demain.") from None
     with engine().begin() as db:  # one transaction: all or nothing
         if args.command == "fbref":
             update_from_fbref(db, args.csv)
+            update_history(db)
+        elif args.command == "history":
+            update_history(db)
         else:
-            update_from_pitchapi(db, PitchApi(key), args.csv, args.limit)
+            update_from_pitchapi(db, *seasons, args.csv)
 
 
 if __name__ == "__main__":

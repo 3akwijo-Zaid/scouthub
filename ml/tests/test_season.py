@@ -79,9 +79,36 @@ def test_matches_add_up_and_land_on_the_right_player():
 
     found = S.match_events(totals, table, {"t1": "Bayern Munich"})
 
-    assert found[7] == {"minutes": 150, "goals": 1, "assists": 2, "xg": pytest.approx(0.5), "prog_passes": 8, "prog_carries": 6,
+    assert found[7] == {"matches": 2, "minutes": 150, "goals": 1, "shots": 2, "assists": 2, "xg": pytest.approx(0.5), "prog_passes": 8, "prog_carries": 6,
                         "tackles": 2, "interceptions": 4, "dribbles": 4}
     assert S.match_events(totals, table.assign(minutes=900), {"t1": "Bayern Munich"}) == {}
+
+
+def test_shots_come_grouped_by_half():
+    totals: dict = {}
+    goal = {"player": {"id": "p1"}, "expected_goals": 0.4, "event_type": "Goal"}
+    S.add_match(totals, advanced(), {"match_id": "m", "periods": [{"period": "FirstHalf", "shots": [goal]}, {"period": "SecondHalf", "shots": [goal]}]})
+
+    assert (totals["p1"]["goals"], totals["p1"]["shots"], totals["p1"]["xg"]) == (2, 2, pytest.approx(0.8))
+
+
+def test_the_season_before_follows_the_link_then_a_name_nobody_else_has():
+    def line(name: str) -> dict:
+        return {"name": name, "teams": S.Counter({"t1": 90}), **dict.fromkeys(S.EVENT_TOTALS, 1)}
+
+    totals = {"p1": line("L. Karl"), "p2": line("Harry Kane"), "p3": line("Danilo"), "p4": line("Luis Suárez")}
+    table = base((7, "Lennart Karl", 2008, "Midfield", 27, "x"), (8, "Harry Kane", 1993, "Attack", 27, "x"), (9, "Danilo", 1991, "Defender", 1, "x"),
+                 (10, "Luis Suárez", 1987, "Attack", 1, "x"), (11, "Luis Suarez", 1997, "Attack", 2, "x"))
+
+    assert sorted(S.match_past(totals, {"p1": 7}, table)) == [7, 8]
+
+
+def test_a_relegated_club_may_be_unknown():
+    known = {985: "Manchester United", 281: "Manchester City", 621: "Athletic Bilbao"}
+
+    assert S.club_named("Manchester United", known) == 985
+    assert S.club_named("Southampton", known) is None
+    assert S.club_named("Manchester", known) is None
 
 
 def test_client_keeps_finished_matches_waits_and_stops_at_the_quota(tmp_path, monkeypatch):

@@ -6,6 +6,8 @@ import com.scouthub.talents.TalentEngine.Ranked;
 import com.scouthub.talents.dto.TalentDtos.Figure;
 import com.scouthub.talents.dto.TalentDtos.Model;
 import com.scouthub.talents.dto.TalentDtos.PlayerSeasons;
+import com.scouthub.talents.dto.TalentDtos.SeasonFigures;
+import com.scouthub.talents.dto.TalentDtos.SeasonList;
 import com.scouthub.talents.dto.TalentDtos.Talent;
 import com.scouthub.talents.dto.TalentDtos.TalentPage;
 import org.springframework.stereotype.Service;
@@ -50,7 +52,27 @@ public class TalentService {
     @Transactional(readOnly = true)
     public PlayerSeasons seasons(long playerId) {
         String statsSeason = repository.statsSeason(playerId).orElseThrow(() -> new PlayerNotFoundException(playerId));
-        return new PlayerSeasons(statsSeason, repository.currentSeason().orElse(null), repository.playerSeasons(playerId));
+        List<SeasonProfile.Line> lines = repository.profileLines(playerId);
+        List<SeasonFigures> seasons = repository.playerSeasons(playerId).stream()
+                .map(s -> withStats(s, playerId, lines))
+                .toList();
+        return new PlayerSeasons(statsSeason, repository.currentSeason().orElse(null), seasons);
+    }
+
+    /** Which seasons the base holds, so that no page has to write one down. */
+    @Transactional(readOnly = true)
+    public SeasonList seasonList() {
+        return new SeasonList(repository.currentSeason().orElse(null), repository.profileSeason().orElse(null), repository.seasons());
+    }
+
+    private static SeasonFigures withStats(SeasonFigures s, long playerId, List<SeasonProfile.Line> lines) {
+        return lines.stream()
+                .filter(l -> l.playerId() == playerId && l.season().equals(s.season()) && !"Goalkeeper".equals(l.position()))
+                .findFirst()
+                .map(line -> new SeasonFigures(s.season(), s.club(), s.clubId(), s.league(), s.matches(), s.starts(), s.minutes(),
+                        s.goals(), s.assists(), s.shots(), s.tacklesWon(), s.interceptions(), s.xg(), s.source(),
+                        SeasonProfile.of(line, lines)))
+                .orElse(s);
     }
 
     static Talent toDto(Ranked r) {

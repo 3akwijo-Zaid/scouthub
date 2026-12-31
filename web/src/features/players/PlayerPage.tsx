@@ -24,10 +24,11 @@ import {
 } from '@/ui'
 import { getPlayer, type Player } from './api'
 import { PeerStrip } from './components/PeerStrip'
-import { ThisSeason } from './components/ThisSeason'
+import { SeasonBySeason } from './components/SeasonBySeason'
 import { VirtualTransfer } from './components/VirtualTransfer'
 import { spotFor } from './roles'
-import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, SEASON_LABEL, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueRange, type MetricKey } from './stats'
+import { seasonLabel } from './seasons'
+import { DEFAULT_MIN_MINUTES, METRICS, MIN_PEERS, ageOf, isGoalkeeper, metricValues, percentile, selectPeers, valueRange, type MetricKey } from './stats'
 import { usePlayers } from './store'
 
 const FEET: Record<string, string> = { right: 'Droit', left: 'Gauche', both: 'Les deux' }
@@ -61,6 +62,7 @@ export function PlayerPage() {
     return () => { live = false }
   }, [id])
 
+  const [pdf, setPdf] = useState(false)
   const [seasons, setSeasons] = useState<PlayerSeasons | null>(null)
   useEffect(() => {
     let live = true
@@ -100,7 +102,6 @@ export function PlayerPage() {
   }
   const place = spotFor(player.subPosition) ?? spotFor({ Goalkeeper: 'Goalkeeper', Defender: 'Centre-Back', Midfield: 'Central Midfield', Attack: 'Centre-Forward' }[player.position ?? ''])
   // The report is written and compiled as LaTeX by the backend; the browser only downloads it.
-  const [pdf, setPdf] = useState(false)
   const downloadPdf = async () => {
     setPdf(true)
     try {
@@ -163,7 +164,7 @@ export function PlayerPage() {
             <Link to={`/twins?player=${player.id}&twin=${twin.player.id}`} className="group flex items-center gap-4 rounded-2xl bg-raised p-3 transition-colors hover:bg-accent hover:text-bg">
               <PlayerPhoto id={twin.player.id} name={twin.player.name} size="lg" className="ring-[3px] ring-accent transition-transform duration-300 group-hover:scale-110 group-hover:ring-bg" />
               <span className="min-w-0 flex-1">
-                <span className="block text-note">Son Statistical Twin{seasons?.statsSeason && `, saison ${seasons.statsSeason.replace('-', '–')}`}</span>
+                <span className="block text-note">Son Statistical Twin{seasons?.statsSeason && `, saison ${seasonLabel(seasons.statsSeason)}`}</span>
                 <span className="block truncate text-xl font-black tracking-[-0.03em]">{twin.player.name}</span>
                 <span className="block text-note">{num(twin.score, 1)} % de profil commun, {money(twin.player.marketValue)}</span>
               </span>
@@ -188,10 +189,10 @@ export function PlayerPage() {
         </div>
       </header>
 
-      <ThisSeason data={seasons} goalkeeper={isGoalkeeper(player)} />
+      <SeasonBySeason key={player.id} data={seasons} goalkeeper={isGoalkeeper(player)} />
 
       <div className="mt-12 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <Performance player={player} players={players} ready={status === 'ready'} season={seasons?.statsSeason.replace('-', '–') ?? SEASON_LABEL} />
+        <Performance player={player} players={players} ready={status === 'ready'} season={player.statsSeason ?? seasons?.statsSeason} />
         <div className="grid content-start gap-10 md:grid-cols-2 xl:grid-cols-1">
           <Value player={player} />
           <Following player={player} />
@@ -240,7 +241,7 @@ function Cover({ player, twin, children }: { player: Player; twin: TwinMatch | n
   )
 }
 
-function Performance({ player, players, ready, season }: { player: Player; players: Player[]; ready: boolean; season: string }) {
+function Performance({ player, players, ready, season }: { player: Player; players: Player[]; ready: boolean; season?: string }) {
   const [minMinutes, setMinMinutes] = useState(DEFAULT_MIN_MINUTES)
   const group = useMemo(() => selectPeers(player, players, minMinutes), [player, players, minMinutes])
   const rows = useMemo(() => METRICS.flatMap((m) => {
@@ -299,7 +300,7 @@ function Performance({ player, players, ready, season }: { player: Player; playe
           </div>
         </div>
         <p className="mt-3 max-w-[70ch] text-note text-muted">
-          Par 90 minutes, saison {season}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}.
+          Par 90 minutes{season && `, saison ${seasonLabel(season)}`}. Comparé à {plural(group.peers.length, 'joueur')} {group.scope}.
           {group.broadened && ` Moins de ${MIN_PEERS} joueurs ont exactement son poste, la comparaison est élargie.`}
         </p>
 

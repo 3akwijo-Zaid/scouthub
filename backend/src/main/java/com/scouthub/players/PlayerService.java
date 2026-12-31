@@ -138,7 +138,8 @@ public class PlayerService {
                 p.getProgCarriesP90(),
                 p.getTacklesP90(),
                 p.getInterceptionsP90(),
-                p.getDribblesP90());
+                p.getDribblesP90(),
+                p.getStatsSeason());
     }
 
     static Sort sortFor(String sortField, String direction) {
