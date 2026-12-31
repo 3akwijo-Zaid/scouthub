@@ -12,6 +12,7 @@ import '../../shared/widgets.dart';
 import '../observations/observation_card.dart';
 import '../seasons/season_story.dart';
 import 'player_file.dart';
+import 'price_opinion.dart';
 
 /// One player: his poster with his Statistical Twin under the finger, his season, and what scouts saw.
 class PlayerPage extends StatefulWidget {
@@ -87,7 +88,8 @@ class _Content extends StatelessWidget {
                   if (twin != null) Rise(order: 2, child: _twin(context, twin, data.twins!.strengths)),
                   if (data.twins != null) Rise(order: 3, child: _profile(data.twins!)),
                   if (data.twins != null && p.league != null) Rise(order: 4, child: _throw(context, p)),
-                  Rise(order: 5, child: _further(context, p)),
+                  Rise(order: 5, child: PriceOpinion(player: p)),
+                  Rise(order: 6, child: _further(context, p)),
                   _seen(),
                 ],
               ),
@@ -247,8 +249,9 @@ class _Content extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (p.position != 'Goalkeeper') _way(context, Icons.compare_arrows_rounded, 'Le mettre face à un autre', 'À la saison de votre choix', '/joueurs/${p.id}/duel'),
-        if (p.clubId != null && p.league != null) _way(context, Icons.stadium_rounded, 'Le onze de son club', p.club ?? '', '/clubs/${p.clubId}?nom=${Uri.encodeQueryComponent(p.club ?? '')}'),
+        if (p.clubId != null && p.league != null) _way(context, Icons.shield_rounded, 'Son club', p.club ?? '', '/clubs/${p.clubId}?nom=${Uri.encodeQueryComponent(p.club ?? '')}'),
         if (p.position != 'Goalkeeper') _way(context, Icons.scatter_plot_rounded, 'Sa place dans la Player Galaxy', 'Qui joue comme lui', '/galaxy?joueur=${p.id}'),
+        if (p.position != 'Goalkeeper') _way(context, Icons.swap_horiz_rounded, 'S’il partait', 'Qui le remplace, avec votre budget', '/joueurs/${p.id}/remplacer'),
         if (p.position != 'Goalkeeper') _way(context, Icons.auto_awesome_rounded, 'Trouver sa relève', 'Le jeune qui joue déjà comme lui', '/releve?joueur=${p.id}'),
         _way(context, Icons.menu_book_rounded, 'Ses rapports de scouting', 'Ce que les scouts ont écrit sur lui', '/joueurs/${p.id}/rapports?nom=${Uri.encodeQueryComponent(p.name)}'),
       ],

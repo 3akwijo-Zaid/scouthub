@@ -21,19 +21,24 @@ class User {
 class Player {
   const Player({
     required this.id, required this.name, this.position, this.subPosition, this.club, this.clubId, this.league,
-    this.nationality, this.age, this.marketValue, this.minutes, this.foot, this.heightCm,
+    this.nationality, this.age, this.marketValue, this.minutes, this.foot, this.heightCm, this.fairValue, this.contract,
   });
 
   factory Player.fromJson(Json j) => Player(
     id: _i(j['id'])!, name: j['name'] as String, position: j['position'] as String?, subPosition: j['subPosition'] as String?,
     club: j['club'] as String?, clubId: _i(j['clubId']), league: j['league'] as String?, nationality: j['nationality'] as String?,
     age: _i(j['age']), marketValue: _i(j['marketValue']), minutes: _i(j['minutes']), foot: j['foot'] as String?, heightCm: _i(j['heightCm']),
+    fairValue: _i(j['fairValue']), contract: DateTime.tryParse(j['contractExpiration'] as String? ?? ''),
   );
 
   final int id;
   final String name;
   final String? position, subPosition, club, league, nationality, foot;
   final int? clubId, age, marketValue, minutes, heightCm;
+
+  /// What our model thinks he is worth, often wrong by a third: shown as a range, from half to double.
+  final int? fairValue;
+  final DateTime? contract;
 
   String? get role => subPosition ?? position;
 }
