@@ -8,9 +8,9 @@
 
 In Docker: docker compose exec ml python scripts/update_season.py fbref
 
-``pitchapi`` needs PITCHAPI_KEY (free key: https://pitchapi.dev/get-api-key). The free key reads the current season and
-the one before it, 600 requests a minute. Every match downloaded is kept in data/season/cache, so a run that was
-stopped resumes where it was.
+``pitchapi`` reads the matches of data/season/cache. With PITCHAPI_KEY (free key: https://pitchapi.dev/get-api-key) it first
+adds those played since: the current season and the one before it, 600 requests a minute. A run that was stopped resumes
+where it was.
 Running a command twice gives the same result.
 """
 
@@ -162,18 +162,37 @@ class QuotaReached(Exception):
 
 
 class PitchApi:
-    """Small client: one key, one response cache, waits when asked to."""
+    """Small client: one key, one response cache, waits when asked to. Without a key, it reads the cache and nothing else."""
 
     def __init__(self, key: str, cache: Path = CACHE, transport: httpx.BaseTransport | None = None):
         self.http = httpx.Client(base_url=PITCHAPI, headers={"X-API-KEY": key}, timeout=20, transport=transport)
         self.cache = cache
+        self.offline = not key
         self.calls = 0
+
+    def keep(self, file: Path, data: dict) -> None:
+        self.cache.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(gzip.compress(json.dumps(data).encode(), mtime=0))
+
+    def listing(self, name: str, path: str, **params: str) -> dict:
+        """A list that grows during the season: always asked again, and kept for those who have no key."""
+        file = self.cache / f"{name}.json.gz"
+        if self.offline:
+            if not file.exists():
+                raise SystemExit("PITCHAPI_KEY est vide et la liste des matchs n'est pas dans data/season/cache. "
+                                 "Clé gratuite : https://pitchapi.dev/get-api-key")
+            return json.loads(gzip.decompress(file.read_bytes()))
+        data = self.get(path, **params)
+        self.keep(file, data)
+        return data
 
     def get(self, path: str, keep: bool = False, **params: str) -> dict | None:
         """Data of a response, None when the API has nothing for this resource. ``keep``: a finished match never changes."""
         file = self.cache / (path.strip("/").replace("/", "_") + ".json.gz")
         if keep and file.exists():
             return json.loads(gzip.decompress(file.read_bytes()))
+        if self.offline:
+            return None
         for attempt in range(5):
             response = self.http.get(path, params=params)
             self.calls += 1
@@ -193,8 +212,7 @@ class PitchApi:
         else:
             raise RuntimeError(f"PitchAPI ne répond pas ({path}).")
         if keep and data is not None:
-            self.cache.mkdir(parents=True, exist_ok=True)
-            file.write_bytes(gzip.compress(json.dumps(data).encode()))
+            self.keep(file, data)
         return data
 
 
@@ -208,7 +226,7 @@ def collect(api: PitchApi, season: str, limit: int | None = None) -> tuple[dict[
     totals: dict[str, dict] = {}
     teams: dict[str, str] = {}
     league_of: dict[str, str] = {}
-    leagues = [x for x in api.get("/leagues")["leagues"] if (x["name"], x["country_code"]) in PITCHAPI_LEAGUES]
+    leagues = [x for x in api.listing("leagues", "/leagues")["leagues"] if (x["name"], x["country_code"]) in PITCHAPI_LEAGUES]
     if len(leagues) != len(PITCHAPI_LEAGUES):
         raise RuntimeError(f"Championnats trouvés chez PitchAPI : {[x['name'] for x in leagues]}")
 
@@ -217,7 +235,7 @@ def collect(api: PitchApi, season: str, limit: int | None = None) -> tuple[dict[
 
     done = 0
     for league in leagues:
-        matches = api.get(f"/leagues/{league['id']}/matches", season=wanted)["matches"][:limit]
+        matches = api.listing(f"calendar_{season}_{league['id']}", f"/leagues/{league['id']}/matches", season=wanted)["matches"][:limit]
         for match in matches:
             for side in ("home_team", "away_team"):
                 teams[match[side]["id"]] = match[side]["name"]
@@ -331,8 +349,6 @@ def main() -> None:
         S.read_fbref(pd.read_csv(io.BytesIO(response.content)))  # refuse a file we could not use
         args.csv.write_bytes(response.content)
     key = os.environ.get("PITCHAPI_KEY", "").strip()
-    if args.command == "pitchapi" and not key:
-        raise SystemExit("PITCHAPI_KEY est vide. Clé gratuite : https://pitchapi.dev/get-api-key")
     seasons = []
     if args.command == "pitchapi":  # everything comes in first: the base is only held for the few seconds of writing
         api = PitchApi(key)

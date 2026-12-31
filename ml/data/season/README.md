@@ -9,4 +9,4 @@
 
 `profile_2024_25.csv` : la saison 2024-25 des 1 708 joueurs dont l'identité est vérifiée, tirée de `data/processed/players_clean.csv` (totaux de la saison). Les 89 joueurs non vérifiés n'y sont pas.
 
-La saison 2025-26 et les statistiques détaillées de 2026-27 viennent de [PitchAPI](https://pitchapi.dev) (clé gratuite). Elles ne sont pas copiées dans le dépôt : la commande `python scripts/update_season.py pitchapi` les télécharge match par match dans `cache/`.
+La saison 2025-26 et les statistiques détaillées de 2026-27 viennent de [PitchAPI](https://pitchapi.dev) (clé gratuite). Les matchs déjà téléchargés sont dans `cache/` : la commande `python scripts/update_season.py pitchapi` les charge sans clé. Avec une clé, elle ajoute les matchs joués depuis.
