@@ -163,6 +163,8 @@ class _SkylineState extends State<Skyline> {
             slider: true,
             label: 'Joueurs du plus jeune au plus âgé',
             value: p.name,
+            increasedValue: _row[min(_at + 1, _row.length - 1)].name,
+            decreasedValue: _row[max(_at - 1, 0)].name,
             onIncrease: () => setState(() => _at = min(_at + 1, _row.length - 1)),
             onDecrease: () => setState(() => _at = max(_at - 1, 0)),
             child: GestureDetector(
