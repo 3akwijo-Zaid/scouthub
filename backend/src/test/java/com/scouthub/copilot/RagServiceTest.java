@@ -46,7 +46,7 @@ class RagServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RagService(repository, ollama, 3, 0.0);
+        service = new RagService(repository, ollama, ollama::chat, 3, 0.0);
     }
 
     private static float[] vector(float value) {
@@ -109,9 +109,9 @@ class RagServiceTest {
 
     @Test
     void failedEmbeddingStoresNothing() {
-        when(ollama.embed(anyString())).thenThrow(new OllamaUnavailableException("down"));
+        when(ollama.embed(anyString())).thenThrow(new LlmUnavailableException("down"));
 
-        assertThrows(OllamaUnavailableException.class,
+        assertThrows(LlmUnavailableException.class,
                 () -> service.createReport(new CreateReportRequest(null, "T", "Corps"), "a@b.ma"));
 
         verify(repository, never()).insertReport(any(), any(), any(), any());
@@ -122,7 +122,7 @@ class RagServiceTest {
     void wrongEmbeddingDimensionIsRejected() {
         when(ollama.embed(anyString())).thenReturn(new float[]{1f, 2f, 3f});
 
-        OllamaUnavailableException error = assertThrows(OllamaUnavailableException.class,
+        LlmUnavailableException error = assertThrows(LlmUnavailableException.class,
                 () -> service.createReport(new CreateReportRequest(null, "T", "Corps"), "a@b.ma"));
         assertTrue(error.getMessage().contains("768"));
     }
@@ -169,9 +169,9 @@ class RagServiceTest {
 
     @Test
     void ollamaFailureWhileAskingBecomesUnavailable() {
-        when(ollama.embed(anyString())).thenThrow(new OllamaUnavailableException("down"));
+        when(ollama.embed(anyString())).thenThrow(new LlmUnavailableException("down"));
 
-        assertThrows(OllamaUnavailableException.class, () -> service.ask("Question"));
+        assertThrows(LlmUnavailableException.class, () -> service.ask("Question"));
     }
 
     @Test
@@ -179,9 +179,9 @@ class RagServiceTest {
         when(ollama.embed(anyString())).thenReturn(vector(0.5f));
         when(repository.findNearest(anyString(), eq(3)))
                 .thenReturn(List.of(new RetrievedChunk(1L, "T", null, "C", 0.5)));
-        when(ollama.chat(anyString(), anyString())).thenThrow(new OllamaUnavailableException("down"));
+        when(ollama.chat(anyString(), anyString())).thenThrow(new LlmUnavailableException("down"));
 
-        assertThrows(OllamaUnavailableException.class, () -> service.ask("Question"));
+        assertThrows(LlmUnavailableException.class, () -> service.ask("Question"));
     }
 
     @Test
@@ -195,8 +195,8 @@ class RagServiceTest {
 
     @Test
     void topKLimitsAreClamped() {
-        RagService low = new RagService(repository, ollama, 0, 0.0);
-        RagService high = new RagService(repository, ollama, 999, 0.0);
+        RagService low = new RagService(repository, ollama, ollama::chat, 0, 0.0);
+        RagService high = new RagService(repository, ollama, ollama::chat, 999, 0.0);
         when(ollama.embed(anyString())).thenReturn(vector(0.1f));
         when(repository.findNearest(anyString(), anyInt())).thenReturn(List.of());
 
@@ -209,7 +209,7 @@ class RagServiceTest {
 
     @Test
     void offTopicQuestionBelowMinScoreSkipsChatAndReturnsNoRelevantMessage() {
-        RagService strict = new RagService(repository, ollama, 3, 0.6);
+        RagService strict = new RagService(repository, ollama, ollama::chat, 3, 0.6);
         when(ollama.embed("Quelle est la capitale de la France ?")).thenReturn(vector(0.25f));
         when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
                 new RetrievedChunk(7L, "Hakimi", 42L, "Presse haut.", 0.57),
@@ -224,7 +224,7 @@ class RagServiceTest {
 
     @Test
     void dropsLowScoreCandidatesAndKeepsOnlyRelevantSources() {
-        RagService strict = new RagService(repository, ollama, 3, 0.6);
+        RagService strict = new RagService(repository, ollama, ollama::chat, 3, 0.6);
         when(ollama.embed("Qui presse haut ?")).thenReturn(vector(0.3f));
         when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
                 new RetrievedChunk(7L, "Hakimi", 42L, "Presse très haut.", 0.71),
@@ -246,7 +246,7 @@ class RagServiceTest {
 
     @Test
     void scoreEqualToMinScoreIsAccepted() {
-        RagService strict = new RagService(repository, ollama, 3, 0.6);
+        RagService strict = new RagService(repository, ollama, ollama::chat, 3, 0.6);
         when(ollama.embed("q")).thenReturn(vector(0.3f));
         when(repository.findNearest(anyString(), eq(3)))
                 .thenReturn(List.of(new RetrievedChunk(7L, "T", null, "C", 0.6)));

@@ -80,6 +80,10 @@ services:
       OLLAMA_URL:                 http://ollama:11434
       OLLAMA_CHAT_MODEL:          ${OLLAMA_MODEL:-qwen2.5:3b}
       OLLAMA_EMBED_MODEL:         ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      # Chat answers: local Ollama (default) or Groq — embeddings always stay on Ollama
+      COPILOT_PROVIDER:           ${COPILOT_PROVIDER:-ollama}
+      GROQ_API_KEY:               ${GROQ_API_KEY:-}
+      GROQ_MODEL:                 ${GROQ_MODEL:-llama-3.3-70b-versatile}
       RAG_TOP_K:                  ${RAG_TOP_K:-5}
       RAG_MIN_SCORE:              ${RAG_MIN_SCORE:-0.6}
     ports:

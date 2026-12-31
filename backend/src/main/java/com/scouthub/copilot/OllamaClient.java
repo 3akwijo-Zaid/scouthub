@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * Minimal client for the local Ollama server: embeddings ({@code /api/embed})
  * and chat ({@code /api/chat}, non-streaming). Any transport or empty-response
- * failure becomes {@link OllamaUnavailableException} so the API answers 503.
+ * failure becomes {@link LlmUnavailableException} so the API answers 503.
  */
 @Service
 public class OllamaClient {
@@ -45,11 +45,11 @@ public class OllamaClient {
                     .retrieve().body(EmbedResponse.class);
             if (response == null || response.embeddings() == null || response.embeddings().length == 0
                     || response.embeddings()[0] == null) {
-                throw new OllamaUnavailableException("Ollama n'a pas renvoyé d'embedding.");
+                throw new LlmUnavailableException("Ollama n'a pas renvoyé d'embedding.");
             }
             return response.embeddings()[0];
         } catch (RestClientException e) {
-            throw new OllamaUnavailableException("Ollama est indisponible pour le calcul d'embedding.", e);
+            throw new LlmUnavailableException("Ollama est indisponible pour le calcul d'embedding.", e);
         }
     }
 
@@ -64,11 +64,11 @@ public class OllamaClient {
                     .retrieve().body(ChatResponse.class);
             if (response == null || response.message() == null || response.message().content() == null
                     || response.message().content().isBlank()) {
-                throw new OllamaUnavailableException("Ollama n'a pas renvoyé de réponse.");
+                throw new LlmUnavailableException("Ollama n'a pas renvoyé de réponse.");
             }
             return response.message().content().trim();
         } catch (RestClientException e) {
-            throw new OllamaUnavailableException("Ollama est indisponible pour la génération de réponse.", e);
+            throw new LlmUnavailableException("Ollama est indisponible pour la génération de réponse.", e);
         }
     }
 

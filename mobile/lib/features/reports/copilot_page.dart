@@ -33,7 +33,7 @@ String _errorText(Object error, String fallback) {
   if (error.offline) return 'Le serveur est injoignable. Vérifiez votre connexion.';
   final known = error.message == 'Une erreur inattendue est survenue.' ? '' : error.message;
   if (error.status == 503) {
-    return '${known.isEmpty ? fallback : known} Le service de rédaction (Ollama) est peut-être arrêté : prévenez l’administrateur.';
+    return '${known.isEmpty ? fallback : known} Le service de rédaction (modèle) est peut-être arrêté : prévenez l’administrateur.';
   }
   return known.isEmpty ? fallback : known;
 }

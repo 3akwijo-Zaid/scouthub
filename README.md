@@ -169,6 +169,10 @@ en dessous, le Copilot répond qu'aucun extrait n'est pertinent et n'appelle pas
 `RAG_TOP_K` (défaut `5`) borne le nombre de chunks candidats. Si le modèle omet les
 marqueurs `[n]`, une ligne déterministe `Sources : [1] titre ; …` est ajoutée à la réponse.
 
+Le modèle de chat est interchangeable : `COPILOT_PROVIDER=ollama` (défaut, `OLLAMA_CHAT_MODEL`)
+ou `groq` avec `GROQ_API_KEY` et `GROQ_MODEL` (défaut `llama-3.3-70b-versatile`). Les embeddings
+restent toujours sur Ollama (`nomic-embed-text`, 768 dimensions pour pgvector).
+
 ## Services
 
 | Service    | URL locale             | Description               |

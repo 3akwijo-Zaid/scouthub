@@ -44,7 +44,7 @@ function errorText(error: unknown, fallback: string): string {
   const { status, message } = toApiError(error)
   if (status === null) return 'Le serveur est injoignable. Vérifiez votre connexion.'
   const known = message === 'Une erreur inattendue est survenue.' ? '' : message
-  if (status === 503) return `${known || fallback} Le service de rédaction (Ollama) est peut-être arrêté : prévenez l’administrateur.`
+  if (status === 503) return `${known || fallback} Le service de rédaction (modèle) est peut-être arrêté : prévenez l’administrateur.`
   return known || fallback
 }
 

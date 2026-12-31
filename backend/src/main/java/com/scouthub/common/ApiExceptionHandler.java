@@ -5,7 +5,7 @@ import com.scouthub.dashboards.DashboardNotFoundException;
 import com.scouthub.dashboards.DashboardQueryException;
 import com.scouthub.datasets.DatasetAccessDeniedException;
 import com.scouthub.datasets.DatasetImportException;
-import com.scouthub.copilot.OllamaUnavailableException;
+import com.scouthub.copilot.LlmUnavailableException;
 import com.scouthub.copilot.ReportAccessDeniedException;
 import com.scouthub.copilot.ReportNotFoundException;
 import com.scouthub.alerts.AlertNotFoundException;
@@ -96,8 +96,8 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Rapport indisponible", e.getMessage());
     }
 
-    @ExceptionHandler(OllamaUnavailableException.class)
-    public ProblemDetail ollamaUnavailable(OllamaUnavailableException e) {
+    @ExceptionHandler(LlmUnavailableException.class)
+    public ProblemDetail llmUnavailable(LlmUnavailableException e) {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service indisponible", e.getMessage());
     }
 

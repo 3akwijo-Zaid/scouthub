@@ -87,7 +87,7 @@ class CopilotControllerTest {
     @WithMockUser
     void ollamaUnavailableReturns503Problem() throws Exception {
         when(service.createReport(any(), any()))
-                .thenThrow(new OllamaUnavailableException("Ollama est indisponible pour le calcul d'embedding."));
+                .thenThrow(new LlmUnavailableException("Ollama est indisponible pour le calcul d'embedding."));
 
         mvc.perform(post("/reports").contentType(MediaType.APPLICATION_JSON)
                         .with(csrf()).content("{\"title\":\"T\",\"body\":\"C\"}"))
@@ -138,7 +138,7 @@ class CopilotControllerTest {
     @Test
     @WithMockUser
     void ollamaDownOnAskReturns503() throws Exception {
-        when(service.ask(eq("q"))).thenThrow(new OllamaUnavailableException("Ollama est indisponible."));
+        when(service.ask(eq("q"))).thenThrow(new LlmUnavailableException("Ollama est indisponible."));
 
         mvc.perform(post("/copilot/ask").contentType(MediaType.APPLICATION_JSON)
                         .with(csrf()).content("{\"question\":\"q\"}"))

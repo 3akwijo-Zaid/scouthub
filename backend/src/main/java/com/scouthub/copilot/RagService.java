@@ -53,14 +53,16 @@ public class RagService {
 
     private final RagRepository repository;
     private final OllamaClient ollama;
+    private final ChatClient chat;
     private final int topK;
     private final double minScore;
 
-    public RagService(RagRepository repository, OllamaClient ollama,
+    public RagService(RagRepository repository, OllamaClient ollama, ChatClient chat,
                       @Value("${scouthub.rag.top-k:5}") int topK,
                       @Value("${scouthub.rag.min-score:0.6}") double minScore) {
         this.repository = repository;
         this.ollama = ollama;
+        this.chat = chat;
         this.topK = Math.max(1, Math.min(topK, 20));
         this.minScore = Double.isFinite(minScore) ? Math.max(-1.0, Math.min(1.0, minScore)) : 0.0;
     }
@@ -185,7 +187,7 @@ public class RagService {
                 .orElseThrow(() -> new ReportNotFoundException(id));
     }
 
-    /** Retrieves the closest relevant report chunks and asks Ollama to answer from them only. */
+    /** Retrieves the closest relevant report chunks and asks the chat model to answer from them only. */
     public CopilotAnswer ask(String question) {
         String q = question.trim();
         float[] questionEmbedding = checkedEmbedding(ollama.embed(q));
@@ -218,7 +220,7 @@ public class RagService {
                     Math.round(hit.score() * 10_000.0) / 10_000.0,
                     excerpt(hit.content())));
         }
-        String answer = ollama.chat(ANSWER_SYSTEM_PROMPT,
+        String answer = chat.chat(ANSWER_SYSTEM_PROMPT,
                 "Question : " + q + "\n\nExtraits :\n" + context);
         if (!hasValidCitation(answer, sources.size())) {
             // Small local models sometimes forget the [n] markers: add a deterministic sources line.
@@ -262,12 +264,12 @@ public class RagService {
 
     private static float[] checkedEmbedding(float[] embedding) {
         if (embedding == null || embedding.length != EMBEDDING_DIMENSIONS) {
-            throw new OllamaUnavailableException(
+            throw new LlmUnavailableException(
                     "Embedding de dimension inattendue (attendu " + EMBEDDING_DIMENSIONS + ").");
         }
         for (float value : embedding) {
             if (!Float.isFinite(value)) {
-                throw new OllamaUnavailableException("Embedding invalide renvoyé par Ollama.");
+                throw new LlmUnavailableException("Embedding invalide renvoyé par Ollama.");
             }
         }
         return embedding;

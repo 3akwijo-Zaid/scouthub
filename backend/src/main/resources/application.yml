@@ -68,6 +68,13 @@ scouthub:
     chat-model:  ${OLLAMA_CHAT_MODEL:qwen2.5:3b}
     # Embedding model must return 768 dimensions (vector(768) in the rag migration)
     embed-model: ${OLLAMA_EMBED_MODEL:nomic-embed-text}
+  copilot:
+    # Chat provider behind the Copilot: "ollama" (local, default) or "groq" (needs GROQ_API_KEY)
+    provider: ${COPILOT_PROVIDER:ollama}
+  groq:
+    api-key: ${GROQ_API_KEY:}
+    model:   ${GROQ_MODEL:llama-3.3-70b-versatile}
+    url:     ${GROQ_URL:https://api.groq.com/openai/v1}
   rag:
     # Number of chunks sent to the chat model as context
     top-k: ${RAG_TOP_K:5}
