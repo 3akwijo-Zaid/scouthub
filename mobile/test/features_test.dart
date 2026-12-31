@@ -32,7 +32,7 @@ void main() {
     expect(find.text('LA STAR'), findsOneWidget);
     expect(find.text('LA RELÈVE'), findsOneWidget);
     expect(find.textContaining('Wael Mohya'), findsWidgets);
-    expect(find.textContaining('de jeu en commun'), findsWidgets);
+    expect(find.textContaining('de jeu en commun'), findsNothing);
     await tester.scrollTo(find.textContaining('Nassim Larbi'));
     await tester.settle(6);
     expect(find.textContaining('Nassim Larbi'), findsOneWidget);

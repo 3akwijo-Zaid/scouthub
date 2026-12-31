@@ -600,8 +600,6 @@ class _RelayHero extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 5),
-                          Text('de jeu\nen commun', textAlign: TextAlign.center, style: type(9.5, weight: 800, color: Night.fg.withValues(alpha: 0.75), spacing: 1.1, height: 1.15)),
                         ],
                       ),
                     ),
@@ -647,7 +645,6 @@ class _RelayHero extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
             _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(', ')),
-            _Fact(value: '${heir.score.round()}', unit: '%', label: 'de jeu en commun'),
             if (ratio != null && ratio >= 1.5)
               _Fact(
                 value: f.decimal(ratio, ratio >= 10 ? 0 : 1),
