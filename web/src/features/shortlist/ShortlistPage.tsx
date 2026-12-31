@@ -8,6 +8,7 @@ import {
   Button, ButtonLink, Delta, EmptyState, ErrorState, Icon, LoadingRows, PageHeader, PlayerName,
   TabPanel, Tabs, Tag, cx, showToast,
 } from '@/ui'
+import { Coming } from '@/features/matches/Coming'
 import { AlertList } from './AlertList'
 import { ElevenBoard } from './ElevenBoard'
 import { SquadBoard } from './SquadBoard'
@@ -57,6 +58,7 @@ export function ShortlistPage() {
         ]} />
 
       <TabPanel id="shortlist" value={tab} className="pt-6">
+        {tab === 'joueurs' && <Coming className="mb-10" />}
         {tab === 'joueurs' && <Players />}
         {tab === 'pipeline' && <Pipeline />}
         {tab === 'alertes' && <Alerts />}

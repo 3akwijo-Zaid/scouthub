@@ -100,12 +100,12 @@ function Moment({ item }: { item: AlertItem }) {
       <div className="sh-moment-light" />
       {!goal && [0, 160, 320].map((d) => <span key={d} className="sh-moment-ring" style={{ '--d': `${200 + d}ms` } as CSSProperties} />)}
       <p className="sh-moment-word font-display" style={{ fontSize: goal ? 'min(35vw, 56dvh)' : `min(${kind === 'RED' ? 16.5 : 20}vw, 36dvh)` }}>{WORD[kind]}</p>
-      <div className={cx('sh-moment-face', kind === 'RED' && 'is-off')} style={{ backgroundImage: `url("${photoUrl(item.playerId)}")` }} />
+      <div className={cx('sh-moment-face', kind === 'RED' && 'is-off')} style={{ backgroundImage: `url("${photoUrl(item.playerId ?? 0)}")` }} />
       {goal ? <Net /> : (
         <div className="sh-moment-arm">
           <div className="sh-moment-card grid content-between p-[9%] font-display font-black">
             <span className="text-[clamp(2.2rem,6.5vw,4rem)] leading-[0.8] tracking-[-0.06em]">{item.match?.minute}’</span>
-            <span className="truncate text-[clamp(0.9rem,2.4vw,1.35rem)] tracking-tight">{item.playerName.split(' ').slice(-1)}</span>
+            <span className="truncate text-[clamp(0.9rem,2.4vw,1.35rem)] tracking-tight">{(item.playerName ?? '').split(' ').slice(-1)}</span>
           </div>
         </div>
       )}

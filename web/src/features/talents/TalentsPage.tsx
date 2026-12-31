@@ -25,7 +25,7 @@ function reason(t: Talent): string {
   return `${plural(t.starts, 'titularisation')} cette saison.`
 }
 
-/** "One to watch": young players already playing this season. The age limit and filters live in the URL. */
+/** "One to watch": young players already playing this season. The age and filters live in the URL. */
 export function TalentsPage() {
   const [params, setParams] = useSearchParams()
   const age = AGES.includes(Number(params.get('age'))) ? Number(params.get('age')) : 18
@@ -38,7 +38,7 @@ export function TalentsPage() {
   useEffect(() => {
     let live = true
     setError('')
-    getTalents(age, { position, league }).then((p) => live && setPage(p)).catch((e) => live && setError(toApiError(e).message))
+    getTalents(age, { position, league, exact: true }).then((p) => live && setPage(p)).catch((e) => live && setError(toApiError(e).message))
     return () => { live = false }
   }, [age, position, league, attempt])
 
@@ -55,7 +55,7 @@ export function TalentsPage() {
 
   return (
     <>
-      <PageHeader title="One to watch" lead={`Ils ont ${age} ans ou moins et jouent déjà dans les cinq grands championnats${page?.season ? `, saison ${page.season.replace('-', '–')}` : ''}.`} />
+      <PageHeader title="One to watch" lead={`Ils ont ${age} ans et jouent déjà dans les cinq grands championnats${page?.season ? `, saison ${page.season.replace('-', '–')}` : ''}.`} />
       <div className="mb-8 grid gap-5">
         <AgeDial value={age} onChange={(a) => set('age', a === 18 ? '' : String(a))} />
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
@@ -74,7 +74,7 @@ export function TalentsPage() {
               L’administrateur peut l’ajouter avec la commande update_season décrite dans le README.
             </EmptyState>
           ) : !first ? (
-            <EmptyState title="Personne avec ces critères">Montez l’âge d’un an ou choisissez tous les championnats.</EmptyState>
+            <EmptyState title="Personne avec ces critères">Choisissez un autre âge ou tous les championnats.</EmptyState>
           ) : (
             <>
               <First key={first.id} talent={first} />
@@ -83,7 +83,7 @@ export function TalentsPage() {
               </ul>
               <p className="mt-8 max-w-[75ch] text-note text-muted">
                 Note sur 100. Production, 50 points : ses chiffres par 90 minutes, classés parmi tous les joueurs de sa ligne, et ramenés vers la moyenne quand il a peu joué.
-                Temps de jeu, 35 points : sa part des minutes de son club. Précocité, 15 points. Au moins 180 minutes jouées. Source : FBref ; les gardiens n’ont pas de production.
+                Temps de jeu, 35 points : sa part des minutes de son club. Précocité, 15 points. {age < 18 ? 'Au moins une minute jouée' : 'Au moins 180 minutes jouées'}. L’âge est calculé chaque jour. Source : FBref ; les gardiens n’ont pas de production.
               </p>
             </>
           )}

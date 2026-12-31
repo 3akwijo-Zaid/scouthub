@@ -147,9 +147,10 @@ public class MatchRepository {
                 order by m.day, m.id
                 """.formatted(columns("m_", "x.club_id = m.home_club_id"));
         return jdbc.query(sql, Map.of("player", player), (rs, i) -> {
-            double xg = rs.getDouble("xg");
+            double value = rs.getDouble("xg");
+            Double xg = rs.wasNull() ? null : Math.round(value * 100) / 100.0;
             return new PlayerMatch(rs.getString("season"), match(rs, "m_"), rs.getInt("minutes"), rs.getInt("goals"),
-                    rs.getInt("assists"), rs.wasNull() ? null : Math.round(xg * 100) / 100.0);
+                    rs.getInt("assists"), xg);
         });
     }
 

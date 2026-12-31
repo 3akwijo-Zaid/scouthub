@@ -23,12 +23,13 @@ public class TalentController {
 
     @GetMapping("/talents")
     @Operation(summary = "Jeunes joueurs de la saison, du plus au moins prometteur")
-    public TalentPage talents(@RequestParam(value = "maxAge", defaultValue = "18") int maxAge,
+    public TalentPage talents(@RequestParam(value = "minAge", defaultValue = "0") int minAge,
+                              @RequestParam(value = "maxAge", defaultValue = "18") int maxAge,
                               @RequestParam(value = "minMinutes", defaultValue = "180") int minMinutes,
                               @RequestParam(value = "position", required = false) String position,
                               @RequestParam(value = "league", required = false) String league,
                               @RequestParam(value = "limit", defaultValue = "30") int limit) {
-        return service.talents(maxAge, minMinutes, position, league, limit);
+        return service.talents(minAge, maxAge, minMinutes, position, league, limit);
     }
 
     @GetMapping("/seasons")

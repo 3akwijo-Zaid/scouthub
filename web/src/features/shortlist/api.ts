@@ -40,7 +40,7 @@ export const patchWatch = async (playerId: number, patch: WatchPatch) => {
   await api.patch(`/watchlist/${playerId}`, patch)
 }
 
-export type AlertKind = 'VALUE_UP' | 'VALUE_DOWN' | 'FORM_UP' | 'FORM_DOWN' | 'GOAL' | 'YELLOW' | 'RED' | 'MATCH'
+export type AlertKind = 'VALUE_UP' | 'VALUE_DOWN' | 'FORM_UP' | 'FORM_DOWN' | 'GOAL' | 'YELLOW' | 'RED' | 'MATCH' | 'RESULT'
 
 /** A match seen from one player. No goals: still to play. No kick-off: the league has not set the time. */
 export interface MatchInfo {
@@ -59,8 +59,9 @@ export interface MatchInfo {
 
 export interface AlertItem {
   id: number
-  playerId: number
-  playerName: string
+  /** Absent for the news of a team: `club` names it. */
+  playerId?: number
+  playerName?: string
   club?: string
   kind: AlertKind
   message?: string

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { hasRole, useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
+import { Ball } from '@/features/matches/NewsIcon'
 import { Moments } from '@/features/matches/Moments'
 import { AlertList } from '@/features/shortlist/AlertList'
 import { useRequests, useToSee } from '@/features/requests/store'
@@ -25,6 +26,7 @@ interface NavItem {
 /** A fan starts from a star and finds the young player who comes after him; a club also replaces who leaves. `bar`: also in the top bar, for everybody or for some roles. */
 const CLUB: Role[] = ['RECRUITER', 'ANALYST', 'ADMIN']
 const NAV: NavItem[] = [
+  { to: '/matchs', label: 'Matchs', text: 'Résultats, buteurs et prochains matchs', bar: true },
   { to: '/releve', label: 'La relève', text: 'Votre star, et le jeune qui joue comme lui', bar: true },
   { to: '/talents', label: 'One to watch', text: 'Les moins de 18 ans qui jouent déjà', bar: true },
   { to: '/demandes', label: 'Demandes', text: 'Qui va voir qui', roles: ['SCOUT', 'RECRUITER', 'ADMIN'], bar: ['SCOUT'] },
@@ -34,7 +36,7 @@ const NAV: NavItem[] = [
   { to: '/mission', label: 'Mission', text: 'Remplacer un joueur qui part', roles: CLUB, bar: CLUB },
   { to: '/twins', label: 'Statistical Twin', text: 'Deux joueurs face à face' },
   { to: '/comparer', label: 'Comparer', text: 'Deux à quatre joueurs côte à côte' },
-  { to: '/copilot', label: 'Copilot', text: 'Interroger les rapports des scouts', bar: true },
+  { to: '/copilot', label: 'Copilot', text: 'Interroger les rapports des scouts', bar: CLUB },
   { to: '/dashboards', label: 'Clubs et ligues', text: 'Valeur, âge et contrats des effectifs' },
   { to: '/datasets', label: 'Cohortes', text: 'Importer et contrôler des fichiers', roles: ['ANALYST', 'ADMIN'] },
   { to: '/qualite', label: 'Qualité des données', text: 'Fraîcheur et couverture', roles: ['ANALYST', 'ADMIN'] },
@@ -222,13 +224,12 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const link = ({ isActive }: { isActive: boolean }) => cx(item, isActive ? 'text-accent' : 'text-muted')
   return (
     <nav aria-label="Accès rapide" className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-line/25 bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <NavLink to="/matchs" className={link}>{({ isActive }) => <><Ball size={20} className={isActive ? '' : 'opacity-60'} />Matchs</>}</NavLink>
       <NavLink to="/releve" className={link}><Icon name="mission" />La relève</NavLink>
       <NavLink to="/talents" className={link}><Icon name="expand" />Talents</NavLink>
-      <NavLink to="/players" className={link}><Icon name="search" />Joueurs</NavLink>
       <NavLink to="/shortlist" className={link}>
         {({ isActive }) => <><Shirt kit={isActive ? 'home' : 'empty-dark'} className="h-5 w-6" />Shortlist</>}
       </NavLink>
-      <NavLink to="/copilot" className={link}><Icon name="copilot" />IA</NavLink>
       <button type="button" onClick={onMenu} aria-haspopup="dialog" className={cx(item, 'text-muted')}><span className="relative"><Icon name="menu" />{toSee > 0 && <i aria-hidden="true" className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent" />}</span>Menu</button>
     </nav>
   )
@@ -268,7 +269,7 @@ function AlertBell() {
             </>
           ) : (
             <p className="mt-2 text-note text-muted">
-              {status === 'error' ? 'Les alertes n’ont pas pu être chargées.' : 'Rien n’a bougé dans votre shortlist au-delà de vos seuils.'}
+              {status === 'error' ? 'Les alertes n’ont pas pu être chargées.' : 'Rien de neuf. Buts, cartons, prochains matchs et changements de valeur arrivent ici.'}
             </p>
           )}
         </section>

@@ -27,6 +27,10 @@ const nth = (minute: number) => (minute === 1 ? '1re' : `${num(minute)}e`)
 export function sentence(a: AlertItem): string {
   const m = a.match
   if (!m) return a.message ?? ''
+  if (a.kind === 'RESULT') {
+    const [mine, theirs] = m.atHome ? [m.homeGoals ?? 0, m.awayGoals ?? 0] : [m.awayGoals ?? 0, m.homeGoals ?? 0]
+    return `${mine > theirs ? 'Victoire' : mine < theirs ? 'Défaite' : 'Match nul'} ${num(mine)}–${num(theirs)} contre ${opponent(m)}, ${dayName(new Date(`${m.day}T12:00`))}`
+  }
   if (a.kind === 'MATCH') return `${m.atHome ? 'Reçoit' : 'Se déplace chez'} ${opponent(m)} ${when(m)}`
   const what = a.kind === 'GOAL' ? 'But' : a.kind === 'YELLOW' ? 'Carton jaune' : 'Expulsé'
   return `${what} à la ${nth(m.minute ?? 0)} contre ${opponent(m)}`

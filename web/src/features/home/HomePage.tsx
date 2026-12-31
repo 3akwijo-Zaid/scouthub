@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { missionOf } from '@/features/auth/missions'
 import { useSession } from '@/features/auth/session'
 import type { Role, User } from '@/features/auth/types'
+import { Coming } from '@/features/matches/Coming'
+import { FirstTimes } from '@/features/matches/FirstTimes'
 import { RequestTicket } from '@/features/requests/RequestTicket'
 import { useRequests } from '@/features/requests/store'
 import { leavingSoon } from '@/features/mission/leaving'
@@ -94,6 +96,9 @@ function Workspace({ user }: { user: User }) {
           </div>
         </div>
       </Scene>
+
+      <Coming className="mt-14" title="Bientôt sur le terrain" />
+      {fan && <FirstTimes className="mt-16" />}
 
       {tickets.length > 0 && (
         <section aria-labelledby="demandes" className="mt-14">

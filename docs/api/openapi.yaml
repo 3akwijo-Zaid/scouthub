@@ -258,6 +258,8 @@ components:
         interceptionsP90: { type: number }
         dribblesP90:  { type: number }
         statsSeason:  { type: string, example: 2026-27, description: Season described by the per-90 stats and the minutes }
+        shirtNumber:  { type: integer }
+        estimatedValue: { type: integer, format: int64, description: "Estimate of FotMob in €, for the players who have no marketValue among others. Not the same measure" }
 
     PagedPlayers:
       type: object
@@ -1080,6 +1082,7 @@ paths:
         Mark out of 100: production (50, figures per 90 minutes ranked among the players of his line),
         playing time (35, share of his club's minutes) and precocity (15).
       parameters:
+        - { in: query, name: minAge, description: "Same value as maxAge for one exact age, worked out from today's date", schema: { type: integer, default: 0 } }
         - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 23, default: 18 } }
         - { in: query, name: minMinutes, schema: { type: integer, default: 180 } }
         - { in: query, name: position, schema: { type: string, enum: [Attack, Midfield, Defender, Goalkeeper] } }

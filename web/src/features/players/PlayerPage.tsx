@@ -6,6 +6,7 @@ import { STAR_AGE } from '@/features/heirs/heirs'
 import { MetricRadar, type RadarSeries } from '@/features/compare/MetricRadar'
 import { listReports, type ReportSummary } from '@/features/copilot/api'
 import { ObserveDialog } from '@/features/observations/ObserveDialog'
+import { Story } from '@/features/matches/Story'
 import { PlayerObservations } from '@/features/observations/PlayerObservations'
 import { AskButton } from '@/features/requests/AskButton'
 import { useRequests } from '@/features/requests/store'
@@ -159,7 +160,9 @@ export function PlayerPage() {
             { label: 'Nationalité', value: player.nationality },
             { label: 'Pied fort', value: player.foot ? FEET[player.foot.toLowerCase()] ?? player.foot : null },
             { label: 'Taille', value: player.heightCm ? `${player.heightCm} cm` : null },
-          ]} />
+            { label: 'Numéro', value: player.shirtNumber ?? null },
+            { label: player.marketValue == null ? 'Valeur estimée' : 'Valeur', value: player.marketValue ?? player.estimatedValue ? money(player.marketValue ?? player.estimatedValue) : null },
+          ].filter((f) => f.value != null)} />
           {twin && twin.player.id != null && (
             <Link to={`/twins?player=${player.id}&twin=${twin.player.id}`} className="group flex items-center gap-4 rounded-2xl bg-raised p-3 transition-colors hover:bg-accent hover:text-bg">
               <PlayerPhoto id={twin.player.id} name={twin.player.name} size="lg" className="ring-[3px] ring-accent transition-transform duration-300 group-hover:scale-110 group-hover:ring-bg" />
@@ -189,6 +192,7 @@ export function PlayerPage() {
         </div>
       </header>
 
+      <Story player={player} age={age} />
       <SeasonBySeason key={player.id} data={seasons} goalkeeper={isGoalkeeper(player)} />
 
       <div className="mt-12 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1fr)_19rem]">
@@ -355,12 +359,14 @@ function Value({ player }: { player: Player }) {
   return (
     <Section id="valeur" title="Valeur" actions={signal}>
       <StatRow className="sm:!gap-x-8" items={[
-        { label: 'Marché', value: money(player.marketValue) },
+        player.marketValue == null && player.estimatedValue ? { label: 'Estimation FotMob', value: money(player.estimatedValue) } : { label: 'Marché', value: money(player.marketValue) },
         { label: 'Notre estimation', value: valueRange(player.fairValue) },
       ]} />
       <p className="mt-3 text-note text-muted">
         {player.marketValue == null
-          ? 'Ce joueur est arrivé avec la saison en cours : sa valeur marchande n’est pas dans la base.'
+          ? player.estimatedValue
+            ? 'Il est arrivé avec la saison en cours : nous n’avons pas sa valeur Transfermarkt. Celle-ci vient de FotMob, qui la calcule autrement.'
+            : 'Ce joueur est arrivé avec la saison en cours : sa valeur marchande n’est pas dans la base.'
           : player.fairValue == null
           ? 'Pas d’estimation pour ce joueur : le service de prédiction n’a rien renvoyé.'
           : `Notre modèle estime ${money(player.fairValue)}, avec une grande marge d’erreur : il ignore le salaire, les blessures et la concurrence entre clubs. Nous ne disons « sous-évalué » ou « surévalué » que hors de cette fourchette. Valeur de marché du 30 juin 2025.`}

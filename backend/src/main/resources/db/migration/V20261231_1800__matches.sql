@@ -78,3 +78,8 @@ ALTER TABLE alerts
 CREATE UNIQUE INDEX idx_alerts_match ON alerts (user_id, player_id, kind, match_id, coalesce(minute, -1))
     WHERE match_id IS NOT NULL AND player_id IS NOT NULL;
 CREATE UNIQUE INDEX idx_alerts_team ON alerts (user_id, club_id, kind, match_id) WHERE player_id IS NULL;
+
+-- facts of the squad pages, loaded by ml/scripts/update_squads.py. The estimate is not a market value: it has its own column
+ALTER TABLE players
+    ADD COLUMN shirt_number        SMALLINT,
+    ADD COLUMN estimated_value_eur BIGINT;

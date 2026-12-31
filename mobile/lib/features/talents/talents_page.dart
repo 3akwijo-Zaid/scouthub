@@ -43,7 +43,7 @@ class _TalentsPageState extends State<TalentsPage> {
       _at = 0;
     });
     try {
-      final api = Services.of(context).api, page = await api.kept<Json>('/talents', query: {'maxAge': age, 'limit': 40});
+      final api = Services.of(context).api, page = await api.kept<Json>('/talents', query: {'minAge': age, 'maxAge': age, 'minMinutes': age < 18 ? 1 : 180, 'limit': 40});
       api.pocket?.know(page['talents'] as List);
       if (!mounted || age != _age) return;
       setState(() {
@@ -202,10 +202,10 @@ class _AgeDialState extends State<AgeDial> {
   @override
   Widget build(BuildContext context) => Semantics(
     slider: true,
-    label: 'Âge maximum',
-    value: '$_shown ans ou moins',
-    increasedValue: '${(_shown + 1).clamp(ages.first, ages.last)} ans ou moins',
-    decreasedValue: '${(_shown - 1).clamp(ages.first, ages.last)} ans ou moins',
+    label: 'Âge',
+    value: '$_shown ans',
+    increasedValue: '${(_shown + 1).clamp(ages.first, ages.last)} ans',
+    decreasedValue: '${(_shown - 1).clamp(ages.first, ages.last)} ans',
     onIncrease: () => _step(1),
     onDecrease: () => _step(-1),
     excludeSemantics: true,
@@ -214,7 +214,7 @@ class _AgeDialState extends State<AgeDial> {
       children: [
         _dial(),
         const SizedBox(height: 7),
-        Text('Joueurs de $_shown ans ou moins', style: type(14.5, weight: 600, color: Night.muted)),
+        Text('Joueurs de $_shown ans', style: type(14.5, weight: 600, color: Night.muted)),
       ],
     ),
   );
@@ -244,7 +244,7 @@ class _AgeDialState extends State<AgeDial> {
               children: [
                 for (final age in ages)
                   Expanded(
-                    child: Center(child: Text('$age', style: type(19, weight: 860, color: age == _shown ? Night.bg : age < _shown ? Night.accent : Night.muted))),
+                    child: Center(child: Text('$age', style: type(19, weight: 860, color: age == _shown ? Night.bg : Night.muted))),
                   ),
               ],
             ),

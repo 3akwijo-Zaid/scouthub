@@ -58,8 +58,10 @@ export interface PlayerSeasons {
   seasons: SeasonFigures[]
 }
 
-export async function getTalents(maxAge: number, filters: { position?: string; league?: string } = {}): Promise<TalentPage> {
-  return (await api.get<TalentPage>('/talents', { params: { maxAge, limit: 40, position: filters.position || undefined, league: filters.league || undefined } })).data
+/** Up to an age, or exactly that age. Very few play before 18: there, one minute is enough to be listed. */
+export async function getTalents(maxAge: number, filters: { position?: string; league?: string; exact?: boolean } = {}): Promise<TalentPage> {
+  const only = filters.exact ? { minAge: maxAge, minMinutes: maxAge < 18 ? 1 : 180 } : {}
+  return (await api.get<TalentPage>('/talents', { params: { ...only, maxAge, limit: 40, position: filters.position || undefined, league: filters.league || undefined } })).data
 }
 
 export async function getSeasons(playerId: number): Promise<PlayerSeasons> {

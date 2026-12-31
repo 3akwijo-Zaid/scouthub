@@ -67,6 +67,12 @@ public class Player {
     @Column(name = "market_value_eur")
     private Long marketValueEur;
 
+    @Column(name = "shirt_number")
+    private Short shirtNumber;
+
+    @Column(name = "estimated_value_eur")
+    private Long estimatedValueEur;
+
     @Column(name = "minutes")
     private Integer minutes;
 
@@ -133,6 +139,8 @@ public class Player {
     public String getLeague() { return league; }
     public LocalDate getContractExpiration() { return contractExpiration; }
     public Long getMarketValueEur() { return marketValueEur; }
+    public Short getShirtNumber() { return shirtNumber; }
+    public Long getEstimatedValueEur() { return estimatedValueEur; }
     public Integer getMinutes() { return minutes; }
     public String getStatsSeason() { return statsSeason; }
     public Double getGoalsP90() { return goalsP90; }
