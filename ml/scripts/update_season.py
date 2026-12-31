@@ -182,7 +182,14 @@ class PitchApi:
                 raise SystemExit("PITCHAPI_KEY est vide et la liste des matchs n'est pas dans data/season/cache. "
                                  "Clé gratuite : https://pitchapi.dev/get-api-key")
             return json.loads(gzip.decompress(file.read_bytes()))
-        data = self.get(path, **params)
+        try:
+            data = self.get(path, **params)
+        except httpx.TransportError:
+            if not file.exists():
+                raise SystemExit("PitchAPI est injoignable. Vérifiez la connexion, puis relancez.") from None
+            print("PitchAPI est injoignable : lecture des matchs déjà téléchargés.")
+            self.offline = True
+            return json.loads(gzip.decompress(file.read_bytes()))
         self.keep(file, data)
         return data
 
