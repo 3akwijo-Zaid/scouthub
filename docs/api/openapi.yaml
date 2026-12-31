@@ -590,6 +590,22 @@ components:
         tags:              { type: array, items: { type: string }, maxItems: 8 }
         note:              { type: [string, 'null'], maxLength: 2000 }
         statusChangedAt:   { type: string, format: date-time }
+        nextMatch:         { $ref: '#/components/schemas/MatchInfo' }
+    MatchInfo:
+      type: object
+      description: A match seen from one player
+      properties:
+        id:         { type: integer, format: int64 }
+        homeClubId: { type: integer, format: int64 }
+        home:       { type: string }
+        awayClubId: { type: integer, format: int64 }
+        away:       { type: string }
+        homeGoals:  { type: integer, description: Absent until the match is over }
+        awayGoals:  { type: integer }
+        day:        { type: string, format: date }
+        kickoff:    { type: string, format: date-time, description: Absent until the league sets the time }
+        atHome:     { type: boolean, description: His club receives }
+        minute:     { type: integer, description: 'Of the goal or the card' }
     AlertItem:
       type: object
       properties:
@@ -597,13 +613,14 @@ components:
         playerId:   { type: integer, format: int64 }
         playerName: { type: string }
         club:       { type: string }
-        kind:       { type: string, enum: [VALUE_UP, VALUE_DOWN, FORM_UP, FORM_DOWN] }
+        kind:       { type: string, enum: [VALUE_UP, VALUE_DOWN, FORM_UP, FORM_DOWN, GOAL, YELLOW, RED, MATCH] }
         message:    { type: string, example: "Valeur de X : 40 M€ → 48 M€ (+20 %)" }
         oldValue:   { type: number }
         newValue:   { type: number }
         changePct:  { type: number, description: "Absent for a form change from zero" }
         createdAt:  { type: string, format: date-time }
         read:       { type: boolean }
+        match:      { $ref: '#/components/schemas/MatchInfo', description: 'For GOAL, YELLOW, RED and MATCH' }
     AlertPage:
       type: object
       properties:

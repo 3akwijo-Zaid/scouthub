@@ -10,3 +10,5 @@
 `profile_2024_25.csv` : la saison 2024-25 des 1 708 joueurs dont l'identité est vérifiée, tirée de `data/processed/players_clean.csv` (totaux de la saison). Les 89 joueurs non vérifiés n'y sont pas.
 
 La saison 2025-26 et les statistiques détaillées de 2026-27 viennent de [PitchAPI](https://pitchapi.dev) (clé gratuite). Les matchs déjà téléchargés sont dans `cache/` : la commande `python scripts/update_season.py pitchapi` les charge sans clé. Avec une clé, elle ajoute les matchs joués depuis. Les fichiers `calendar_*` (quel match, quelle saison, quels clubs) ont été reconstruits à partir des effectifs : chaque club y a bien ses 34 ou 38 matchs de 2025-26.
+
+`calendar_2026_27.csv` : les 1 752 matchs de la saison, tirés d'[openfootball](https://github.com/openfootball/football.json) (domaine public), copie du 31/12/2026. Heures en UTC ; vides quand la ligue ne les a pas encore fixées. `python scripts/update_matches.py` y ajoute les résultats, les buts et les cartons de PitchAPI. Contrôle : sur 251 matchs dont openfootball donne le score, 250 sont identiques.

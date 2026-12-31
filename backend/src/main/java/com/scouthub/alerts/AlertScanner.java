@@ -28,6 +28,7 @@ public class AlertScanner {
             changed += batch.changed();
             created += batch.alertsCreated();
         } while (batch.changed() == AlertService.SCAN_BATCH);
+        created += service.scanMatches();
         int published = outbox.publishPending();
         return new ScanResult(service.countWatches(), changed, created, published);
     }

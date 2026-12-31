@@ -30,6 +30,15 @@ public final class AlertDtos {
             @Size(max = 2000, message = "La note ne doit pas dépasser 2 000 caractères.") String note) {
     }
 
+    /**
+     * A match seen from one player. {@code atHome}: his club receives. {@code kickoff} is absent until the league sets the
+     * time, the goals until the match is over, {@code minute} when nothing happened in it (a match to come).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record MatchInfo(long id, long homeClubId, String home, long awayClubId, String away, Integer homeGoals,
+                            Integer awayGoals, LocalDate day, OffsetDateTime kickoff, boolean atHome, Integer minute) {
+    }
+
     /** A followed player, with what changed since the user started following him. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record WatchItem(
@@ -51,7 +60,8 @@ public final class AlertDtos {
             String priority,
             List<String> tags,
             String note,
-            OffsetDateTime statusChangedAt) {
+            OffsetDateTime statusChangedAt,
+            MatchInfo nextMatch) {
 
         /** Kept so older callers/tests can build an item without the pipeline fields. */
         public WatchItem(long playerId, String name, String position, String club, Integer age, Long marketValue,
@@ -59,7 +69,7 @@ public final class AlertDtos {
                          int valueThresholdPct, OffsetDateTime followedAt) {
             this(playerId, name, position, club, null, age, marketValue, followedValue, valueChangePct, form,
                     followedForm, valueThresholdPct, followedAt, null, "TO_WATCH", "MEDIUM", List.of(), null,
-                    followedAt);
+                    followedAt, null);
         }
     }
 
@@ -75,7 +85,14 @@ public final class AlertDtos {
             Double newValue,
             Double changePct,
             OffsetDateTime createdAt,
-            boolean read) {
+            boolean read,
+            MatchInfo match) {
+
+        /** An alert about his value or his form: no match. */
+        public AlertItem(long id, long playerId, String playerName, String club, AlertKind kind, String message,
+                         Double oldValue, Double newValue, Double changePct, OffsetDateTime createdAt, boolean read) {
+            this(id, playerId, playerName, club, kind, message, oldValue, newValue, changePct, createdAt, read, null);
+        }
     }
 
     public record AlertPage(List<AlertItem> content, long totalItems, int page, int pageSize, long unread) {
