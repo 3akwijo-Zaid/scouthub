@@ -124,8 +124,8 @@ Future<ReportPage> listReports(ApiClient api, {String? q, int? playerId, int pag
 
 Future<ReportDetail> getReport(ApiClient api, int id) => api.get<Json>('/reports/$id').then(ReportDetail.fromJson);
 
-Future<CopilotAnswer> askCopilot(ApiClient api, String question) =>
-    api.post<Json>('/copilot/ask', {'question': question}).then(CopilotAnswer.fromJson);
+Future<CopilotAnswer> askCopilot(ApiClient api, {required String question, int? playerId}) =>
+    api.post<Json>('/copilot/ask', {'question': question, if (playerId != null) 'playerId': playerId}).then(CopilotAnswer.fromJson);
 
 /// The chat provider behind the Copilot: "ollama" or "groq", switchable until the backend restarts.
 class CopilotProvider {

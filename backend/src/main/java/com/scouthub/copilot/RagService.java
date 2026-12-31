@@ -4,11 +4,14 @@ import com.scouthub.copilot.RagRepository.RetrievedChunk;
 import com.scouthub.copilot.dto.CopilotAnswer;
 import com.scouthub.copilot.dto.CopilotSource;
 import com.scouthub.copilot.dto.CreateReportRequest;
+import com.scouthub.copilot.dto.CopilotQuestion;
 import com.scouthub.copilot.dto.PagedReports;
 import com.scouthub.copilot.dto.ReportCreated;
 import com.scouthub.copilot.dto.ReportDetail;
 import com.scouthub.copilot.dto.ReportSummary;
 import com.scouthub.players.PlayerNotFoundException;
+import com.scouthub.players.PlayerService;
+import com.scouthub.players.dto.PlayerDto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,15 +59,17 @@ public class RagService {
     private final RagRepository repository;
     private final OllamaClient ollama;
     private final ChatClient chat;
+    private final PlayerService players;
     private final int topK;
     private final double minScore;
 
-    public RagService(RagRepository repository, OllamaClient ollama, ChatClient chat,
+    public RagService(RagRepository repository, OllamaClient ollama, ChatClient chat, PlayerService players,
                       @Value("${scouthub.rag.top-k:5}") int topK,
                       @Value("${scouthub.rag.min-score:0.6}") double minScore) {
         this.repository = repository;
         this.ollama = ollama;
         this.chat = chat;
+        this.players = players;
         this.topK = Math.max(1, Math.min(topK, 20));
         this.minScore = Double.isFinite(minScore) ? Math.max(-1.0, Math.min(1.0, minScore)) : 0.0;
     }
@@ -190,8 +195,8 @@ public class RagService {
     }
 
     /** Retrieves the closest relevant report chunks and asks the chat model to answer from them only. */
-    public CopilotAnswer ask(String question) {
-        String q = question.trim();
+    public CopilotAnswer ask(CopilotQuestion request) {
+        String q = request.question().trim();
         float[] questionEmbedding = checkedEmbedding(ollama.embed(q));
         List<RetrievedChunk> candidates = repository.findNearest(RagRepository.vectorLiteral(questionEmbedding), topK);
         if (candidates.isEmpty()) {
@@ -210,6 +215,33 @@ public class RagService {
             context.append('[').append(i + 1).append("] ")
                     .append(hit.title()).append(" (rapport #").append(hit.reportId()).append(")\n")
                     .append(hit.content()).append("\n\n");
+        }
+
+        Long playerId = request.playerId();
+        if (playerId != null) {
+            try {
+                PlayerDto p = players.get(playerId);
+                context.append("--- Statistiques du joueur ---\n");
+                context.append("Nom : ").append(p.name()).append("\n");
+                if (p.position() != null) context.append("Poste : ").append(p.position()).append("\n");
+                if (p.subPosition() != null) context.append("Poste précis : ").append(p.subPosition()).append("\n");
+                if (p.club() != null) context.append("Club : ").append(p.club()).append("\n");
+                if (p.league() != null) context.append("Championnat : ").append(p.league()).append("\n");
+                if (p.age() != null) context.append("Âge : ").append(p.age()).append(" ans\n");
+                if (p.minutes() != null) context.append("Minutes jouées : ").append(p.minutes()).append("\n");
+                if (p.goalsP90() != null) context.append("Buts / 90 : ").append(String.format("%.2f", p.goalsP90())).append("\n");
+                if (p.assistsP90() != null) context.append("Passes décisives / 90 : ").append(String.format("%.2f", p.assistsP90())).append("\n");
+                if (p.xgP90() != null) context.append("xG / 90 : ").append(String.format("%.2f", p.xgP90())).append("\n");
+                if (p.progPassesP90() != null) context.append("Passes progressives / 90 : ").append(String.format("%.2f", p.progPassesP90())).append("\n");
+                if (p.progCarriesP90() != null) context.append("Portées progressives / 90 : ").append(String.format("%.2f", p.progCarriesP90())).append("\n");
+                if (p.tacklesP90() != null) context.append("Tacles / 90 : ").append(String.format("%.2f", p.tacklesP90())).append("\n");
+                if (p.interceptionsP90() != null) context.append("Interceptions / 90 : ").append(String.format("%.2f", p.interceptionsP90())).append("\n");
+                if (p.dribblesP90() != null) context.append("Dribbles réussis / 90 : ").append(String.format("%.2f", p.dribblesP90())).append("\n");
+                if (p.statsSeason() != null) context.append("Saison des stats : ").append(p.statsSeason()).append("\n");
+                context.append("\n");
+            } catch (PlayerNotFoundException ignored) {
+                // ignore missing playerId
+            }
         }
         List<CopilotSource> sources = new ArrayList<>(hits.size());
         for (int i = 0; i < hits.size(); i++) {

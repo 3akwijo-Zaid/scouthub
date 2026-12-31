@@ -2,9 +2,11 @@ package com.scouthub.copilot;
 
 import com.scouthub.copilot.RagRepository.RetrievedChunk;
 import com.scouthub.copilot.dto.CopilotAnswer;
+import com.scouthub.copilot.dto.CopilotQuestion;
 import com.scouthub.copilot.dto.CreateReportRequest;
 import com.scouthub.copilot.dto.ReportCreated;
 import com.scouthub.players.PlayerNotFoundException;
+import com.scouthub.players.PlayerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -42,11 +48,15 @@ class RagServiceTest {
     @Mock
     private OllamaClient ollama;
 
+    @Mock
+    private PlayerService players;
+
     private RagService service;
 
     @BeforeEach
     void setUp() {
-        service = new RagService(repository, ollama, ollama::chat, 3, 0.0);
+        service = new RagService(repository, ollama, ollama::chat, players, 3, 0.0);
+        lenient().when(players.get(anyLong())).thenThrow(new PlayerNotFoundException(0L));
     }
 
     private static float[] vector(float value) {
@@ -135,7 +145,7 @@ class RagServiceTest {
                 new RetrievedChunk(8L, "Note divers", null, "Un autre passage   avec\ndes espaces.", 0.8)));
         when(ollama.chat(anyString(), anyString())).thenReturn("Le rapport [1] dit qu'il presse haut.");
 
-        CopilotAnswer answer = service.ask("  Qui presse le mieux ?  ");
+        CopilotAnswer answer = service.ask(new CopilotQuestion("  Qui presse le mieux ?  "));
 
         assertEquals("Le rapport [1] dit qu'il presse haut.", answer.answer());
         assertEquals(2, answer.sources().size());
@@ -160,7 +170,7 @@ class RagServiceTest {
         when(ollama.embed("Une question ?")).thenReturn(vector(0.4f));
         when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of());
 
-        CopilotAnswer answer = service.ask("Une question ?");
+        CopilotAnswer answer = service.ask(new CopilotQuestion("Une question ?"));
 
         assertTrue(answer.answer().contains("Aucun rapport"));
         assertTrue(answer.sources().isEmpty());
@@ -171,7 +181,7 @@ class RagServiceTest {
     void ollamaFailureWhileAskingBecomesUnavailable() {
         when(ollama.embed(anyString())).thenThrow(new LlmUnavailableException("down"));
 
-        assertThrows(LlmUnavailableException.class, () -> service.ask("Question"));
+        assertThrows(LlmUnavailableException.class, () -> service.ask(new CopilotQuestion("Question")));
     }
 
     @Test
@@ -181,7 +191,7 @@ class RagServiceTest {
                 .thenReturn(List.of(new RetrievedChunk(1L, "T", null, "C", 0.5)));
         when(ollama.chat(anyString(), anyString())).thenThrow(new LlmUnavailableException("down"));
 
-        assertThrows(LlmUnavailableException.class, () -> service.ask("Question"));
+        assertThrows(LlmUnavailableException.class, () -> service.ask(new CopilotQuestion("Question")));
     }
 
     @Test
@@ -195,13 +205,13 @@ class RagServiceTest {
 
     @Test
     void topKLimitsAreClamped() {
-        RagService low = new RagService(repository, ollama, ollama::chat, 0, 0.0);
-        RagService high = new RagService(repository, ollama, ollama::chat, 999, 0.0);
+        RagService low = new RagService(repository, ollama, ollama::chat, players, 0, 0.0);
+        RagService high = new RagService(repository, ollama, ollama::chat, players, 999, 0.0);
         when(ollama.embed(anyString())).thenReturn(vector(0.1f));
         when(repository.findNearest(anyString(), anyInt())).thenReturn(List.of());
 
-        low.ask("q");
-        high.ask("q");
+        low.ask(new CopilotQuestion("q"));
+        high.ask(new CopilotQuestion("q"));
 
         verify(repository).findNearest(anyString(), eq(1));
         verify(repository).findNearest(anyString(), eq(20));
@@ -209,13 +219,13 @@ class RagServiceTest {
 
     @Test
     void offTopicQuestionBelowMinScoreSkipsChatAndReturnsNoRelevantMessage() {
-        RagService strict = new RagService(repository, ollama, ollama::chat, 3, 0.6);
+        RagService strict = new RagService(repository, ollama, ollama::chat, players, 3, 0.6);
         when(ollama.embed("Quelle est la capitale de la France ?")).thenReturn(vector(0.25f));
         when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
                 new RetrievedChunk(7L, "Hakimi", 42L, "Presse haut.", 0.57),
                 new RetrievedChunk(8L, "El Kaabi", 44L, "Fort dans les airs.", 0.52)));
 
-        CopilotAnswer answer = strict.ask("Quelle est la capitale de la France ?");
+        CopilotAnswer answer = strict.ask(new CopilotQuestion("Quelle est la capitale de la France ?"));
 
         assertTrue(answer.answer().contains("assez pertinent"), answer.answer());
         assertTrue(answer.sources().isEmpty());
@@ -224,14 +234,14 @@ class RagServiceTest {
 
     @Test
     void dropsLowScoreCandidatesAndKeepsOnlyRelevantSources() {
-        RagService strict = new RagService(repository, ollama, ollama::chat, 3, 0.6);
+        RagService strict = new RagService(repository, ollama, ollama::chat, players, 3, 0.6);
         when(ollama.embed("Qui presse haut ?")).thenReturn(vector(0.3f));
         when(repository.findNearest(anyString(), eq(3))).thenReturn(List.of(
                 new RetrievedChunk(7L, "Hakimi", 42L, "Presse très haut.", 0.71),
                 new RetrievedChunk(9L, "Note cuisine", null, "Recette de couscous.", 0.55)));
         when(ollama.chat(anyString(), anyString())).thenReturn("Hakimi presse haut [1].");
 
-        CopilotAnswer answer = strict.ask("Qui presse haut ?");
+        CopilotAnswer answer = strict.ask(new CopilotQuestion("Qui presse haut ?"));
 
         assertEquals("Hakimi presse haut [1].", answer.answer());
         assertEquals(1, answer.sources().size());
@@ -246,13 +256,13 @@ class RagServiceTest {
 
     @Test
     void scoreEqualToMinScoreIsAccepted() {
-        RagService strict = new RagService(repository, ollama, ollama::chat, 3, 0.6);
+        RagService strict = new RagService(repository, ollama, ollama::chat, players, 3, 0.6);
         when(ollama.embed("q")).thenReturn(vector(0.3f));
         when(repository.findNearest(anyString(), eq(3)))
                 .thenReturn(List.of(new RetrievedChunk(7L, "T", null, "C", 0.6)));
         when(ollama.chat(anyString(), anyString())).thenReturn("ok [1]");
 
-        CopilotAnswer answer = strict.ask("q");
+        CopilotAnswer answer = strict.ask(new CopilotQuestion("q"));
 
         assertEquals(1, answer.sources().size());
         verify(ollama).chat(anyString(), anyString());
@@ -266,7 +276,7 @@ class RagServiceTest {
                 new RetrievedChunk(8L, "El Kaabi", 44L, "Fort dans les airs.", 0.72)));
         when(ollama.chat(anyString(), anyString())).thenReturn("Hakimi presse haut.");
 
-        CopilotAnswer answer = service.ask("Qui presse ?");
+        CopilotAnswer answer = service.ask(new CopilotQuestion("Qui presse ?"));
 
         assertEquals("Hakimi presse haut.\n\nSources : [1] Hakimi ; [2] El Kaabi", answer.answer());
         assertEquals(2, answer.sources().size());
@@ -279,7 +289,7 @@ class RagServiceTest {
                 new RetrievedChunk(7L, "Hakimi", 42L, "Presse haut.", 0.91)));
         when(ollama.chat(anyString(), anyString())).thenReturn("Selon [9], Hakimi presse haut.");
 
-        CopilotAnswer answer = service.ask("Qui presse ?");
+        CopilotAnswer answer = service.ask(new CopilotQuestion("Qui presse ?"));
 
         assertTrue(answer.answer().endsWith("Sources : [1] Hakimi"), answer.answer());
         assertTrue(answer.answer().startsWith("Selon [9], Hakimi presse haut."));

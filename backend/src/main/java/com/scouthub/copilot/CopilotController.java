@@ -30,7 +30,7 @@ public class CopilotController {
     @PostMapping("/ask")
     @Operation(summary = "Poser une question au Copilot (contexte = rapports les plus proches)")
     public CopilotAnswer ask(@Valid @RequestBody CopilotQuestion question) {
-        return service.ask(question.question());
+        return service.ask(question);
     }
 
     @GetMapping("/provider")

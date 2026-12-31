@@ -2,6 +2,7 @@ package com.scouthub.copilot;
 
 import com.scouthub.common.ApiExceptionHandler;
 import com.scouthub.copilot.dto.CopilotAnswer;
+import com.scouthub.copilot.dto.CopilotQuestion;
 import com.scouthub.copilot.dto.CopilotSource;
 import com.scouthub.copilot.dto.CreateReportRequest;
 import com.scouthub.copilot.dto.PagedReports;
@@ -102,7 +103,7 @@ class CopilotControllerTest {
     @Test
     @WithMockUser
     void asksCopilotAndReturnsAnswerWithSources() throws Exception {
-        when(service.ask("Qui presse le mieux ?")).thenReturn(new CopilotAnswer(
+        when(service.ask(new CopilotQuestion("Qui presse le mieux ?"))).thenReturn(new CopilotAnswer(
                 "Le rapport [1] le dit.",
                 List.of(new CopilotSource(1, 7L, "Hakimi", 42L, 0.91, "Extrait"))));
 
@@ -120,7 +121,7 @@ class CopilotControllerTest {
     @Test
     @WithMockUser
     void sourceWithoutPlayerOmitsPlayerId() throws Exception {
-        when(service.ask("q")).thenReturn(new CopilotAnswer("a",
+        when(service.ask(new CopilotQuestion("q"))).thenReturn(new CopilotAnswer("a",
                 List.of(new CopilotSource(1, 7L, "Note", null, 0.5, "Extrait"))));
 
         mvc.perform(post("/copilot/ask").contentType(MediaType.APPLICATION_JSON)
@@ -141,7 +142,7 @@ class CopilotControllerTest {
     @Test
     @WithMockUser
     void ollamaDownOnAskReturns503() throws Exception {
-        when(service.ask(eq("q"))).thenThrow(new LlmUnavailableException("Ollama est indisponible."));
+        when(service.ask(eq(new CopilotQuestion("q")))).thenThrow(new LlmUnavailableException("Ollama est indisponible."));
 
         mvc.perform(post("/copilot/ask").contentType(MediaType.APPLICATION_JSON)
                         .with(csrf()).content("{\"question\":\"q\"}"))

@@ -87,16 +87,14 @@ export function CopilotPage() {
     if (!clean || asking) return
     setAsking(true); setAskError('')
     try {
-      const [answer, players] = await Promise.all([
-        askCopilot(clean),
-        mentionedPlayers(clean).catch(() => [] as PlayerHit[]),
-      ])
+      const detected = await mentionedPlayers(clean).catch(() => [] as PlayerHit[])
+      const answer = await askCopilot(clean, detected[0]?.id)
       const existing = threadId ? threads.find((t) => t.id === threadId) : null
       const id = existing?.id ?? `t${Date.now()}`
       const title = existing?.title && existing.messages.length > 0 ? existing.title : clean.slice(0, 60)
       const next: Thread = existing
-        ? { ...existing, messages: [...existing.messages, { q: clean, a: answer, players }] }
-        : { id, title, createdAt: new Date().toISOString(), messages: [{ q: clean, a: answer, players }] }
+        ? { ...existing, messages: [...existing.messages, { q: clean, a: answer, players: detected }] }
+        : { id, title, createdAt: new Date().toISOString(), messages: [{ q: clean, a: answer, players: detected }] }
       setThreads((prev) => [next, ...prev.filter((t) => t.id !== id)].slice(0, 20))
       setThreadId(id)
       setQuestion('')

@@ -244,10 +244,10 @@ class _CopilotPageState extends State<CopilotPage> {
       _askError = '';
     });
     try {
-      final answerFuture = askCopilot(_api, clean);
       final playersFuture = playersInQuestion(_api, clean).catchError((_) => <Player>[]);
-      final answer = await answerFuture;
       final players = await playersFuture;
+      final answerFuture = askCopilot(_api, question: clean, playerId: players.isNotEmpty ? players.first.id : null);
+      final answer = await answerFuture;
       if (!mounted) return;
       final existing = _thread;
       final id = existing?.id ?? 't${DateTime.now().microsecondsSinceEpoch}';

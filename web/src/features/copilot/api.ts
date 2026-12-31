@@ -57,8 +57,8 @@ export async function getReport(id: number): Promise<ReportDetail> {
   return data
 }
 
-export async function askCopilot(question: string): Promise<CopilotAnswer> {
-  const { data } = await api.post<CopilotAnswer>('/copilot/ask', { question })
+export async function askCopilot(question: string, playerId?: number): Promise<CopilotAnswer> {
+  const { data } = await api.post<CopilotAnswer>('/copilot/ask', { question, playerId })
   return data
 }
 
