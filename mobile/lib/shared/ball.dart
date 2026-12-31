@@ -56,7 +56,8 @@ final Turn ballAtRest = (_unit((0.86, 0.1, 0.5)), _unit((-0.28, 0.91, 0.3)), _un
 /// Turns the ball by [angle] around an axis of the screen (x right, y down, z towards the reader).
 Turn turned(Turn m, Vec axis, double angle) {
   if (angle == 0) return m;
-  final (x, y, z) = _unit(axis), c = cos(angle), s = sin(angle), k = 1 - c;
+  final (x, y, z) = _unit(axis);
+  final c = cos(angle), s = sin(angle), k = 1 - c;
   final rows = [(c + x * x * k, x * y * k - z * s, x * z * k + y * s), (y * x * k + z * s, c + y * y * k, y * z * k - x * s)];
   Vec times(Vec row) => (
     _dot(row, (m.$1.$1, m.$2.$1, m.$3.$1)),
