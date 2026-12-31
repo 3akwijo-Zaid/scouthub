@@ -86,8 +86,14 @@ et 2026-27, dont les matchs déjà téléchargés sont dans `ml/data/season/cach
 
 ```bash
 docker compose exec ml python scripts/update_season.py pitchapi     # les trois saisons et le profil de chaque joueur
+docker compose exec ml python scripts/update_squads.py             # photo, poste, taille et valeur estimée des nouveaux joueurs
+docker compose exec ml python scripts/update_matches.py            # matchs, buts, cartons : page Matchs et alertes
 docker compose restart ml backend
 ```
+
+Avec une clé PitchAPI, `python scripts/update_matches.py --watch 900` ajoute les matchs terminés tous les quarts d'heure. Pour voir
+l'annonce d'un but à la connexion, charger les suivis de démonstration :
+`docker compose exec -T postgres psql -U scouthub -d scouthub < infra/demo/suivis.sql`.
 
 Pour ajouter les matchs joués depuis, créer une [clé gratuite](https://pitchapi.dev/get-api-key), la mettre dans `PITCHAPI_KEY`
 (`.env`), lancer `docker compose up -d ml`, puis la même commande. Ensuite, `python scripts/train_galaxy.py --database` recalcule
