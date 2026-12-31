@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api_client.dart';
 import '../../core/format.dart' as f;
@@ -190,11 +191,24 @@ class PlayersPage extends StatelessWidget {
   const PlayersPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const SafeArea(
+  Widget build(BuildContext context) => SafeArea(
     bottom: false,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [Padding(padding: EdgeInsets.fromLTRB(18, 10, 18, 14), child: StretchTitle('Joueurs', size: 34)), Expanded(child: PlayerSearch())],
+      children: [
+        Padding(
+          // the right corner belongs to the account
+          padding: const EdgeInsets.fromLTRB(18, 10, 66, 10),
+          child: Row(
+            children: [
+              const Expanded(child: StretchTitle('Joueurs', size: 34)),
+              IconButton(tooltip: 'Player Galaxy', onPressed: () => context.push('/galaxy'), icon: const Icon(Icons.scatter_plot_rounded, color: Night.accent, size: 28)),
+              IconButton(tooltip: 'Le onze d’un club', onPressed: () => context.push('/clubs'), icon: const Icon(Icons.stadium_rounded, color: Night.accent, size: 28)),
+            ],
+          ),
+        ),
+        const Expanded(child: PlayerSearch()),
+      ],
     ),
   );
 }

@@ -34,22 +34,53 @@ class TwinPage extends StatelessWidget {
               text: 'Aucun joueur d’un autre club n’a un profil assez proche cette saison.',
               action: FilledButton(onPressed: () => context.pop(), child: const Text('Revenir à sa fiche')),
             )
-          : _Duel(result: result, twin: result.twin!),
+          : Duel(
+              left: result.target,
+              right: result.twin!.player,
+              gaps: result.twin!.gaps,
+              strengths: result.strengths,
+              header: _score(context, result.twin!),
+              actions: [
+                FilledButton.icon(onPressed: () => showShareCard(context, result), icon: const Icon(Icons.ios_share_rounded), label: const Text('Partager')),
+                OutlinedButton(onPressed: () => context.push('/joueurs/${result.twin!.player.id}'), child: Text(isHeir(result) ? 'Voir sa relève' : 'Voir son Twin')),
+              ],
+            ),
     ),
+  );
+
+  Widget _score(BuildContext context, Twin twin) => Row(
+    children: [
+      TweenAnimationBuilder<double>(
+        tween: Tween(begin: calm(context) ? twin.score : 0, end: twin.score),
+        duration: const Duration(milliseconds: 1100),
+        curve: Curves.easeOutCubic,
+        builder: (_, score, _) => Text('${f.decimal(score, 0)} %', style: display(58, color: Night.accent, width: 100)),
+      ),
+      const SizedBox(width: 16),
+      Expanded(child: Text('de profil commun. Personne ne lui ressemble plus dans un autre club.', style: type(15, color: Night.muted, height: 1.4))),
+    ],
   );
 }
 
-class _Duel extends StatefulWidget {
-  const _Duel({required this.result, required this.twin});
+/// The poster cut in two and the figures under it, for any two players.
+class Duel extends StatefulWidget {
+  const Duel({super.key, required this.left, required this.right, required this.gaps, required this.header, required this.actions, this.strengths = const []});
 
-  final TwinResult result;
-  final Twin twin;
+  final Player left, right;
+  final List<Gap> gaps;
+
+  /// Keys of the figures that make the first one special.
+  final List<String> strengths;
+  final Widget header;
+
+  /// Two buttons at the bottom.
+  final List<Widget> actions;
 
   @override
-  State<_Duel> createState() => _DuelState();
+  State<Duel> createState() => _DuelState();
 }
 
-class _DuelState extends State<_Duel> with SingleTickerProviderStateMixin {
+class _DuelState extends State<Duel> with SingleTickerProviderStateMixin {
   static const _edge = 0.06;
 
   /// Part of the width that belongs to the player: 1 is him alone, 0 is his twin alone.
@@ -82,37 +113,25 @@ class _DuelState extends State<_Duel> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final twin = widget.twin, his = widget.result.target;
+    final his = widget.left, twin = widget.right;
     return Stack(
       children: [
         ListView(
           padding: EdgeInsets.only(bottom: 110 + MediaQuery.paddingOf(context).bottom),
           children: [
-            SizedBox(height: (MediaQuery.sizeOf(context).height * 0.54).clamp(320, 560), child: _faces(his, twin.player)),
+            SizedBox(height: (MediaQuery.sizeOf(context).height * 0.54).clamp(320, 560), child: _faces(his, twin)),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const OfflineNote(),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: calm(context) ? twin.score : 0, end: twin.score),
-                        duration: const Duration(milliseconds: 1100),
-                        curve: Curves.easeOutCubic,
-                        builder: (_, score, _) => Text('${f.decimal(score, 0)} %', style: display(58, color: Night.accent, width: 100)),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(child: Text('de profil commun. Personne ne lui ressemble plus dans un autre club.', style: type(15, color: Night.muted, height: 1.4))),
-                    ],
-                  ),
+                  widget.header,
                   const SectionTitle('Chiffre contre chiffre', note: 'Par 90 minutes. Déplacez la ligne entre les deux visages.'),
-                  for (final (i, g) in twin.gaps.indexed)
+                  for (final (i, g) in widget.gaps.indexed)
                     Rise(
                       order: i.clamp(0, 6),
-                      child: _Row(line: _line, label: g.label, mine: g.mine, his: g.his, strong: widget.result.strengths.contains(g.key), names: (his.name, twin.player.name)),
+                      child: _Row(line: _line, label: g.label, mine: g.mine, his: g.his, strong: widget.strengths.contains(g.key), names: (his.name, twin.name)),
                     ),
                 ],
               ),
@@ -138,15 +157,7 @@ class _DuelState extends State<_Duel> with SingleTickerProviderStateMixin {
                 padding: const EdgeInsets.fromLTRB(18, 26, 18, 12),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => showShareCard(context, widget.result),
-                        icon: const Icon(Icons.ios_share_rounded),
-                        label: const Text('Partager'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: OutlinedButton(onPressed: () => context.push('/joueurs/${twin.player.id}'), child: Text(isHeir(widget.result) ? 'Voir sa relève' : 'Voir son Twin'))),
+                    for (final (i, action) in widget.actions.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: action)],
                   ],
                 ),
               ),

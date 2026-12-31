@@ -13,8 +13,12 @@ import '../../shared/widgets.dart';
 import 'formations.dart';
 
 /// The followed players as a team, made by hand: carried from the touchline to the grass, swapped, sent back.
+/// With [squad], the players of a real [club], the most used first: a team to look at and to change, not kept.
 class ElevenPage extends StatefulWidget {
-  const ElevenPage({super.key});
+  const ElevenPage({super.key, this.club, this.squad});
+
+  final String? club;
+  final List<Player>? squad;
 
   @override
   State<ElevenPage> createState() => _ElevenPageState();
@@ -37,6 +41,13 @@ class _ElevenPageState extends State<ElevenPage> {
     super.didChangeDependencies();
     if (_ready) return;
     _ready = true;
+    if (widget.squad != null) {
+      _squad = {for (final p in widget.squad!) p.id: p};
+      _formation = usualFormation(widget.squad!);
+      _team = firstEleven(_slots, widget.squad!);
+      _wheel = PageController(initialPage: _names.indexOf(_formation), viewportFraction: 0.42);
+      return;
+    }
     final services = Services.of(context), pocket = services.api.pocket;
     final known = {for (final p in pocket?.players() ?? const <Player>[]) p.id: p};
     _squad = {
@@ -62,7 +73,9 @@ class _ElevenPageState extends State<ElevenPage> {
     super.dispose();
   }
 
-  void _keep() => Services.of(context).api.pocket?.keep(_kept, {'formation': _formation, 'team': _team});
+  void _keep() {
+    if (widget.squad == null) Services.of(context).api.pocket?.keep(_kept, {'formation': _formation, 'team': _team});
+  }
 
   void _turnTo(int page) {
     final name = _names[page % _names.length];
@@ -121,7 +134,7 @@ class _ElevenPageState extends State<ElevenPage> {
     }
     final bench = _bench;
     if (bench.isEmpty) {
-      toast(context, 'Tout le monde joue déjà. Suivez d’autres joueurs pour ce poste : ${f.role(_slots[slot].role).toLowerCase()}.');
+      toast(context, 'Tout le monde joue déjà. ${widget.squad == null ? 'Suivez d’autres joueurs pour ce poste' : 'Personne d’autre dans l’effectif'} : ${f.role(_slots[slot].role).toLowerCase()}.');
     } else {
       toast(context, 'Portez un joueur du banc jusqu’à ce maillot.');
     }
@@ -144,7 +157,9 @@ class _ElevenPageState extends State<ElevenPage> {
               child: Row(
                 children: [
                   IconButton(tooltip: 'Retour', onPressed: () => context.canPop() ? context.pop() : context.go('/suivis'), icon: const Icon(Icons.arrow_back_rounded)),
-                  const Expanded(child: StretchTitle('Votre onze', size: 28)),
+                  Expanded(child: StretchTitle(widget.club ?? 'Votre onze', size: 28, maxLines: 1)),
+                  IconButton(tooltip: widget.club == null ? 'Voir le onze d’un club' : 'Changer de club', onPressed: () => widget.club == null ? context.push('/clubs') : context.pushReplacement('/clubs'), icon: const Icon(Icons.shield_rounded, color: Night.accent)),
+                  const SizedBox(width: 6),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [

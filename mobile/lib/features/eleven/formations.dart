@@ -50,6 +50,26 @@ List<int?> firstEleven(List<Slot> slots, List<Player> squad) {
   return team;
 }
 
+/// The formation that puts the most used players on the pitch: a guess. [squad]: the most used first.
+String usualFormation(List<Player> squad) {
+  final order = {for (final (i, p) in squad.indexed) p.id: i};
+  var best = formations.keys.first, least = double.infinity;
+  for (final MapEntry(:key, value: slots) in formations.entries) {
+    final team = firstEleven(slots, squad);
+    var cost = 0.0;
+    for (final (i, id) in team.indexed) {
+      final p = squad.where((p) => p.id == id).firstOrNull;
+      // a hole is worse than a substitute, and a player out of his role worse than one at home
+      cost += p == null ? 60 : order[id]! + (p.subPosition == slots[i].role ? 0 : 4);
+    }
+    if (cost < least) {
+      least = cost;
+      best = key;
+    }
+  }
+  return best;
+}
+
 /// Same people, other formation: each one takes the free place nearest to where he stood.
 List<int?> reshape(List<Slot> from, List<int?> team, List<Slot> to) {
   final next = List<int?>.filled(to.length, null);

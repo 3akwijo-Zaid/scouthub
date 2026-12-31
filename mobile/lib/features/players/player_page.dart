@@ -10,6 +10,7 @@ import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
 import '../observations/observation_card.dart';
+import '../seasons/season_story.dart';
 import 'player_file.dart';
 
 /// One player: his poster with his Statistical Twin under the finger, his season, and what scouts saw.
@@ -82,10 +83,11 @@ class _Content extends StatelessWidget {
                 children: [
                   const OfflineNote(),
                   _identity(p),
-                  if (data.currentSeason != null) Rise(order: 1, child: _season()),
+                  if (data.currentSeason != null) Rise(order: 1, child: SeasonStory(seasons: data.seasons, current: data.currentSeason!, keeper: p.position == 'Goalkeeper')),
                   if (twin != null) Rise(order: 2, child: _twin(context, twin, data.twins!.strengths)),
                   if (data.twins != null) Rise(order: 3, child: _profile(data.twins!)),
                   if (data.twins != null && p.league != null) Rise(order: 4, child: _throw(context, p)),
+                  Rise(order: 5, child: _further(context, p)),
                   _seen(),
                 ],
               ),
@@ -140,38 +142,6 @@ class _Content extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [Text(label, style: type(13, color: Night.muted)), Text(value, style: type(16, weight: 760))],
   );
-
-  Widget _season() {
-    final s = data.season, label = data.currentSeason!.replaceFirst('-', '–'), keeper = data.player.position == 'Goalkeeper';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle('Saison $label'),
-        if (s == null)
-          Text('Il n’a pas joué dans les cinq grands championnats cette saison.', style: type(15, color: Night.muted, height: 1.45))
-        else
-          Panel(
-            child: Wrap(
-              spacing: 28,
-              runSpacing: 18,
-              children: [
-                _count(s.matches, 'matchs'),
-                _count(s.minutes, 'minutes'),
-                if (!keeper) ...[_count(s.goals, 'buts'), _count(s.assists, 'passes'), _count(s.shots, 'tirs'), _count(s.tacklesWon, 'tacles'), _count(s.interceptions, 'interceptions')],
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _count(int? value, String label) => value == null
-      ? const SizedBox.shrink()
-      : Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [Text(f.thousands(value), style: display(30, width: 92)), const SizedBox(height: 3), Text(label, style: type(13, color: Night.muted))],
-        );
 
   Widget _twin(BuildContext context, Twin twin, List<String> strengths) {
     // what makes him special, and that his twin has too; for an ordinary profile, where they are the closest
@@ -266,6 +236,40 @@ class _Content extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    ),
+  );
+
+  /// Where his page leads: another player, his team, his place on the map.
+  Widget _further(BuildContext context, Player p) => Padding(
+    padding: const EdgeInsets.only(top: 26),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (p.position != 'Goalkeeper') _way(context, Icons.compare_arrows_rounded, 'Le mettre face à un autre', 'À la saison de votre choix', '/joueurs/${p.id}/duel'),
+        if (p.clubId != null && p.league != null) _way(context, Icons.stadium_rounded, 'Le onze de son club', p.club ?? '', '/clubs/${p.clubId}?nom=${Uri.encodeQueryComponent(p.club ?? '')}'),
+        if (p.position != 'Goalkeeper') _way(context, Icons.scatter_plot_rounded, 'Sa place dans la Player Galaxy', 'Qui joue comme lui', '/galaxy?joueur=${p.id}'),
+      ],
+    ),
+  );
+
+  Widget _way(BuildContext context, IconData icon, String title, String note, String path) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      onTap: () => context.push(path),
+      child: Row(
+        children: [
+          Icon(icon, color: Night.accent, size: 26),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text(title, style: type(16, weight: 760)), if (note.isNotEmpty) Text(note, style: type(13.5, color: Night.muted, height: 1.35))],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: Night.muted),
+        ],
       ),
     ),
   );

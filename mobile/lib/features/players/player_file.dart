@@ -2,7 +2,7 @@ import '../../core/api_client.dart';
 import '../../core/models.dart';
 
 /// Everything on the page of a player.
-typedef PlayerFile = ({Player player, SeasonLine? season, String? currentSeason, String? statsSeason, TwinResult? twins, List<Observation> observations});
+typedef PlayerFile = ({Player player, List<SeasonLine> seasons, String? currentSeason, String? statsSeason, TwinResult? twins, List<Observation> observations});
 
 /// From this age on, a player is looked at for the one who comes after him.
 const starAge = 24;
@@ -39,7 +39,7 @@ Future<PlayerFile> loadPlayer(ApiClient api, int id) async {
   final lines = [for (final s in history?['seasons'] as List? ?? const []) SeasonLine.fromJson(s as Json)];
   return (
     player: Player.fromJson(found),
-    season: lines.where((l) => l.season == current).firstOrNull,
+    seasons: lines,
     currentSeason: current,
     statsSeason: history?['statsSeason'] as String?,
     twins: await twins,

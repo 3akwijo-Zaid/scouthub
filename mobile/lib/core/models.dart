@@ -49,6 +49,9 @@ class Metric {
   final double? value, percentile;
 }
 
+/// One statistic of two players, per 90 minutes, and what the difference costs to their score.
+typedef Gap = ({String key, String label, double mine, double his, double lost});
+
 class Twin {
   const Twin({required this.player, required this.score, required this.gaps});
 
@@ -62,7 +65,7 @@ class Twin {
   final double score;
 
   /// The two players on each statistic, per 90 minutes, and what the gap costs.
-  final List<({String key, String label, double mine, double his, double lost})> gaps;
+  final List<Gap> gaps;
 }
 
 class TwinResult {
@@ -111,18 +114,54 @@ class Talent {
   final ({int id, String name})? model;
 }
 
+/// What a player did in one season. [stats]: per 90 minutes, with his rank among the players of his role that season.
 class SeasonLine {
-  const SeasonLine({required this.season, required this.minutes, this.club, this.matches, this.starts, this.goals, this.assists, this.shots, this.tacklesWon, this.interceptions});
+  const SeasonLine({
+    required this.season, required this.minutes, this.club, this.league, this.matches, this.starts, this.goals, this.assists, this.shots, this.tacklesWon,
+    this.interceptions, this.xg, this.stats = const [],
+  });
 
   factory SeasonLine.fromJson(Json j) => SeasonLine(
-    season: j['season'] as String, minutes: _i(j['minutes'])!, club: j['club'] as String?, matches: _i(j['matches']), starts: _i(j['starts']),
-    goals: _i(j['goals']), assists: _i(j['assists']), shots: _i(j['shots']), tacklesWon: _i(j['tacklesWon']), interceptions: _i(j['interceptions']),
+    season: j['season'] as String, minutes: _i(j['minutes'])!, club: j['club'] as String?, league: j['league'] as String?, matches: _i(j['matches']),
+    starts: _i(j['starts']), goals: _i(j['goals']), assists: _i(j['assists']), shots: _i(j['shots']), tacklesWon: _i(j['tacklesWon']),
+    interceptions: _i(j['interceptions']), xg: _d(j['xg']), stats: [for (final m in j['stats'] as List? ?? const []) Metric.fromJson(m as Json)],
   );
 
   final String season;
-  final String? club;
+  final String? club, league;
   final int minutes;
   final int? matches, starts, goals, assists, shots, tacklesWon, interceptions;
+  final double? xg;
+  final List<Metric> stats;
+
+  /// 2026–27
+  String get label => season.replaceFirst('-', '–');
+
+  /// Enough minutes to be placed among the others.
+  bool get ranked => stats.any((m) => m.percentile != null);
+
+  Metric? stat(String key) => stats.where((m) => m.key == key).firstOrNull;
+}
+
+/// A player on the map of the styles of play: two neighbours do the same things on the pitch.
+class Star {
+  const Star({required this.player, required this.x, required this.y, required this.zone, required this.figures});
+
+  factory Star.fromJson(Json j) => Star(
+    player: Player.fromJson(j), x: _d(j['x'])!, y: _d(j['y'])!, zone: _i(j['cluster'])!,
+    figures: [for (final key in figureKeys) _d(j[key]) ?? 0],
+  );
+
+  static const figureKeys = ['goalsP90', 'assistsP90', 'xgP90', 'progPassesP90', 'progCarriesP90', 'tacklesP90', 'interceptionsP90', 'dribblesP90'];
+
+  final Player player;
+  final double x, y;
+
+  /// Group of the map, -1 for a player unlike the others.
+  final int zone;
+
+  /// In the order of [figureKeys].
+  final List<double> figures;
 }
 
 class WatchItem {

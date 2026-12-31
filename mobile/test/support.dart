@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -181,3 +182,72 @@ Json heir() {
   twin.addAll({'id': id('talent'), 'name': 'Wael Mohya', 'club': 'Borussia Mönchengladbach', 'age': 18, 'marketValue': 6000000});
   return answer;
 }
+
+const _figures = [('goalsP90', 'Buts'), ('assistsP90', 'Passes décisives'), ('xgP90', 'xG'), ('progPassesP90', 'Passes progressives'), ('progCarriesP90', 'Conduites progressives'), ('dribblesP90', 'Dribbles réussis'), ('tacklesP90', 'Tacles gagnés'), ('interceptionsP90', 'Interceptions')];
+
+Json _season(String season, String club, String league, int minutes, List<double> values, List<int> ranks) => {
+  'season': season, 'club': club, 'league': league, 'matches': minutes ~/ 85, 'starts': minutes ~/ 90, 'minutes': minutes, 'goals': (values[0] * minutes / 90).round(),
+  'assists': (values[1] * minutes / 90).round(), 'shots': minutes ~/ 20, 'tacklesWon': 5, 'interceptions': 4,
+  'stats': [for (final (i, (key, label)) in _figures.indexed) {'key': key, 'label': label, 'value': values[i], 'percentile': ranks[i]}],
+};
+
+/// Three seasons of a star and one of a young player, as the API gives them once every season is loaded. The figures are made up.
+void threeSeasons(Bench bench) {
+  bench.server.answers['GET /players/${id('mbappe')}/seasons'] = (200, {
+    'statsSeason': '2026-27', 'currentSeason': '2026-27',
+    'seasons': [
+      _season('2026-27', 'Real Madrid', 'ES1', 1518, [1.01, 0.24, 0.88, 4.9, 5.1, 2.9, 0.18, 0.18], [99, 72, 98, 81, 90, 88, 12, 34]),
+      _season('2025-26', 'Real Madrid', 'ES1', 2880, [0.84, 0.19, 0.81, 4.1, 4.4, 2.1, 0.22, 0.09], [94, 55, 95, 66, 84, 70, 18, 11]),
+      _season('2024-25', 'Real Madrid', 'ES1', 2907, [0.96, 0.09, 0.8, 4.3, 4.6, 2.6, 0.25, 0.03], [97, 28, 96, 70, 86, 85, 22, 3]),
+    ],
+  });
+  bench.server.answers['GET /players/${id('talent')}/seasons'] = (200, {
+    'statsSeason': '2026-27', 'currentSeason': '2026-27',
+    'seasons': [_season('2026-27', 'Borussia Mönchengladbach', 'L1', 984, [0.37, 0.18, 0.29, 5.6, 3.8, 1.7, 0.91, 0.55], [91, 66, 82, 74, 88, 90, 48, 41])],
+  });
+}
+
+/// A squad of twenty for a club, the most used first.
+Json clubSquad() {
+  const roles = ['Goalkeeper', 'Centre-Back', 'Centre-Back', 'Left-Back', 'Right-Back', 'Defensive Midfield', 'Central Midfield', 'Central Midfield', 'Left Winger', 'Right Winger', 'Centre-Forward', 'Centre-Back', 'Attacking Midfield', 'Centre-Forward', 'Goalkeeper', 'Left-Back', 'Right-Back', 'Defensive Midfield', 'Left Winger', 'Centre-Back'];
+  String line(String role) => role == 'Goalkeeper' ? role : role.contains('Back') ? 'Defender' : role.contains('Midfield') ? 'Midfield' : 'Attack';
+  return {
+    'totalItems': roles.length, 'page': 0, 'pageSize': 100,
+    'content': [
+      for (final (i, role) in roles.indexed)
+        {'id': 700 + i, 'name': 'Prénom Joueur$i', 'position': line(role), 'subPosition': role, 'club': 'Real Madrid', 'clubId': 418, 'league': 'ES1', 'minutes': 1500 - i * 60, 'statsSeason': '2026-27'},
+    ],
+  };
+}
+
+/// A small sky: three groups of forty, and Mbappé among the forwards.
+Json galaxy() {
+  final chance = Random(7);
+  double around(double v, double spread) => v + (chance.nextDouble() + chance.nextDouble() - 1) * spread;
+  Json star(int id, String name, String position, String role, int cluster, double x, double y, List<double> v) => {
+    'id': id, 'name': name, 'position': position, 'subPosition': role, 'club': 'Club ${id % 20}', 'league': 'ES1', 'age': 24, 'minutes': 1200, 'x': x, 'y': y, 'cluster': cluster,
+    for (final (i, key) in ['goalsP90', 'assistsP90', 'xgP90', 'progPassesP90', 'progCarriesP90', 'tacklesP90', 'interceptionsP90', 'dribblesP90'].indexed) key: v[i],
+  };
+  return {
+    'modelVersion': 'test', 'method': 'umap', 'minMinutes': 450, 'features': <String>[], 'noiseCount': 0,
+    'clusters': [
+      {'id': 0, 'size': 41, 'dominantPosition': 'Attack', 'topFeatures': <String>[]},
+      {'id': 1, 'size': 160, 'dominantPosition': 'Midfield', 'topFeatures': <String>[]},
+      {'id': 2, 'size': 160, 'dominantPosition': 'Defender', 'topFeatures': <String>[]},
+    ],
+    'players': [
+      star(id('mbappe'), 'Kylian Mbappé', 'Attack', 'Centre-Forward', 0, 9, 2, [1, 0.2, 0.9, 4, 4, 0.2, 0.1, 2.5]),
+      for (var i = 0; i < 160; i++) star(3000 + i, 'Jean Avant$i', 'Attack', 'Centre-Forward', 0, around(9, 3), around(2, 3), [around(0.6, 0.2), 0.1, around(0.6, 0.2), 1, 1, 0.3, 0.1, 1]),
+      for (var i = 0; i < 160; i++) star(4000 + i, 'Jean Milieu$i', 'Midfield', 'Central Midfield', 1, around(4, 4), around(6, 3), [0.1, 0.2, 0.1, around(6, 1), 2, 1, 0.8, 1]),
+      for (var i = 0; i < 160; i++) star(5000 + i, 'Jean Arrière$i', 'Defender', 'Centre-Back', 2, around(1, 3), around(1, 3), [0, 0, 0, 3, 1, around(1.5, 0.3), around(1.4, 0.3), 0.2]),
+    ],
+  };
+}
+
+const league = {
+  'code': 'GB1', 'name': 'Premier League',
+  'clubs': [
+    {'id': 11, 'name': 'Arsenal'}, {'id': 405, 'name': 'Aston Villa'}, {'id': 989, 'name': 'Bournemouth'}, {'id': 1148, 'name': 'Brentford'}, {'id': 1237, 'name': 'Brighton'}, {'id': 631, 'name': 'Chelsea'},
+    {'id': 873, 'name': 'Crystal Palace'}, {'id': 29, 'name': 'Everton'}, {'id': 931, 'name': 'Fulham'}, {'id': 31, 'name': 'Liverpool'}, {'id': 281, 'name': 'Manchester City'}, {'id': 985, 'name': 'Manchester United'},
+  ],
+};
