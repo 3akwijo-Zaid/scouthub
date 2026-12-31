@@ -213,6 +213,13 @@ class PitchScene {
         line(wait, Path()..addRRect(RRect.fromRectAndCorners(Rect.fromLTRB(f.center.dx - half * f.width, f.top, f.center.dx + half * f.width, f.top + deep * f.height), bottomLeft: corner, bottomRight: corner)));
     area(0.32, 0.2, 0.75);
     area(0.2, 0.09, 0.95);
+    // the penalty arc runs from one side of the box edge to the other, so it meets the box
+    final delta = 0.055 * f.height;
+    if (delta < ring) {
+      final a = asin(delta / ring), sweep = pi - 2 * a;
+      line(1.15, Path()..addArc(Rect.fromCircle(center: Offset(f.center.dx, f.top + 0.115 * f.height), radius: ring), a, sweep));
+      line(1.15, Path()..addArc(Rect.fromCircle(center: Offset(f.center.dx, f.bottom - 0.115 * f.height), radius: ring), pi + a, sweep));
+    }
     _goal(canvas, f, clampDouble((age - 1) / 0.6, 0, 1));
 
     for (var i = 1; i < _trail.length; i++) {

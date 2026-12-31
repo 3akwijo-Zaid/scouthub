@@ -190,7 +190,15 @@ export class PitchScene {
       const y = s < 0 ? t : t + h, d = -s // from this goal towards the middle
       const area = (half: number, deep: number, wait: number) => line(wait, w, () => { c.moveTo(cx - half * w, y); c.lineTo(cx - half * w, y + d * (deep * h - corner)); c.quadraticCurveTo(cx - half * w, y + d * deep * h, cx - half * w + corner, y + d * deep * h); c.lineTo(cx + half * w - corner, y + d * deep * h); c.quadraticCurveTo(cx + half * w, y + d * deep * h, cx + half * w, y + d * (deep * h - corner)); c.lineTo(cx + half * w, y) })
       area(0.31, 0.17, 0.75); area(0.18, 0.07, 0.95)
-      line(1.15, ring * 2.4, () => { const a = 0.64; if (d > 0) c.arc(cx, y + 0.115 * h, ring, a, Math.PI - a); else c.arc(cx, y - 0.115 * h, ring, Math.PI + a, -a) })
+      // the penalty arc runs from one side of the box edge to the other, so it meets the box
+      const delta = 0.055 * h
+      if (delta < ring) {
+        const a = Math.asin(delta / ring)
+        line(1.15, ring * (Math.PI - 2 * a), () => {
+          if (d > 0) c.arc(cx, y + 0.115 * h, ring, a, Math.PI - a)
+          else c.arc(cx, y - 0.115 * h, ring, Math.PI + a, Math.PI * 2 - a)
+        })
+      }
       this.goalNet(c, l, w, y, -d, this.net[s < 0 ? 0 : 1], clamp((age - 1) / 0.6))
     }
 
