@@ -184,6 +184,16 @@ def nation_names(season: pd.DataFrame, ids: pd.Series, base: pd.DataFrame) -> di
 
 EVENT_TOTALS = ("minutes", "goals", "assists", "xg", "prog_passes", "prog_carries", "tackles", "interceptions", "dribbles")
 
+# PitchAPI team name (name_key) -> FBref squad, where the two sources disagree
+PITCHAPI_CLUBS = {
+    "bayern munchen": "bayern munich",
+    "borussia monchengladbach": "gladbach",
+    "manchester united": "manchester utd",
+    "deportivo a coruna": "dep a coruna",
+    "racing santander": "racing sant",
+    "paris saint germain": "paris sg",
+}
+
 
 def add_match(totals: dict[str, dict], advanced: dict, shots: dict | list) -> None:
     """Adds one match to ``totals`` (PitchAPI player id -> name, team and running sums).
@@ -205,7 +215,13 @@ def add_match(totals: dict[str, dict], advanced: dict, shots: dict | list) -> No
         t["dribbles"] += carrying.get("take_ons_won") or 0
         t["tackles"] += defending.get("tackles") or 0
         t["interceptions"] += defending.get("interceptions") or 0
-    for shot in shots.get("shots", []) if isinstance(shots, dict) else shots:
+    if isinstance(shots, dict):
+        shot_list = shots.get("shots") or [
+            shot for period in shots.get("periods", []) for shot in period.get("shots", [])
+        ]
+    else:
+        shot_list = shots
+    for shot in shot_list or []:
         shooter = totals.get((shot.get("player") or {}).get("id"))
         if shooter is None or shot.get("is_own_goal"):
             continue
@@ -221,6 +237,7 @@ def match_events(totals: dict[str, dict], season: pd.DataFrame, squads: dict[str
     result: dict[int, dict] = {}
     for t in totals.values():
         team = name_key(squads.get(t["teams"].most_common(1)[0][0], ""))
+        team = PITCHAPI_CLUBS.get(team, team)
         squad = clubs.get(team) or next((s for k, s in clubs.items() if set(k.split()) <= set(team.split())), None)
         if squad is None:
             continue

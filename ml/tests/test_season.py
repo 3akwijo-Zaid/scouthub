@@ -84,6 +84,15 @@ def test_matches_add_up_and_land_on_the_right_player():
     assert S.match_events(totals, table.assign(minutes=900), {"t1": "Bayern Munich"}) == {}
 
 
+def test_shots_nested_by_period_are_counted():
+    totals: dict = {}
+    shot = {"player": {"id": "p1"}, "expected_goals": 0.3, "event_type": "Goal", "is_own_goal": False}
+    S.add_match(totals, advanced(), {"match_id": "m1", "periods": [{"period": "FirstHalf", "shots": [shot]}]})
+
+    assert totals["p1"]["xg"] == pytest.approx(0.3)
+    assert totals["p1"]["goals"] == 1
+
+
 def test_client_keeps_finished_matches_waits_and_stops_at_the_quota(tmp_path, monkeypatch):
     waits = []
     monkeypatch.setattr("scripts.update_season.time.sleep", waits.append)
