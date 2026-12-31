@@ -47,7 +47,7 @@ export function ShortlistPage() {
   return (
     <>
       <PageHeader title="Suivre votre shortlist"
-        lead="Les joueurs que vous gardez à l’œil, leur avancement dans le pipeline et les alertes de valeur ou de rendement."
+        lead="Les joueurs que vous gardez à l’œil : leurs prochains matchs, leurs buts, et ce qui change pour eux."
         actions={<ButtonLink to="/players" variant="secondary">Chercher un joueur</ButtonLink>} />
 
       <Tabs id="shortlist" label="Shortlist" value={tab} onChange={(v) => setVue(v as Tab)}
