@@ -374,6 +374,7 @@ class _CopilotPageState extends State<CopilotPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      useRootNavigator: true,
       backgroundColor: Night.surface,
       builder: (_) => _ReportsSheet(onOpenReport: _openReport),
     );
@@ -387,7 +388,9 @@ class _CopilotPageState extends State<CopilotPage> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        leading: context.canPop()
+            ? IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.pop())
+            : null,
         title: const Text('Copilot'),
       ),
       body: SafeArea(

@@ -81,7 +81,9 @@ class _ChooseState extends State<_Choose> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+        leading: context.canPop()
+            ? IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.pop())
+            : null,
       ),
       body: SafeArea(
         top: false,
@@ -236,7 +238,9 @@ class _SuccessionState extends State<_Succession> {
     appBar: AppBar(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      leading: IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.canPop() ? context.pop() : context.go('/')),
+      leading: context.canPop()
+          ? IconButton(tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => context.pop())
+          : null,
     ),
     body: SafeArea(
       top: false,

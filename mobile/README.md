@@ -17,6 +17,8 @@ L'application du scout au stade. Elle ne recopie pas le site : elle sert à rep�
 | **Transfert virtuel** | Tirer le joueur vers le bas, viser un championnat, lâcher : son rang là-bas s'affiche. |
 | **Carnet** | Ses observations, celles qui attendent le réseau, et les demandes reçues : un billet dont on déchire le talon pour y aller. |
 
+La barre du téléphone reprend les six entrées du site : **La relève · Talents · Joueurs · Shortlist · IA · Menu**. Le menu plein écran rassemble aussi le Carnet, les Rapports, la Player Galaxy, le onze, les clubs et le profil, avec l’action **Observer un joueur** mise en avant.
+
 Chaque geste a un bouton qui fait la même chose.
 
 Une observation est d'abord gardée dans le téléphone, puis envoyée. Sans réseau, elle part toute seule quand il revient ;

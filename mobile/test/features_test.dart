@@ -51,7 +51,10 @@ void main() {
 
     expect(find.text('Qui est'), findsOneWidget);
     expect(find.text('votre star ?'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('La relève de Kylian Mbappé'));
+    final star = find.bySemanticsLabel('La relève de Kylian Mbappé');
+    await tester.ensureVisible(star);
+    await tester.settle();
+    await tester.tap(star);
     await tester.settle();
 
     expect(find.text('La relève de Kylian Mbappé'), findsOneWidget);
@@ -238,6 +241,82 @@ void main() {
     await tester.pumpWidget(KeyedSubtree(key: const ValueKey('player'), child: bench.app(start: '/joueurs/${id('mbappe')}/rapports?nom=Kylian%20Mbapp%C3%A9')));
     await tester.settle();
     expect(find.text('Rapports de Kylian Mbappé'), findsOneWidget);
+  });
+
+  testWidgets('the phone bar uses the six web destinations and Menu reaches the rest', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    bench.server.answers['GET /galaxy'] = (200, galaxy());
+    await tester.pumpWidget(bench.app(start: '/'));
+    await tester.settle();
+
+    final bar = find.byKey(const ValueKey('phone-bar'));
+    expect(bar, findsOneWidget);
+    for (final label in ['La relève', 'Talents', 'Joueurs', 'Shortlist', 'IA', 'Menu']) {
+      expect(find.descendant(of: bar, matching: find.text(label)), findsOneWidget);
+    }
+
+    Future<void> barTap(String label) => tester.tap(find.descendant(of: bar, matching: find.text(label)));
+
+    await barTap('Joueurs');
+    await tester.settle();
+    expect(find.text('Joueurs'), findsWidgets);
+
+    await barTap('Shortlist');
+    await tester.settle();
+    expect(find.text('Suivis'), findsOneWidget);
+
+    await barTap('La relève');
+    await tester.settle();
+    expect(find.text('Qui est'), findsOneWidget);
+    expect(bar, findsOneWidget);
+
+    await barTap('IA');
+    await tester.settle();
+    expect(find.text('Copilot'), findsOneWidget);
+    expect(bar, findsOneWidget);
+
+    await barTap('Menu');
+    await tester.settle();
+    expect(find.text('Observer un joueur'), findsOneWidget);
+    expect(find.text('Player Galaxy'), findsOneWidget);
+    await tester.tap(find.text('Carnet'));
+    await tester.settle();
+    expect(find.text('Carnet'), findsOneWidget);
+    expect(bar, findsOneWidget);
+
+    await barTap('Menu');
+    await tester.settle();
+    await tester.tap(find.text('Player Galaxy'));
+    await tester.settle();
+    expect(find.byKey(const ValueKey('phone-bar')), findsNothing);
+    expect(find.text('Player Galaxy'), findsOneWidget);
+  });
+
+  testWidgets('player and notebook entry points open the shell destinations', (tester) async {
+    tester.usePhone();
+    final bench = (await tester.runAsync(Bench.create))!;
+    bench.server.answers['GET /twins/players/${id('mbappe')}'] = (200, heir());
+    await tester.pumpWidget(bench.app(start: '/joueurs/${id('mbappe')}'));
+    await tester.settle();
+
+    await tester.scrollTo(find.text('Trouver sa relève'));
+    await tester.dragFrom(const Offset(20, 520), const Offset(0, -170));
+    await tester.settle();
+    await tester.tap(find.text('Trouver sa relève'));
+    await tester.settle();
+    expect(find.text('La relève de Kylian Mbappé'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-bar')), findsOneWidget);
+
+    await tester.pumpWidget(KeyedSubtree(
+      key: const ValueKey('notebook-entry'),
+      child: bench.app(start: '/carnet'),
+    ));
+    await tester.settle();
+    await tester.tap(find.text('Copilot'));
+    await tester.settle();
+    expect(find.text('Copilot'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-bar')), findsOneWidget);
   });
 
   test('the Galaxy builds the same strengths matrix as the site', () {

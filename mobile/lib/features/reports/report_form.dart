@@ -66,6 +66,7 @@ Future<ReportCreated?> showReportForm(BuildContext context, {int? playerId, Repo
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
+  useRootNavigator: true,
   builder: (_) => _ReportForm(playerId: playerId, editing: editing, modele: modele),
 );
 

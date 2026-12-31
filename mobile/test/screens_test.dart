@@ -174,4 +174,9 @@ void main() {
     await t.settle();
   }));
   testWidgets('reports', (t) => shoot(t, '38_rapports', '/rapports'));
+  testWidgets('menu', (t) => shoot(t, '39_menu', '/', before: () async {
+    await t.tap(find.descendant(of: find.byKey(const ValueKey('phone-bar')), matching: find.text('Menu')));
+    await t.settle();
+  }));
+  testWidgets('report form', (t) => shoot(t, '40_rapport_formulaire', '/copilot?ecrire=1&player=${id('mbappe')}&modele=complet', before: t.settle));
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'app_menu.dart';
 import 'core/api_client.dart';
 import 'core/models.dart';
 import 'features/auth/login_page.dart';
@@ -45,8 +46,32 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) => _stripes(state, Ground(child: Shell(shell: shell))),
         branches: [
-          for (final (path, page) in [('/', const TalentsPage()), ('/joueurs', const PlayersPage()), ('/suivis', const WatchlistPage()), ('/carnet', const NotebookPage())])
-            StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, _) => page)]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/releve',
+              builder: (_, state) => HeirsPage(player: int.tryParse(state.uri.queryParameters['joueur'] ?? state.uri.queryParameters['player'] ?? '')),
+            ),
+          ]),
+          StatefulShellBranch(routes: [GoRoute(path: '/', builder: (_, _) => const TalentsPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/joueurs', builder: (_, _) => const PlayersPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/suivis', builder: (_, _) => const WatchlistPage())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/copilot',
+              builder: (_, state) {
+                final q = state.uri.queryParameters;
+                return CopilotPage(
+                  reports: q['rapports'] != null,
+                  reportId: int.tryParse(q['rapport'] ?? ''),
+                  write: q.containsKey('ecrire'),
+                  playerId: int.tryParse(q['player'] ?? q['joueur'] ?? ''),
+                  modele: q['modele'],
+                  editingId: int.tryParse(q['modifier'] ?? ''),
+                );
+              },
+            ),
+          ]),
+          StatefulShellBranch(routes: [GoRoute(path: '/carnet', builder: (_, _) => const NotebookPage())]),
         ],
       ),
       GoRoute(
@@ -80,29 +105,6 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
       ),
       GoRoute(path: '/galaxy', pageBuilder: (_, state) => _stripes(state, Ground(child: GalaxyPage(player: int.tryParse(state.uri.queryParameters['joueur'] ?? ''))))),
       GoRoute(path: '/onze', pageBuilder: (_, state) => _stripes(state, const Ground(child: ElevenPage()))),
-      GoRoute(
-        path: '/releve',
-        pageBuilder: (_, state) => _stripes(state, Ground(child: HeirsPage(player: int.tryParse(state.uri.queryParameters['joueur'] ?? state.uri.queryParameters['player'] ?? '')))),
-      ),
-      GoRoute(
-        path: '/copilot',
-        pageBuilder: (_, state) {
-          final q = state.uri.queryParameters;
-          return _stripes(
-            state,
-            Ground(
-              child: CopilotPage(
-                reports: q['rapports'] != null,
-                reportId: int.tryParse(q['rapport'] ?? ''),
-                write: q.containsKey('ecrire'),
-                playerId: int.tryParse(q['player'] ?? q['joueur'] ?? ''),
-                modele: q['modele'],
-                editingId: int.tryParse(q['modifier'] ?? ''),
-              ),
-            ),
-          );
-        },
-      ),
       GoRoute(path: '/rapports', pageBuilder: (_, state) => _stripes(state, const Ground(child: ReportsPage()))),
       GoRoute(
         path: '/rapports/:id',
@@ -161,11 +163,14 @@ class _Stripes extends CustomClipper<Path> {
   bool shouldReclip(_Stripes old) => old.t != t;
 }
 
-/// The four places of the app, and the button that matters at the ground in the middle.
+/// The phone bar mirrors the site: La relève · Talents · Joueurs · Shortlist · IA · Menu.
+/// Carnet is the sixth shell branch, reached through Menu and kept alive with its badges.
 class Shell extends StatelessWidget {
   const Shell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
+
+  static const branchPaths = ['/releve', '/', '/joueurs', '/suivis', '/copilot', '/carnet'];
 
   @override
   Widget build(BuildContext context) {
@@ -191,41 +196,29 @@ class Shell extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const OfflineNote(),
-              SizedBox(
-                height: 68,
-                child: Row(
-                  children: [
-                    _tab(0, 'Talents', const Icon(Icons.local_fire_department_rounded)),
-                    _tab(1, 'Joueurs', const Icon(Icons.search_rounded)),
-                    Expanded(
-                      child: Center(
-                        child: IconButton(
-                          tooltip: 'Observer un joueur',
-                          onPressed: () => context.push('/observer'),
-                          style: IconButton.styleFrom(backgroundColor: Night.accent, foregroundColor: Night.bg, fixedSize: const Size(56, 56)),
-                          icon: const Icon(Icons.add_rounded, size: 32),
-                        ),
-                      ),
-                    ),
-                    ListenableBuilder(
-                      listenable: services.watchlist,
-                      builder: (_, _) => _tab(2, 'Suivis', Badge(isLabelVisible: services.watchlist.unread > 0, label: Text('${services.watchlist.unread}'), backgroundColor: Night.accent, textColor: Night.bg, child: const Icon(Icons.notifications_rounded))),
-                    ),
-                    ListenableBuilder(
-                      listenable: Listenable.merge([services.outbox, services.requests]),
-                      builder: (_, _) {
-                        // what is stuck in the phone matters more than what is still to be seen
-                        final waiting = services.outbox.waiting.length, toSee = services.requests.toSee.length;
-                        return _tab(3, 'Carnet', Badge(isLabelVisible: waiting + toSee > 0, label: Text('${waiting > 0 ? waiting : toSee}'), backgroundColor: waiting > 0 ? Night.warn : Night.accent, textColor: Night.bg, child: const Icon(Icons.menu_book_rounded)));
-                      },
-                    ),
-                  ],
-                ),
-              ),
+              _PhoneBar(shell: shell, onMenu: () => _openMenu(context)),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _openMenu(BuildContext context) async {
+    final services = Services.of(context);
+    await showAppMenu(
+      context,
+      currentLocation: branchPaths[shell.currentIndex],
+      waiting: services.outbox.waiting.length,
+      toSee: services.requests.toSee.length,
+      onNavigate: (route) {
+        final index = branchPaths.indexOf(route);
+        if (index >= 0) {
+          shell.goBranch(index, initialLocation: shell.currentIndex == index);
+        } else {
+          context.push(route);
+        }
+      },
     );
   }
 
@@ -235,29 +228,121 @@ class Shell extends StatelessWidget {
     style: IconButton.styleFrom(backgroundColor: Night.raised, fixedSize: const Size(46, 46)),
     icon: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: type(17, weight: 800)),
   );
+}
 
-  Widget _tab(int index, String label, Widget icon) {
-    final on = shell.currentIndex == index, color = on ? Night.accent : Night.muted;
+class _BarDestination {
+  const _BarDestination(this.index, this.label, {this.icon, this.shirt = false});
+
+  final int index;
+  final String label;
+  final IconData? icon;
+  final bool shirt;
+}
+
+class _PhoneBar extends StatelessWidget {
+  const _PhoneBar({required this.shell, required this.onMenu});
+
+  final StatefulNavigationShell shell;
+  final VoidCallback onMenu;
+
+  static const _destinations = [
+    _BarDestination(0, 'La relève', icon: Icons.auto_awesome_rounded),
+    _BarDestination(1, 'Talents', icon: Icons.local_fire_department_rounded),
+    _BarDestination(2, 'Joueurs', icon: Icons.search_rounded),
+    _BarDestination(3, 'Shortlist', shirt: true),
+    _BarDestination(4, 'IA', icon: Icons.chat_bubble_outline_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final services = Services.of(context);
+    return SizedBox(
+      key: const ValueKey('phone-bar'),
+      height: 64,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([services.watchlist, services.outbox, services.requests]),
+        builder: (context, _) {
+          final attention = services.outbox.waiting.length + services.requests.toSee.length;
+          return Row(
+            children: [
+              for (final destination in _destinations) _destination(context, destination, services.watchlist.unread),
+              _menu(context, attention),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _destination(BuildContext context, _BarDestination destination, int unread) {
+    final on = shell.currentIndex == destination.index;
+    final color = on ? Night.accent : Night.muted;
+    var icon = destination.shirt
+        ? ShirtIcon(on: on, color: color, size: 23)
+        : Icon(destination.icon, color: color, size: 23);
+    if (destination.index == 3 && unread > 0) {
+      icon = Badge(
+        isLabelVisible: true,
+        label: Text('$unread', style: type(9.5, weight: 800)),
+        backgroundColor: Night.accent,
+        textColor: Night.bg,
+        child: icon,
+      );
+    }
     return Expanded(
       child: Semantics(
         button: true,
         selected: on,
-        label: label,
+        label: destination.label,
         excludeSemantics: true,
         child: InkResponse(
-          onTap: () => shell.goBranch(index, initialLocation: on),
-          radius: 44,
+          onTap: () => shell.goBranch(destination.index, initialLocation: on),
+          radius: 40,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              IconTheme(data: IconThemeData(color: color, size: 26), child: icon),
+              SizedBox(height: 26, child: Center(child: icon)),
               const SizedBox(height: 3),
-              TweenAnimationBuilder<double>(
-                tween: Tween(end: on ? 112 : 88),
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeOutBack,
-                builder: (_, width, _) => Text(label, maxLines: 1, style: type(12.5, weight: on ? 800 : 600, width: width.clamp(62, 125), color: color)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(destination.label, maxLines: 1, style: type(10.5, weight: on ? 800 : 650, color: color)),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _menu(BuildContext context, int attention) {
+    final on = shell.currentIndex == 5;
+    final color = on ? Night.accent : Night.muted;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: 'Menu',
+        excludeSemantics: true,
+        child: InkResponse(
+          onTap: onMenu,
+          radius: 40,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                height: 26,
+                child: Center(
+                  child: Badge(
+                    isLabelVisible: attention > 0,
+                    label: Text(attention > 9 ? '9+' : '$attention', style: type(9.5, weight: 800)),
+                    backgroundColor: Night.warn,
+                    textColor: Night.bg,
+                    child: Icon(Icons.menu_rounded, color: color, size: 23),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              FittedBox(fit: BoxFit.scaleDown, child: Text('Menu', maxLines: 1, style: type(10.5, weight: on ? 800 : 650, color: color))),
             ],
           ),
         ),
