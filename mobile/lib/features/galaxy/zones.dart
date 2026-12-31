@@ -45,20 +45,25 @@ class Sky {
 double _far(Star s, double x, double y) => (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y);
 
 /// What a group is known for, from its averages in standard deviations: the same names as the site (web/src/features/galaxy/format.ts).
-String _style(double Function(String key) m, String? position) => switch (true) {
-  _ when m('goalsP90') >= 1.2 && m('xgP90') >= 1.2 => 'Finisseurs',
-  _ when m('assistsP90') >= 1 && m('dribblesP90') >= 1 => 'Créateurs dribbleurs',
-  _ when m('xgP90') >= 0.5 && m('interceptionsP90') <= -0.8 => 'Attaquants mobiles',
-  _ when m('tacklesP90') >= 1 => 'Récupérateurs',
-  _ when m('progPassesP90') >= 0.75 => 'Relanceurs',
-  _ when m('tacklesP90') >= 0.6 && m('interceptionsP90') >= 0.6 && m('progPassesP90') > 0 => 'Sentinelles',
-  _ when m('tacklesP90') >= 0.5 && m('interceptionsP90') >= 0.9 => 'Stoppeurs',
-  _ when m('interceptionsP90') >= 1 => 'Lecteurs du jeu',
-  _ when m('progPassesP90') <= -0.6 && m('progCarriesP90') <= -0.8 => 'Défenseurs de surface',
-  _ when m('tacklesP90') <= -0.3 && m('dribblesP90') <= -0.6 => 'Défenseurs posés',
-  _ when m('progCarriesP90') >= 0.3 => 'Porteurs de balle',
-  _ => const {'Attack': 'Attaquants', 'Midfield': 'Milieux', 'Defender': 'Défenseurs'}[position] ?? 'Polyvalents',
-};
+String _style(double Function(String key) m, String? position) {
+  bool allSmall() => Star.figureKeys.every((k) => m(k).abs() < 0.8);
+  return switch (true) {
+    _ when m('goalsP90') >= 1.2 && m('xgP90') >= 1.2 => 'Finisseurs',
+    _ when m('assistsP90') >= 1.5 && m('dribblesP90') >= 1 && m('progCarriesP90') >= 1 => 'Créateurs dribbleurs',
+    _ when m('tacklesP90') >= 0.6 && m('interceptionsP90') >= 0.5 && m('progPassesP90') >= 0.75 => 'Sentinelles',
+    _ when m('assistsP90') >= 1 && m('progPassesP90') >= 0.75 => 'Meneurs de jeu',
+    _ when m('tacklesP90') >= 1 => 'Récupérateurs',
+    _ when m('tacklesP90') >= 0.5 && m('interceptionsP90') >= 0.5 => 'Stoppeurs',
+    _ when m('progPassesP90') >= 0.75 => 'Relanceurs',
+    _ when m('progCarriesP90') >= 1 => 'Porteurs de balle',
+    _ when m('xgP90') >= 0.5 && m('interceptionsP90') <= -0.8 => 'Attaquants mobiles',
+    _ when m('progPassesP90') <= -0.6 && m('progCarriesP90') <= -0.8 => 'Défenseurs de surface',
+    _ when m('tacklesP90') <= -0.3 && m('dribblesP90') <= -0.6 => 'Défenseurs posés',
+    _ when position == 'Defender' && m('tacklesP90') <= 0.2 && m('interceptionsP90') <= 0 && m('progPassesP90') <= -0.3 => 'Verrous',
+    _ when position == 'Midfield' && allSmall() => 'Équilibristes',
+    _ => const {'Attack': 'Attaquants', 'Midfield': 'Milieux', 'Defender': 'Défenseurs'}[position] ?? 'Polyvalents',
+  };
+}
 
 List<Zone> _zones(List<Star> stars, List<({int id, String? position})> groups) {
   double mean(Iterable<double> v) => v.fold(0.0, (a, b) => a + b) / max(1, v.length);
