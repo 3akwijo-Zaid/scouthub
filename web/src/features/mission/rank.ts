@@ -60,7 +60,7 @@ export function gaps(match: TwinMatch, strengths: string[], count = 2): string[]
 }
 
 /** The decision note as plain text, to paste in an e-mail. Facts only: no wording the data does not support. */
-export function noteText(leaving: TwinPlayer, strengths: string[], list: Candidate[], budget: number): string {
+export function noteText(leaving: TwinPlayer, strengths: string[], list: Candidate[], budget: number, season = ''): string {
   const [first, ...others] = list
   const p = first.match.player
   const saved = leaving.marketValue != null && p.marketValue != null ? leaving.marketValue - p.marketValue : null
@@ -81,6 +81,6 @@ export function noteText(leaving: TwinPlayer, strengths: string[], list: Candida
     others.length > 0 && 'Autres pistes :',
     ...others.slice(0, 2).map((c) => `- ${c.match.player.name} (${c.match.player.club ?? 'club inconnu'}), ${money(c.match.player.marketValue)}, ${num(c.match.score, 1)} % de profil commun`),
     '',
-    'Statistiques par 90 minutes, saison 2024–25. Salaire, indemnités et état de santé non compris.',
+    `Statistiques par 90 minutes${season && `, saison ${season}`}. Salaire, indemnités et état de santé non compris.`,
   ].filter((l): l is string => typeof l === 'string').join('\n')
 }

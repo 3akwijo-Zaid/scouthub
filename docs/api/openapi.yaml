@@ -161,6 +161,16 @@ components:
         interceptions: { type: integer }
         xg:            { type: number, description: Only with PitchAPI }
         source:        { type: string }
+        stats:
+          type: array
+          description: The eight statistics per 90 minutes; empty for goalkeepers
+          items:
+            type: object
+            properties:
+              key:        { type: string, example: goalsP90 }
+              label:      { type: string, example: Buts }
+              value:      { type: number }
+              percentile: { type: integer, minimum: 1, maximum: 99, description: Rank among the players of his role that season; left out under 450 minutes }
 
     CreateObservation:
       type: object
@@ -247,6 +257,7 @@ components:
         tacklesP90:   { type: number }
         interceptionsP90: { type: number }
         dribblesP90:  { type: number }
+        statsSeason:  { type: string, example: 2026-27, description: Season described by the per-90 stats and the minutes }
 
     PagedPlayers:
       type: object
@@ -1012,6 +1023,23 @@ paths:
                   maxAge:  { type: integer }
                   talents: { type: array, items: { $ref: '#/components/schemas/Talent' } }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /seasons:
+    get:
+      tags: [One to watch]
+      summary: Seasons held by the base
+      responses:
+        '200':
+          description: The latest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  current:   { type: [string, 'null'], example: 2026-27, description: Season being played }
+                  stats:     { type: [string, 'null'], example: 2026-27, description: Season described by the per-90 profiles }
+                  available: { type: array, items: { type: string } }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /players/{id}/seasons:

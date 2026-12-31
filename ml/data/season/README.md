@@ -6,3 +6,7 @@
 - Copie du 29/12/2026 : 2 395 lignes, une par joueur et par club.
 - Colonnes utilisées : `Player`, `Nation`, `Pos`, `Squad`, `Comp`, `Born`, `MP`, `Starts`, `Min`, `Gls`, `Ast`, `Sh`, `TklW`, `Int`.
 - Limites : année de naissance sans le jour ; ni xG, ni passes et conduites progressives, ni dribbles (retirés de FBref en janvier 2026). PitchAPI les apporte, voir `scripts/update_season.py`.
+
+`profile_2024_25.csv` : la saison 2024-25 des 1 708 joueurs dont l'identité est vérifiée, tirée de `data/processed/players_clean.csv` (totaux de la saison). Les 89 joueurs non vérifiés n'y sont pas.
+
+La saison 2025-26 et les statistiques détaillées de 2026-27 viennent de [PitchAPI](https://pitchapi.dev) (clé gratuite). Elles ne sont pas copiées dans le dépôt : la commande `python scripts/update_season.py pitchapi` les télécharge match par match dans `cache/`.

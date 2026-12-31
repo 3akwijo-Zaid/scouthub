@@ -1,10 +1,14 @@
 # ScoutHub
 
-> Le marché des transferts, lu comme une bourse.
+> Votre star. Et le jeune qui joue déjà comme elle.
 
-Plateforme intelligente de scouting : application web, application mobile Flutter,
-API Spring Boot, service ML (FastAPI + XGBoost + UMAP), Copilot RAG (Ollama + pgvector).
-Équipe de 3 · 17 nov → 15 déc 2026.
+ScoutHub s'adresse aux passionnés de football. On part d'un joueur qu'on aime, on découvre un jeune qui joue comme lui,
+on le suit, puis on va le voir au stade et on note ce qu'on a vu depuis son téléphone. Les rôles recruteur et analyste
+vont plus loin : remplacer un joueur, envoyer quelqu'un observer, importer et contrôler des données.
+
+Application web en React, application mobile en Flutter, API Spring Boot, service de science des données en Python
+(estimation de valeur par régression ridge, carte des styles avec UMAP et HDBSCAN) et Copilot sur les rapports
+(Ollama et pgvector). Projet réalisé à trois, de novembre à décembre 2026.
 
 ## Structure
 
@@ -13,7 +17,7 @@ scouthub/
 ├── backend/   Role A — Spring Boot API (Java 21, Gradle)
 ├── web/       Role B — React + TypeScript + Vite + deck.gl
 ├── mobile/    Role B — Flutter
-├── ml/        Role C — Python, FastAPI, XGBoost, UMAP, pgvector
+├── ml/        Role C — Python, FastAPI, scikit-learn, UMAP, HDBSCAN
 ├── infra/     Nginx, Prometheus, Grafana configs
 ├── docs/api/  OpenAPI contract (mock with Prism)
 └── docker-compose.yml
@@ -77,20 +81,26 @@ Elle déplace les joueurs dans leur club actuel, ajoute ceux qui manquent (dont 
 **One to watch**) et note les chiffres de la saison. Un joueur absent des cinq championnats cette saison n'est plus proposé
 comme remplaçant. Les valeurs marchandes restent celles du 30/06/2025 : cette source n'en donne pas.
 
-FBref n'a plus les xG ni les passes et conduites progressives. Pour que le Statistical Twin compare aussi la saison en cours,
-créer une clé gratuite sur [pitchapi.dev](https://pitchapi.dev/get-api-key), la mettre dans `PITCHAPI_KEY` (`.env`), puis :
+FBref n'a plus les xG ni les passes et conduites progressives. Pour que toutes les pages décrivent la saison en cours, et pour
+ajouter 2025-26 à l'historique des joueurs, créer une clé gratuite sur [pitchapi.dev](https://pitchapi.dev/get-api-key), la mettre dans `PITCHAPI_KEY` (`.env`), puis :
 
 ```bash
 docker compose up -d ml
-docker compose exec ml python scripts/update_season.py pitchapi   # environ 3 000 requêtes sur les 15 000 du jour
+docker compose exec ml python scripts/update_season.py pitchapi     # environ 5 500 requêtes sur les 15 000 du jour, 15 minutes
+docker compose exec ml python scripts/train_galaxy.py --database    # la Player Galaxy de la saison
+docker compose restart ml backend
 ```
+
+La saison 2024-25 est gardée : la fiche d'un joueur compare ses saisons entre elles. L'estimation de valeur reste calculée sur
+2024-25, la saison des valeurs marchandes.
 
 À refaire dans cet ordre après un nouvel import des trois fichiers de la préparation, qui remet les clubs de 2024-25.
 
 ## Préparation et import des joueurs (Role A + Role C)
 
 Le notebook `ml/notebooks/01_preparation.ipynb` produit les trois exports canoniques dans
-`ml/data/processed/` (répertoire ignoré par Git) :
+`ml/data/processed/` (ignorés par Git ; les jeux de données versionnés sont décrits dans
+[ml/data/README.md](ml/data/README.md)) :
 
 - `players.csv` — colonnes alignées au schéma `players`; `fbref_id` reste vide car FBref ne fournit
   pas d'identifiant officiel.
@@ -185,7 +195,7 @@ marqueurs `[n]`, une ligne déterministe `Sources : [1] titre ; …` est ajouté
 |------|---------------|
 | A — Backend | Spring Boot API, auth, PostgreSQL + pgvector, Ollama RAG, CI/CD |
 | B — Web + Mobile | React (Galaxy, Fair Value, Copilot UI), Flutter (rapports, watchlist) |
-| C — Data + ML | Données Transfermarkt/FBref, XGBoost + SHAP, UMAP, FastAPI |
+| C — Data + ML | Données Transfermarkt/FBref, régression ridge, UMAP et HDBSCAN, FastAPI |
 
 ## Conventions
 

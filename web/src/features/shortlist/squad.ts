@@ -19,9 +19,11 @@ export function clubsOf(players: Player[]): ClubOption[] {
     .sort((a, b) => a.league.localeCompare(b.league) || a.name.localeCompare(b.name, 'fr'))
 }
 
-/** The squad, the most used first: that order decides who starts. */
+/** The squad, the most used first: that order decides who starts. Minutes of a past season do not make a starter today. */
 export function squadOf(players: Player[], club: string): Candidate<Player>[] {
-  return players.filter((p) => clubKey(p) === club)
+  const squad = players.filter((p) => clubKey(p) === club)
+  const latest = squad.reduce((max, p) => ((p.statsSeason ?? '') > max ? p.statsSeason! : max), '')
+  return squad.map((p) => ((p.statsSeason ?? '') === latest ? p : { ...p, minutes: 0 }))
     .sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))
     .map((item) => ({ item, role: item.subPosition ?? item.position ?? '' }))
 }
@@ -44,7 +46,7 @@ export interface Level {
 }
 
 export function levelOf(player: Player, players: Player[], now = Date.now()): Level {
-  const peers = selectPeers(player, players, 0, player.league ?? '').peers.map((p) => p.marketValue).filter((v): v is number => v != null)
+  const peers = selectPeers(player, players, 0, player.league ?? '', true).peers.map((p) => p.marketValue).filter((v): v is number => v != null)
   const rank = player.marketValue == null ? null : percentile(player.marketValue, peers)
   const reasons: string[] = []
   if (rank !== null && rank <= 30) reasons.push('parmi les moins cotés du championnat à ce poste')

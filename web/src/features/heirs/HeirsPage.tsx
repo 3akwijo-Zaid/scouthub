@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { ageOf, isGoalkeeper } from '@/features/players/stats'
+import { useStatsSeason } from '@/features/players/seasons'
 import { usePlayers } from '@/features/players/store'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import type { MetricGap, TwinMatch } from '@/features/twins/types'
@@ -65,6 +66,7 @@ function Choose({ onPick }: { onPick: (id: number) => void }) {
 }
 
 function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }) {
+  const season = useStatsSeason()
   const [data, setData] = useState<Heirs | null>(null)
   const [error, setError] = useState('')
   const [index, setIndex] = useState(0)
@@ -206,7 +208,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
         <div className="w-full max-w-md"><PlayerSearch label="Une autre star ?" clearOnPick onPick={(p) => onPick(p.id)} /></div>
         <div className="flex flex-wrap gap-2"><ButtonLink variant="secondary" to={`/players/${kid.id}`}>La fiche de {kid.name}</ButtonLink><ButtonLink variant="ghost" to={`/twins?player=${star.id}&twin=${kid.id}`}>Les mettre face à face</ButtonLink></div>
       </div>
-      <p className="mt-6 max-w-[72ch] text-note text-muted">Comparés sur huit gestes par 90 minutes, saison 2024–25. Un jeune qui joue comme lui n’est pas promis à la même carrière : c’est une bonne raison d’aller le voir. Les équipes de jeunes et les académies n’ont pas de statistiques publiques, on part donc de ceux qui jouent déjà avec les pros.</p>
+      <p className="mt-6 max-w-[72ch] text-note text-muted">Comparés sur huit gestes par 90 minutes{season && `, saison ${season}`}. Un jeune qui joue comme lui n’est pas promis à la même carrière : c’est une bonne raison d’aller le voir. Les équipes de jeunes et les académies n’ont pas de statistiques publiques, on part donc de ceux qui jouent déjà avec les pros.</p>
     </>
   )
 }

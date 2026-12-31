@@ -3,8 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ShortlistButton } from '@/features/shortlist/ShortlistButton'
 import { PlayerSearch } from '@/features/players/PlayerSearch'
 import { getPlayer, type Player } from '@/features/players/api'
-import { METRICS, ageOf, isGoalkeeper, metricValues, percentile, valueRange, type MetricKey } from '@/features/players/stats'
+import { METRICS, ageOf, isGoalkeeper, metricValues, percentile, sameSeason, valueRange, type MetricKey } from '@/features/players/stats'
+import { seasonLabel } from '@/features/players/seasons'
 import { usePlayers } from '@/features/players/store'
+import { getSeasons, type SeasonFigures } from '@/features/talents/api'
 import { day, leagueLabel, money, num, roleLabel } from '@/lib/format'
 import { COMPARE_COLORS, MetricRadar, colorFor, type RadarSeries } from './MetricRadar'
 import { useCompare } from '@/lib/compare'
@@ -57,7 +59,25 @@ export function ComparePage() {
     return () => { live = false }
   }, [missingKey])
 
-  const players = useMemo(() => selected.map((s) => fetched[s.id] ?? all.find((p) => p.id === s.id)).filter((p): p is Player => Boolean(p)), [selected, fetched, all])
+  // every player can be taken in the season of one's choice: the great year of one against the present of another
+  const [history, setHistory] = useState<Record<number, SeasonFigures[]>>({})
+  const idsKey = selected.map((p) => p.id).join(',')
+  useEffect(() => {
+    let live = true
+    for (const id of idsKey.split(',').filter(Boolean).map(Number)) {
+      getSeasons(id).then((h) => live && setHistory((all) => ({ ...all, [id]: h.seasons.filter((s) => s.stats?.length) }))).catch(() => undefined) // without them the page compares today's figures
+    }
+    return () => { live = false }
+  }, [idsKey])
+  const [picked, setPicked] = useState<Record<number, string>>(() => Object.fromEntries((params.get('saisons') ?? '').split(',').map((x) => x.split(':')).filter((x) => x.length === 2).map(([id, s]) => [Number(id), s])))
+  const seasonOf = (id: number) => history[id]?.find((s) => s.season === picked[id])
+
+  const players = useMemo(() => selected.map((s) => fetched[s.id] ?? all.find((p) => p.id === s.id)).filter((p): p is Player => Boolean(p)).map((p) => {
+    const chosen = history[p.id]?.find((s) => s.season === picked[p.id])
+    if (!chosen) return p
+    const figures = Object.fromEntries(METRIC_KEYS.map((k) => [k, chosen.stats?.find((x) => x.key === k)?.value ?? null]))
+    return { ...p, ...figures, minutes: chosen.minutes, club: chosen.club ?? p.club, league: chosen.league ?? p.league, statsSeason: chosen.season }
+  }), [selected, fetched, all, history, picked])
   const outfield = players.filter((p) => !isGoalkeeper(p))
   const pool = useMemo(() => all.filter((p) => (p.minutes ?? 0) >= 450 && !isGoalkeeper(p)), [all])
 
@@ -65,28 +85,32 @@ export function ComparePage() {
     const map = new Map<number, Record<MetricKey, number | null>>()
     for (const p of players) {
       const row = {} as Record<MetricKey, number | null>
+      const season = history[p.id]?.find((s) => s.season === p.statsSeason)
+      const sameYear = pool.filter((x) => sameSeason(x, p))
       for (const key of METRIC_KEYS) {
+        if (season) { row[key] = season.stats?.find((x) => x.key === key)?.percentile ?? null; continue }
         const v = p[key]
         if (typeof v !== 'number' || !Number.isFinite(v) || isGoalkeeper(p)) { row[key] = null; continue }
-        const values = metricValues(pool, key)
+        const values = metricValues(sameYear, key)
         const allValues = values.includes(v) ? values : [...values, v]
         row[key] = percentile(v, allValues)
       }
       map.set(p.id, row)
     }
     return map
-  }, [players, pool])
+  }, [players, pool, history])
 
   const series: RadarSeries[] = outfield.map((p) => {
     const index = players.indexOf(p)
     const row = percentiles.get(p.id)
-    return { id: `p${p.id}`, name: p.name, color: colorFor(index), values: row ?? Object.fromEntries(METRIC_KEYS.map((k) => [k, null])) as Record<MetricKey, number | null> }
+    return { id: `p${p.id}`, name: picked[p.id] && p.statsSeason ? `${p.name}, ${seasonLabel(p.statsSeason)}` : p.name, color: colorFor(index), values: row ?? Object.fromEntries(METRIC_KEYS.map((k) => [k, null])) as Record<MetricKey, number | null> }
   })
 
   if (status === 'error' && players.length === 0) return <ErrorState onRetry={() => load(true)}>{error}</ErrorState>
 
+  const years = players.filter((p) => seasonOf(p.id)).map((p) => `${p.id}:${p.statsSeason}`).join(',')
   const share = async () => {
-    const url = `${window.location.origin}/comparer?ids=${players.map((p) => p.id).join(',')}`
+    const url = `${window.location.origin}/comparer?ids=${players.map((p) => p.id).join(',')}${years ? `&saisons=${years}` : ''}`
     try { await navigator.clipboard.writeText(url); showToast('Lien du comparateur copié.') } catch { showToast('Copie impossible : sélectionnez l’adresse de la page.') }
   }
 
@@ -143,7 +167,7 @@ export function ComparePage() {
           {players.length > 0 && (
             <>
               <Section id="radar" title="Profil en percentiles"
-                note="Chaque axe va de 1 à 100 : le rang du joueur parmi ses pairs (joueurs de champ avec au moins 450 minutes, toutes ligues).">
+                note="Chaque axe va de 1 à 100 : le rang du joueur parmi ceux de son poste, la même saison, avec au moins 450 minutes.">
                 {outfield.length === 0 ? (
                   <p className="text-muted">Les gardiens n’ont pas de statistiques par 90 dans la base : comparez-les sur leur contexte et leurs rapports.</p>
                 ) : (
@@ -164,6 +188,12 @@ export function ComparePage() {
                             <span className="block h-1.5 w-12 rounded-full" style={{ background: COMPARE_COLORS[i % COMPARE_COLORS.length] }} aria-hidden="true" />
                             <span className="mt-3 block font-display text-lg font-bold text-fg"><Link to={`/players/${p.id}`} className="hover:text-accent">{p.name}</Link></span>
                             <span className="mt-0.5 block text-note font-normal text-muted">{roleLabel(p.subPosition ?? p.position)}</span>
+                            {(history[p.id]?.length ?? 0) > 1 && (
+                              <select aria-label={`Saison de ${p.name}`} className="sh-input mt-2 !h-9 !w-auto !rounded-full !text-note" value={seasonOf(p.id)?.season ?? p.statsSeason ?? history[p.id][0].season}
+                                onChange={(e) => setPicked((all) => ({ ...all, [p.id]: e.target.value }))}>
+                                {history[p.id].map((s) => <option key={s.season} value={s.season}>{seasonLabel(s.season)}</option>)}
+                              </select>
+                            )}
                           </th>
                         ))}
                       </tr>

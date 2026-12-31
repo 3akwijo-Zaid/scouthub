@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'core/api_client.dart';
 import 'core/models.dart';
 import 'features/auth/login_page.dart';
+import 'features/clubs/club_page.dart';
+import 'features/duel/duel_page.dart';
 import 'features/eleven/eleven_page.dart';
+import 'features/galaxy/galaxy_page.dart';
 import 'features/observations/notebook_page.dart';
 import 'features/observations/observe_page.dart';
 import 'features/players/player_file.dart';
@@ -60,6 +63,18 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
         redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
         pageBuilder: (_, state) => _stripes(state, Ground(child: TransferPage(id: int.parse(state.pathParameters['id']!)))),
       ),
+      GoRoute(
+        path: '/joueurs/:id/duel',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: DuelPage(id: int.parse(state.pathParameters['id']!), against: int.tryParse(state.uri.queryParameters['contre'] ?? '')))),
+      ),
+      GoRoute(path: '/clubs', pageBuilder: (_, state) => _stripes(state, const Ground(child: ClubsPage()))),
+      GoRoute(
+        path: '/clubs/:id',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/clubs' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: ClubPage(id: int.parse(state.pathParameters['id']!), name: state.uri.queryParameters['nom'] ?? 'Le onze'))),
+      ),
+      GoRoute(path: '/galaxy', pageBuilder: (_, state) => _stripes(state, Ground(child: GalaxyPage(player: int.tryParse(state.uri.queryParameters['joueur'] ?? ''))))),
       GoRoute(path: '/onze', pageBuilder: (_, state) => _stripes(state, const Ground(child: ElevenPage()))),
       GoRoute(
         path: '/observer',

@@ -134,4 +134,27 @@ void main() {
     await t.settle(10);
   }));
   testWidgets('profile', (t) => shoot(t, '11_profil', '/profil'));
+  testWidgets('seasons', (t) => shoot(t, '25_saisons', '/joueurs/${id('mbappe')}', set: threeSeasons, before: () async {
+    await t.scrollTo(find.text('Comparée à'));
+    await t.settle();
+  }));
+  testWidgets('seasons, turned', (t) => shoot(t, '26_saisons_avant', '/joueurs/${id('mbappe')}', set: threeSeasons, before: () async {
+    await t.scrollTo(find.text('Saison par saison'));
+    await t.tap(find.text('2025–26').first);
+    await t.settle();
+  }));
+  testWidgets('ways out', (t) => shoot(t, '27_fiche_fin', '/joueurs/${id('mbappe')}', set: threeSeasons, before: () async {
+    await t.scrollTo(find.text('Le onze de son club'));
+    await t.settle();
+  }));
+  testWidgets('duel', (t) => shoot(t, '28_duel', '/joueurs/${id('mbappe')}/duel?contre=${id('talent')}', set: threeSeasons, before: t.settle));
+  testWidgets('duel, lower', (t) => shoot(t, '29_duel_suite', '/joueurs/${id('mbappe')}/duel?contre=${id('talent')}', set: threeSeasons, before: () async {
+    await t.scrollTo(find.text('Chiffre contre chiffre'));
+    await t.settle();
+  }));
+  testWidgets('duel, choice', (t) => shoot(t, '30_duel_choix', '/joueurs/${id('mbappe')}/duel'));
+  testWidgets('club', (t) => shoot(t, '31_club', '/clubs/418?nom=Real%20Madrid', set: (b) => b.server.answers['GET /players'] = (200, clubSquad()), before: t.settle));
+  testWidgets('clubs', (t) => shoot(t, '32_clubs', '/clubs', set: (b) => b.server.answers['GET /dashboards/leagues/GB1'] = (200, league)));
+  testWidgets('galaxy', (t) => shoot(t, '33_galaxy', '/galaxy', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy())));
+  testWidgets('galaxy, close', (t) => shoot(t, '34_galaxy_joueur', '/galaxy?joueur=${id('mbappe')}', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy()), before: t.settle));
 }

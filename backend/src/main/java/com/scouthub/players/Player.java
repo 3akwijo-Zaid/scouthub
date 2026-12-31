@@ -94,6 +94,10 @@ public class Player {
     @Column(name = "dribbles_p90")
     private Double dribblesP90;
 
+    /** Season described by the per-90 figures and the minutes above. */
+    @Column(name = "stats_season", insertable = false, updatable = false)
+    private String statsSeason;
+
     @Column(name = "updated_at", insertable = false, updatable = false)
     private OffsetDateTime updatedAt;
 
@@ -130,6 +134,7 @@ public class Player {
     public LocalDate getContractExpiration() { return contractExpiration; }
     public Long getMarketValueEur() { return marketValueEur; }
     public Integer getMinutes() { return minutes; }
+    public String getStatsSeason() { return statsSeason; }
     public Double getGoalsP90() { return goalsP90; }
     public Double getAssistsP90() { return assistsP90; }
     public Double getXgP90() { return xgP90; }

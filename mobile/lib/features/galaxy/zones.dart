@@ -1,0 +1,95 @@
+import 'dart:math';
+
+import '../../core/models.dart';
+
+/// A named part of the map.
+class Zone {
+  const Zone({required this.id, required this.name, required this.position, required this.middle});
+
+  final int id;
+  final String name;
+  final String? position;
+
+  /// The player at the centre of the group carries its name.
+  final Star middle;
+}
+
+/// The map, its coordinates brought between 0 and 1.
+class Sky {
+  const Sky({required this.stars, required this.zones});
+
+  factory Sky.fromJson(Json j) {
+    final raw = [for (final p in j['players'] as List) Star.fromJson(p as Json)];
+    if (raw.isEmpty) return const Sky(stars: [], zones: []);
+    // a few lonely stars far away must not shrink all the others
+    double edge(Iterable<double> values, double part) => (values.toList()..sort())[((raw.length - 1) * part).round()];
+    final xs = raw.map((s) => s.x), ys = raw.map((s) => s.y);
+    final left = edge(xs, 0.005), right = edge(xs, 0.995), top = edge(ys, 0.005), bottom = edge(ys, 0.995);
+    double at(double v, double from, double to) => to <= from ? 0.5 : ((v - from) / (to - from)).clamp(-0.03, 1.03);
+    final stars = [for (final s in raw) Star(player: s.player, x: at(s.x, left, right), y: 1 - at(s.y, top, bottom), zone: s.zone, figures: s.figures)];
+    return Sky(stars: stars, zones: _zones(stars, [for (final c in j['clusters'] as List? ?? const []) (id: ((c as Json)['id'] as num).toInt(), position: c['dominantPosition'] as String?)]));
+  }
+
+  final List<Star> stars;
+  final List<Zone> zones;
+
+  /// The closest on the map, whoever they are.
+  List<Star> neighbours(Star star, [int count = 6]) {
+    double far(Star s) => _far(s, star.x, star.y);
+    final others = [for (final s in stars) if (s != star) s]..sort((a, b) => far(a).compareTo(far(b)));
+    return others.take(count).toList();
+  }
+}
+
+/// Squared: only used to compare.
+double _far(Star s, double x, double y) => (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y);
+
+/// What a group is known for, from its averages in standard deviations: the same names as the site (web/src/features/galaxy/format.ts).
+String _style(double Function(String key) m, String? position) => switch (true) {
+  _ when m('goalsP90') >= 1.2 && m('xgP90') >= 1.2 => 'Finisseurs',
+  _ when m('assistsP90') >= 1 && m('dribblesP90') >= 1 => 'Créateurs dribbleurs',
+  _ when m('xgP90') >= 0.5 && m('interceptionsP90') <= -0.8 => 'Attaquants mobiles',
+  _ when m('tacklesP90') >= 1 => 'Récupérateurs',
+  _ when m('progPassesP90') >= 0.75 => 'Relanceurs',
+  _ when m('tacklesP90') >= 0.6 && m('interceptionsP90') >= 0.6 && m('progPassesP90') > 0 => 'Sentinelles',
+  _ when m('tacklesP90') >= 0.5 && m('interceptionsP90') >= 0.9 => 'Stoppeurs',
+  _ when m('interceptionsP90') >= 1 => 'Lecteurs du jeu',
+  _ when m('progPassesP90') <= -0.6 && m('progCarriesP90') <= -0.8 => 'Défenseurs de surface',
+  _ when m('tacklesP90') <= -0.3 && m('dribblesP90') <= -0.6 => 'Défenseurs posés',
+  _ when m('progCarriesP90') >= 0.3 => 'Porteurs de balle',
+  _ => const {'Attack': 'Attaquants', 'Midfield': 'Milieux', 'Defender': 'Défenseurs'}[position] ?? 'Polyvalents',
+};
+
+List<Zone> _zones(List<Star> stars, List<({int id, String? position})> groups) {
+  double mean(Iterable<double> v) => v.fold(0.0, (a, b) => a + b) / max(1, v.length);
+  final all = [
+    for (var i = 0; i < Star.figureKeys.length; i++)
+      () {
+        final values = stars.map((s) => s.figures[i]), middle = mean(values), spread = sqrt(mean(values.map((v) => pow(v - middle, 2).toDouble())));
+        return (mean: middle, spread: spread == 0 ? 1.0 : spread);
+      }(),
+  ];
+  final used = <String, int>{}, zones = <Zone>[];
+  for (final g in groups) {
+    final members = [for (final s in stars) if (s.zone == g.id) s];
+    if (members.isEmpty) continue;
+    final averages = {for (final (i, key) in Star.figureKeys.indexed) key: (mean(members.map((s) => s.figures[i])) - all[i].mean) / all[i].spread};
+    final base = _style((key) => averages[key]!, g.position), seen = used.update(base, (n) => n + 1, ifAbsent: () => 1);
+    double median(List<double> v) => (v..sort())[v.length ~/ 2];
+    final x = median([for (final s in members) s.x]), y = median([for (final s in members) s.y]);
+    final middle = members.reduce((a, b) => _far(a, x, y) <= _far(b, x, y) ? a : b);
+    zones.add(Zone(id: g.id, name: seen > 1 ? '$base $seen' : base, position: g.position, middle: middle));
+  }
+  return zones;
+}
+
+/// "Mbappé" → "mbappe": nobody types accents to find a player.
+String plain(String text) {
+  const from = 'àáâãäåçèéêëìíîïñòóôõöøùúûüýÿžšćčđğışłńęąřůě', to = 'aaaaaaceeeeiiiinoooooouuuuyyzsccdgislnearue';
+  final out = StringBuffer();
+  for (final c in text.toLowerCase().trim().split('')) {
+    final i = from.indexOf(c);
+    out.write(i < 0 ? c : to[i]);
+  }
+  return out.toString();
+}

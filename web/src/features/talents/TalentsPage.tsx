@@ -106,7 +106,7 @@ function First({ talent: t }: { talent: Talent }) {
         <p className="mt-3 text-lg">{roleLabel(t.subPosition ?? t.position)}, {t.age} ans, <Crest clubId={t.clubId} className="h-7 w-7" /> {t.club}</p>
         <div className="mt-5 grid items-end gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div>
-            <p className="max-w-[60ch] text-fg/90">{reason(t)}{t.playsLike && <> Cette saison, ses chiffres ressemblent à ceux de <strong className="text-accent">{t.playsLike.name}</strong>.</>}</p>
+            <p className="max-w-[60ch] text-fg/90">{reason(t)}{t.playsLike && <> Cette saison, son aîné le plus proche est <strong className="text-accent">{t.playsLike.name}</strong>.</>}</p>
             <Bars talent={t} className="mt-4 max-w-md" />
           </div>
           <div className="pointer-events-auto flex flex-wrap gap-2"><ShortlistButton player={t} /><ButtonLink variant="secondary" to={`/players/${t.id}`}>Ouvrir sa fiche</ButtonLink></div>

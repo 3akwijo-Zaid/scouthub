@@ -90,7 +90,7 @@ export function InsightsPage() {
             </table>
           </div>
           <p className="mt-4 text-note text-muted">
-            Les données viennent de Transfermarkt et FBref (5 championnats, saison 2024-25) et des imports de cohortes.{' '}
+            Les données viennent de Transfermarkt, FBref et PitchAPI (5 championnats, saisons 2024–25 à 2026–27) et des imports de cohortes.{' '}
             <Link to="/datasets" className="sh-link">Voir les cohortes</Link> · <Link to="/glossaire" className="sh-link">Comprendre les chiffres</Link>
           </p>
         </Section>

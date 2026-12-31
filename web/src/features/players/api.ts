@@ -29,6 +29,8 @@ export interface Player {
   tacklesP90?: number | null
   interceptionsP90?: number | null
   dribblesP90?: number | null
+  /** Season described by the minutes and the per-90 figures. */
+  statsSeason?: string | null
 }
 
 interface PlayerPage {

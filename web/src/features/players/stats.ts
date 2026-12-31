@@ -1,7 +1,6 @@
 import { inline, leagueLabel, money, roleLabel } from '@/lib/format'
 import type { Player } from './api'
 
-export const SEASON_LABEL = '2024–25'
 export const MIN_PEERS = 8
 export const DEFAULT_MIN_MINUTES = 450
 
@@ -61,9 +60,12 @@ export interface PeerGroup {
   broadened: boolean
 }
 
+/** Half a season and a whole one do not compare: only players described by the same season do. */
+export const sameSeason = (a: Player, b: Player) => (a.statsSeason ?? null) === (b.statsSeason ?? null)
+
 /** Players of the same role with enough minutes; the whole position when the role is too rare. */
-export function selectPeers(current: Player, players: Player[], minMinutes = DEFAULT_MIN_MINUTES, league = ''): PeerGroup {
-  const base = players.filter((p) => p.id !== current.id && (p.minutes ?? 0) >= minMinutes && (!league || p.league === league))
+export function selectPeers(current: Player, players: Player[], minMinutes = DEFAULT_MIN_MINUTES, league = '', anySeason = false): PeerGroup {
+  const base = players.filter((p) => p.id !== current.id && (anySeason || sameSeason(p, current)) && (p.minutes ?? 0) >= minMinutes && (!league || p.league === league))
   const where = league ? `en ${leagueLabel(league)}` : 'toutes ligues confondues'
   const role = current.subPosition
   const sameRole = role ? base.filter((p) => p.subPosition === role) : []

@@ -104,7 +104,7 @@ function Numbers() {
           </div>
         ))}
       </dl>
-      <p className="mt-10 max-w-[62ch]">Saison 2024–25, sources Transfermarkt et FBref. Les statistiques d’un joueur mal identifié ne sont pas affichées.</p>
+      <p className="mt-10 max-w-[62ch]">Saisons 2024–25 à 2026–27, sources Transfermarkt, FBref et PitchAPI. Les statistiques d’un joueur mal identifié ne sont pas affichées.</p>
     </section>
   )
 }

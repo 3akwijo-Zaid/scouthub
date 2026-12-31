@@ -36,6 +36,7 @@ ml/models/*.joblib
 ml/models/*.pt
 ml/data/raw/
 ml/data/processed/*.csv
+!ml/data/processed/players_clean.csv
 ml/data/season/cache/
 .ipynb_checkpoints/
 mlruns/

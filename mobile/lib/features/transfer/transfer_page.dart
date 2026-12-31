@@ -239,6 +239,8 @@ class _SlingState extends State<_Sling> with TickerProviderStateMixin {
 
   Widget _name(int i) {
     final on = _aim == i, at = _gate(i);
+    // the chosen name grows: near an edge it grows inwards
+    final inward = max(0.0, 78 - at.dx) - max(0.0, at.dx + 78 - _size.width);
     return Positioned(
       left: at.dx - 70, top: at.dy + 13, width: 140,
       child: Semantics(
@@ -259,7 +261,7 @@ class _SlingState extends State<_Sling> with TickerProviderStateMixin {
               tween: Tween(end: on ? 1 : 0),
               duration: calm(context) ? Duration.zero : const Duration(milliseconds: 260),
               curve: Curves.easeOutBack,
-              builder: (_, t, _) => Text(
+              builder: (_, t, _) => Transform.translate(offset: Offset(inward * t, 0), child: Text(
                 switch (f.league(_leagues[i])) {
                   // two lines for a long name, one for "Ligue 1"
                   final name when name.length > 8 => name.replaceFirst(' ', '\n'),
@@ -267,7 +269,7 @@ class _SlingState extends State<_Sling> with TickerProviderStateMixin {
                 },
                 textAlign: TextAlign.center,
                 style: display(17 + 6 * t, width: (68 + 34 * t).clamp(62, 125), color: Color.lerp(Night.muted, Night.accent, t.clamp(0, 1))!),
-              ),
+              )),
             ),
           ),
         ),

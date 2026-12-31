@@ -3,7 +3,7 @@ import type { Face } from '@/ui'
 export interface Pair {
   star: Face & { id: number; club: string; value: number }
   twin: Face & { id: number; club: string; value: number; age: number }
-  /** Share of common profile given by GET /twins/players/{id} on the 2024–25 season, 21 years old at most. */
+  /** Share of common profile given by GET /twins/players/{id} on the season being played, 21 years old at most. */
   score: number
 }
 

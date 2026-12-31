@@ -75,7 +75,7 @@ public class PlayerService {
         }
         String normalizedNationality = trimToEmpty(nationality);
         Pageable pageable = PageRequest.of(page, size, sortFor(sort, direction));
-        String searchQ = escapeLike(trimToEmpty(q));
+        String searchQ = escapeLike(PlayerRepository.plain(trimToEmpty(q)));
         String searchPosition = trimToEmpty(position);
         String searchLeague = trimToEmpty(league);
         Page<Player> result;
@@ -138,7 +138,8 @@ public class PlayerService {
                 p.getProgCarriesP90(),
                 p.getTacklesP90(),
                 p.getInterceptionsP90(),
-                p.getDribblesP90());
+                p.getDribblesP90(),
+                p.getStatsSeason());
     }
 
     static Sort sortFor(String sortField, String direction) {

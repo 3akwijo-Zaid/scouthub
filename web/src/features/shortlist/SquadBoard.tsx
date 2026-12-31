@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { Player } from '@/features/players/api'
-import { ageOf, SEASON_LABEL } from '@/features/players/stats'
+import { useStatsSeason } from '@/features/players/seasons'
+import { ageOf } from '@/features/players/stats'
 import { usePlayers } from '@/features/players/store'
 import { inline, leagueLabel, money, num, plural, roleLabel, searchable } from '@/lib/format'
 import { CountUp, Crest, cx, CutOut, Icon, LoadingRows, showToast, Stadium, type Actor, type StadiumHandle } from '@/ui'
@@ -18,6 +19,7 @@ const CLUB_KEY = 'scouthub.squad-club'
  */
 export function SquadBoard({ items }: { items: WatchItem[] }) {
   const { players, status, load } = usePlayers()
+  const season = useStatsSeason()
   useEffect(() => load(), [load])
   const clubs = useMemo(() => clubsOf(players), [players])
   const [chosen, setChosen] = useState(() => { try { return localStorage.getItem(CLUB_KEY) ?? '' } catch { return '' } })
@@ -106,7 +108,7 @@ export function SquadBoard({ items }: { items: WatchItem[] }) {
       <div className="relative z-10 -mt-6 grid items-start gap-x-12 gap-y-8 px-4 sm:px-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:px-10">
         <div>
           <FormationDial value={formation} onChange={turn} />
-          <p className="mt-2 max-w-[34ch] text-note text-muted">{formation === usual ? 'Formation et titulaires estimés' : 'Titulaires estimés'} d’après les minutes de {SEASON_LABEL}. La lumière au sol : leur valeur face au championnat, à leur poste.</p>
+          <p className="mt-2 max-w-[34ch] text-note text-muted">{formation === usual ? 'Formation et titulaires estimés' : 'Titulaires estimés'} d’après les minutes jouées{season && ` en ${season}`}. La lumière au sol : leur valeur face au championnat, à leur poste.</p>
           {changed && <button type="button" className="sh-link mt-2 text-note" onClick={() => setSwaps({})}>Revenir au onze du club</button>}
         </div>
 

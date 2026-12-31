@@ -16,7 +16,8 @@ import { FairValue } from './components/FairValue'
 import { PlayerCard } from './components/PlayerCard'
 import { RolePitch } from './components/RolePitch'
 import { LINES, ROLE_SPOTS, rolesOf } from './roles'
-import { DEFAULT_MIN_MINUTES, SEASON_LABEL, ageOf, valueGap } from './stats'
+import { DEFAULT_MIN_MINUTES, ageOf, valueGap } from './stats'
+import { useStatsSeason } from './seasons'
 import { usePlayers } from './store'
 
 const PAGE = 48
@@ -48,6 +49,7 @@ const SORT_VALUE: Record<string, (p: Player) => number | string | null> = {
  */
 export function PlayersPage() {
   const { players, status, error, load, setResults } = usePlayers()
+  const season = useStatsSeason()
   const [params, setParams] = useSearchParams()
   const [sheet, setSheet] = useState(false)
   const [shown, setShown] = useState(PAGE)
@@ -245,7 +247,7 @@ export function PlayersPage() {
   return (
     <>
       <PageHeader title="Trouver un joueur"
-        lead={`Choisissez un poste sur le terrain, puis affinez. Statistiques de la saison ${SEASON_LABEL}.`}
+        lead={`Choisissez un poste sur le terrain, puis affinez.${season && ` Statistiques de la saison ${season}.`}`}
         actions={<>
           <Button variant="secondary" onClick={exportCsv}><Icon name="download" className="h-4 w-4" />Exporter CSV</Button>
           <Button variant="secondary" disabled={active === 0 || isSaved} onClick={() => {
