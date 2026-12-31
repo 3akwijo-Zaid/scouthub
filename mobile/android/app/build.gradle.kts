@@ -36,6 +36,7 @@ android {
         release {
             // a school project, installed from a file: the debug key is enough
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles("proguard-rules.pro")
         }
     }
 }
