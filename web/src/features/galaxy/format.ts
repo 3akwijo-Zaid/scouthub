@@ -31,23 +31,33 @@ export interface Zone {
   y: number
   size: number
   position?: string | null
+  /** The statistic that most defines the archetype, used as the vertical axis of its matrix. */
+  signature?: MetricKey
 }
 
 type Means = Record<MetricKey, number>
 
 /** What a group is known for on the pitch, from its averages in standard deviations. First match wins. */
-const STYLES: { name: string; when: (m: Means) => boolean }[] = [
+const STYLES: { name: string; when: (m: Means, position?: string | null) => boolean }[] = [
   { name: 'Finisseurs', when: (m) => m.goalsP90 >= 1.2 && m.xgP90 >= 1.2 },
-  { name: 'Créateurs dribbleurs', when: (m) => m.assistsP90 >= 1 && m.dribblesP90 >= 1 },
-  { name: 'Attaquants mobiles', when: (m) => m.xgP90 >= 0.5 && m.interceptionsP90 <= -0.8 },
+  { name: 'Créateurs dribbleurs', when: (m) => m.assistsP90 >= 1.5 && m.dribblesP90 >= 1 && m.progCarriesP90 >= 1 },
+  { name: 'Sentinelles', when: (m) => m.tacklesP90 >= 0.6 && m.interceptionsP90 >= 0.5 && m.progPassesP90 >= 0.75 },
+  { name: 'Meneurs de jeu', when: (m) => m.assistsP90 >= 1 && m.progPassesP90 >= 0.75 },
   { name: 'Récupérateurs', when: (m) => m.tacklesP90 >= 1 },
+  { name: 'Stoppeurs', when: (m) => m.tacklesP90 >= 0.5 && m.interceptionsP90 >= 0.5 },
   { name: 'Relanceurs', when: (m) => m.progPassesP90 >= 0.75 },
-  { name: 'Sentinelles', when: (m) => m.tacklesP90 >= 0.6 && m.interceptionsP90 >= 0.6 && m.progPassesP90 > 0 },
-  { name: 'Stoppeurs', when: (m) => m.tacklesP90 >= 0.5 && m.interceptionsP90 >= 0.9 },
-  { name: 'Lecteurs du jeu', when: (m) => m.interceptionsP90 >= 1 },
+  { name: 'Porteurs de balle', when: (m) => m.progCarriesP90 >= 1 },
+  { name: 'Attaquants mobiles', when: (m) => m.xgP90 >= 0.5 && m.interceptionsP90 <= -0.8 },
   { name: 'Défenseurs de surface', when: (m) => m.progPassesP90 <= -0.6 && m.progCarriesP90 <= -0.8 },
   { name: 'Défenseurs posés', when: (m) => m.tacklesP90 <= -0.3 && m.dribblesP90 <= -0.6 },
-  { name: 'Porteurs de balle', when: (m) => m.progCarriesP90 >= 0.3 },
+  {
+    name: 'Verrous',
+    when: (m, position) => position === 'Defender' && m.tacklesP90 <= 0.2 && m.interceptionsP90 <= 0 && m.progPassesP90 <= -0.3,
+  },
+  {
+    name: 'Équilibristes',
+    when: (m, position) => position === 'Midfield' && Object.values(m).every((z) => Math.abs(z) < 0.8),
+  },
 ]
 
 /** Names the groups from the players in them, so a retrained map keeps meaningful names. */
@@ -64,15 +74,19 @@ export function buildZones(clusters: GalaxyCluster[], players: GalaxyPlayer[]): 
     const members = players.filter((p) => p.cluster === c.id)
     if (members.length === 0) return []
     const means = Object.fromEntries(METRICS.map(({ key }) => [key, members.reduce((sum, p) => sum + ((p[key] ?? stats[key].mean) - stats[key].mean) / stats[key].sd, 0) / members.length])) as Means
-    const base = STYLES.find((s) => s.when(means))?.name ?? positionsLabel(c.dominantPosition ?? '') ?? `Groupe ${c.id + 1}`
+    const base = STYLES.find((s) => s.when(means, c.dominantPosition))?.name ?? positionsLabel(c.dominantPosition ?? '') ?? `Groupe ${c.id + 1}`
     const seen = used.get(base) ?? 0
     used.set(base, seen + 1)
-    const strong = [...METRICS].sort((a, b) => means[b.key] - means[a.key]).slice(0, 2).map((m) => inline(m.label)).join(' et ')
+    const ranked = [...METRICS].sort((a, b) => means[b.key] - means[a.key]).map((m) => m.key)
+    const strong = ranked.slice(0, 2).map((k) => inline(METRICS.find((m) => m.key === k)!.label)).join(' et ')
+    // the signature is what makes the archetype: progression feeds the horizontal axis already
+    const signature = ranked.find((k) => k !== 'progPassesP90' && k !== 'progCarriesP90') ?? ranked[0]
     const role = mostCommon(members.map((p) => p.subPosition ?? p.position))
     return [{
       id: c.id,
       name: seen ? `${base} ${seen + 1}` : base,
       text: `Surtout au poste « ${inline(roleLabel(role))} ». Au-dessus des autres en ${strong}.`,
+      signature,
       x: median(members.map((p) => p.x)),
       y: median(members.map((p) => p.y)),
       size: members.length,

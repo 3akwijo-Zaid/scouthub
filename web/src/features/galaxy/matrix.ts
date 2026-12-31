@@ -1,45 +1,31 @@
 import type { Zone } from './format'
 import { METRICS, type GalaxyPlayer, type MetricKey } from './types'
 
-export type FamilyId = 'finish' | 'create' | 'recover' | 'carry'
-
-/** One quadrant of the strengths matrix: two statistics, and the corner it lives in. */
-export interface MatrixFamily {
-  id: FamilyId
-  label: string
-  x: MetricKey
-  y: MetricKey
-  /** -1 for left / top, +1 for right / bottom. Higher percentiles move outward from the centre. */
-  sx: -1 | 1
-  sy: -1 | 1
-}
-
-/** Top = attacking, bottom = defensive / carrying. Each quadrant pairs two related statistics. */
-export const FAMILIES: MatrixFamily[] = [
-  { id: 'finish', label: 'Finition', x: 'goalsP90', y: 'xgP90', sx: -1, sy: -1 },
-  { id: 'create', label: 'Création', x: 'assistsP90', y: 'progPassesP90', sx: 1, sy: -1 },
-  { id: 'recover', label: 'Récupération', x: 'tacklesP90', y: 'interceptionsP90', sx: -1, sy: 1 },
-  { id: 'carry', label: 'Percussion', x: 'progCarriesP90', y: 'dribblesP90', sx: 1, sy: 1 },
-]
+/** Horizontal axis of every matrix: how far up the pitch the player takes the ball. */
+export const PROGRESSION: MetricKey[] = ['progPassesP90', 'progCarriesP90']
 
 export interface MatrixStar {
   player: GalaxyPlayer
-  family: MatrixFamily
   /** World coordinates on the galaxy map. */
   x: number
   y: number
   pct: Partial<Record<MetricKey, number>>
-  /** Best percentile in the whole zone, which decides the quadrant. */
-  best: MetricKey
-  bestPct: number
-  /** Mean of the two percentiles of his quadrant, from 0 to 1. */
-  quadrantPct: number
+  /** Ball progression percentile inside the zone, 0 = stays back, 1 = drives the ball forward. */
+  progPct: number
+  /** Percentile of the zone's signature statistic inside the zone. */
+  sigPct: number
+  sigKey: MetricKey
+  /** Mean of the two axis percentiles: decides the leaders. */
+  score: number
 }
 
 export interface MatrixLeader {
   player: GalaxyPlayer
   star: MatrixStar
   pct: number
+  /** World position of the name pill, de-collided against the other leaders. */
+  x: number
+  y: number
 }
 
 export interface GalaxyMatrix {
@@ -49,8 +35,10 @@ export interface GalaxyMatrix {
   side: number
   /** Half height; taller on phones so the group fills the map instead of floating in a square. */
   sideY: number
+  xLabel: string
+  yLabel: string
   stars: Map<number, MatrixStar>
-  /** Best player of each family, placed close to the outer corner. */
+  /** Best players of the zone, placed close to the outer edge. */
   leaders: MatrixLeader[]
   leaderIds: Set<number>
 }
@@ -59,6 +47,7 @@ export const MATRIX_SIDE = 1.68
 /** Extra world space kept around the matrix so titles and leader names breathe. */
 export const MATRIX_PAD = 0.72
 const TALL = 1.42
+const LEADERS = 3
 
 const jitter = (id: number, salt: number): number => {
   let h = Math.imul(id ^ (salt * 0x9e3779b1), 0x85ebca6b)
@@ -88,13 +77,16 @@ function percentiles(players: GalaxyPlayer[], key: MetricKey): Map<number, numbe
 }
 
 /**
- * Rearranges the stars of one zone into a SWOT-like 2x2 matrix: each player sits in the
- * family of his best statistic, and within that family his two skills push him away from
- * the centre. Farther from the centre means better in that area.
+ * Rearranges the stars of one zone into a strengths matrix that reads like a pitch:
+ * left to right is ball progression (progressive passes and carries combined), bottom
+ * to top is the statistic that defines the archetype. Both axes are percentiles inside
+ * the zone, so the shape stays readable whatever the cluster.
  */
 export function buildMatrix(zone: Zone, members: GalaxyPlayer[], tall = false): GalaxyMatrix {
   const sideY = MATRIX_SIDE * (tall ? TALL : 1)
   const pctByMetric = Object.fromEntries(METRICS.map(({ key }) => [key, percentiles(members, key)])) as Record<MetricKey, Map<number, number>>
+  const sigKey = zone.signature ?? 'xgP90'
+  const yLabel = METRICS.find((m) => m.key === sigKey)?.label ?? sigKey
 
   const stars = new Map<number, MatrixStar>()
   for (const player of members) {
@@ -103,39 +95,58 @@ export function buildMatrix(zone: Zone, members: GalaxyPlayer[], tall = false): 
       const value = pctByMetric[key].get(player.id)
       if (value !== undefined) pct[key] = value
     }
-    // the player belongs to the family of his strongest area
-    let best: MetricKey = METRICS[0].key
-    let bestPct = -1
-    for (const { key } of METRICS) {
-      const value = pct[key]
-      if (value !== undefined && value > bestPct) { best = key; bestPct = value }
-    }
-    if (bestPct < 0) bestPct = 0
-    const family = FAMILIES.find((f) => f.x === best || f.y === best) ?? FAMILIES[0]
-    const px = pct[family.x] ?? 0
-    const py = pct[family.y] ?? 0
-    const x = zone.x + family.sx * MATRIX_SIDE * (0.13 + 0.78 * px) + jitter(player.id, 1) * 0.055
-    const y = zone.y + family.sy * sideY * (0.13 + 0.78 * py) + jitter(player.id, 2) * 0.055
+    const known = PROGRESSION.map((key) => pct[key]).filter((v): v is number => v !== undefined)
+    const progPct = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 0.5
+    const sigPct = pct[sigKey] ?? 0.5
+    // percentiles 0..1 become offsets -0.82..+0.82 of the half side, so stars keep a margin
+    const x = zone.x + (progPct * 1.64 - 0.82) * MATRIX_SIDE + jitter(player.id, 1) * 0.05
+    const y = zone.y - (sigPct * 1.64 - 0.82) * sideY + jitter(player.id, 2) * 0.05
     stars.set(player.id, {
-      player, family, x, y, pct, best, bestPct, quadrantPct: (px + py) / 2,
+      player, x, y, pct, progPct, sigPct, sigKey, score: (progPct + sigPct) / 2,
     })
   }
 
+  const top = [...stars.values()]
+    .sort((a, b) => b.score - a.score || a.player.name.localeCompare(b.player.name, 'fr'))
+    .slice(0, LEADERS)
   const leaders: MatrixLeader[] = []
-  for (const family of FAMILIES) {
-    const membersOfFamily = [...stars.values()]
-      .filter((s) => s.family.id === family.id)
-      .sort((a, b) => {
-        const ap = a.pct[family.x] ?? 0
-        const bp = b.pct[family.x] ?? 0
-        return b.quadrantPct - a.quadrantPct || bp - ap || a.player.name.localeCompare(b.player.name, 'fr')
-      })
-    const top = membersOfFamily[0]
-    if (top) leaders.push({ player: top.player, star: top, pct: top.quadrantPct })
+  const placed: { x: number; y: number }[] = []
+  for (const star of top) {
+    const anchor = leaderAnchor(star, placed, zone, sideY)
+    placed.push(anchor)
+    leaders.push({ player: star.player, star, pct: star.score, x: anchor.x, y: anchor.y })
   }
   const leaderIds = new Set(leaders.map((l) => l.player.id))
 
-  return { zoneId: zone.id, center: { x: zone.x, y: zone.y }, side: MATRIX_SIDE, sideY, stars, leaders, leaderIds }
+  return {
+    zoneId: zone.id, center: { x: zone.x, y: zone.y }, side: MATRIX_SIDE, sideY,
+    xLabel: 'Progression du ballon', yLabel, stars, leaders, leaderIds,
+  }
+}
+
+/** Approximate pill footprint in world units: ~140px wide, ~24px tall at the framed zoom. */
+const LABEL_W = 0.85
+const LABEL_H = 0.24
+/** Candidate offsets tried in order: stay on the star, then hop away vertically, then sideways. */
+const ANCHOR_STEPS: [number, number][] = [
+  [0, 0], [0, -0.34], [0, 0.34], [-0.6, 0], [0.6, 0],
+  [0, -0.68], [0, 0.68], [-1.1, 0], [1.1, 0], [0, -1.05], [0, 1.05],
+]
+
+function leaderAnchor(
+  star: MatrixStar, placed: { x: number; y: number }[], zone: Zone, sideY: number,
+): { x: number; y: number } {
+  const minX = zone.x - MATRIX_SIDE + 0.15
+  const maxX = zone.x + MATRIX_SIDE - 0.15
+  const minY = zone.y - sideY + 0.15
+  const maxY = zone.y + sideY - 0.15
+  for (const [dx, dy] of ANCHOR_STEPS) {
+    const x = Math.min(maxX, Math.max(minX, star.x + dx))
+    const y = Math.min(maxY, Math.max(minY, star.y + dy))
+    const free = placed.every((p) => Math.abs(p.x - x) >= LABEL_W || Math.abs(p.y - y) >= LABEL_H)
+    if (free) return { x, y }
+  }
+  return { x: star.x, y: star.y }
 }
 
 /** The frame and cross of the matrix, in world coordinates, for the deck.gl line layer. */

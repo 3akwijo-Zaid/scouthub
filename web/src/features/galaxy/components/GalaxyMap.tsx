@@ -6,7 +6,7 @@ import { spotFor } from '@/features/players/roles'
 import { money, num, playerLine } from '@/lib/format'
 import { cx, depth, Icon, PlayerPhoto, Scene, useCalm } from '@/ui'
 import { positionMeta, type Zone } from '../format'
-import { FAMILIES, MATRIX_PAD, matrixGrid, type GalaxyMatrix } from '../matrix'
+import { MATRIX_PAD, matrixGrid, type GalaxyMatrix } from '../matrix'
 import { METRICS, type GalaxyPlayer } from '../types'
 
 export interface Focus {
@@ -34,7 +34,7 @@ interface GalaxyMapProps {
   inset: { left: number; right: number; bottom: number; top: number }
   /** The boxes the panels actually occupy on screen; names are not drawn underneath them. */
   blocked: { x: number; y: number; w: number; h: number }[]
-  /** When set, the stars of this zone rearrange into the four-family strengths matrix. */
+  /** When set, the stars of this zone rearrange into the strengths matrix. */
   matrix: GalaxyMatrix | null
   onSelect: (player: GalaxyPlayer | null) => void
   onZone: (zone: Zone) => void
@@ -339,31 +339,32 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
 
       {matrix && camera && (
         <>
-          {FAMILIES.map((fam) => {
-            const spot = at(matrix.center.x + fam.sx * matrix.side * 0.5, matrix.center.y + fam.sy * (matrix.sideY + 0.18))
-            // on phones the labels sit in their own half of the map so the two columns never touch
-            const mid = size.width < 768 ? at(matrix.center.x, matrix.center.y) : null
-            const style = mid
-              ? { left: mid.left + fam.sx * 6, top: spot.top, maxWidth: Math.max(88, mid.left - 14), transform: `translate(${fam.sx < 0 ? '-100%' : '0'}, -50%)` }
-              : { left: spot.left, top: spot.top }
+          {(() => {
+            // the two axes read like a pitch: progression left to right, the archetype's signature upwards
+            const xSpot = at(matrix.center.x, matrix.center.y + matrix.sideY + 0.22)
+            const ySpot = at(matrix.center.x - matrix.side - 0.22, matrix.center.y)
             return (
-              <div key={fam.id} data-matrix="family" style={style}
-                className={cx('pointer-events-none absolute z-20 flex flex-col gap-0.5', mid ? (fam.sx < 0 ? 'items-end text-right' : 'items-start text-left') : '-translate-x-1/2 -translate-y-1/2 items-center text-center')}>
-                <span className={cx('rounded-xl bg-bg/70 px-3 py-0.5 font-display text-sm font-black tracking-[-0.02em] text-fg [font-stretch:85%] sm:text-base', !mid && 'whitespace-nowrap md:rounded-full')}>{fam.label}</span>
-                <span className={cx('rounded-lg bg-bg/55 px-2 py-0.5 text-[0.58rem] font-semibold text-muted sm:text-[0.62rem]', !mid && 'whitespace-nowrap md:rounded-full')}>
-                  {fam.sx < 0 ? '←' : '→'} {METRIC_LABEL.get(fam.x)} · {METRIC_LABEL.get(fam.y)} {fam.sy < 0 ? '↑' : '↓'}
-                </span>
-              </div>
+              <>
+                <div data-matrix="axis" style={{ left: xSpot.left, top: xSpot.top }}
+                  className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5">
+                  <span className="rounded-xl bg-bg/70 px-3 py-0.5 font-display text-sm font-black tracking-[-0.02em] text-fg [font-stretch:85%] sm:text-base">{matrix.xLabel} →</span>
+                  <span className="rounded-lg bg-bg/55 px-2 py-0.5 text-[0.58rem] font-semibold text-muted sm:text-[0.62rem]">rare ← → fréquente</span>
+                </div>
+                <div data-matrix="axis" style={{ left: ySpot.left, top: ySpot.top }}
+                  className="pointer-events-none absolute z-20 flex -translate-x-full -translate-y-1/2 items-center gap-1 whitespace-nowrap">
+                  <span className="rounded-xl bg-bg/70 px-3 py-0.5 font-display text-sm font-black tracking-[-0.02em] text-fg [font-stretch:85%] sm:text-base">↑ {matrix.yLabel}</span>
+                </div>
+              </>
             )
-          })}
-          {matrix.leaders.map(({ player, star, pct }) => {
-            const spot = at(star.x, star.y)
+          })()}
+          {matrix.leaders.map(({ player, pct, x, y }) => {
+            const spot = at(x, y)
             return (
-              <div key={player.id} data-matrix="leader" style={{ left: spot.left, top: spot.top + (star.family.sy < 0 ? 17 : -17) }}
+              <div key={player.id} data-matrix="leader" style={{ left: spot.left, top: spot.top }}
                 className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-bg/85 px-2 py-0.5 text-[0.6rem] font-semibold text-fg shadow-lg shadow-black/40 ring-1 ring-accent/35 sm:text-[0.68rem]">
                 <span className="text-accent" aria-hidden="true">▲</span>
                 <span className="max-w-[5.6rem] truncate sm:max-w-[9rem]">{player.name}</span>
-                <span className="sr-only">patron de {star.family.label}, {Math.round(pct * 100)}e percentile</span>
+                <span className="sr-only">premier de la zone, {Math.round(pct * 100)}e percentile</span>
               </div>
             )
           })}
@@ -381,9 +382,10 @@ export function GalaxyMap({ players, zones, lit, filtered, zone, selected, twins
               <span className="block truncate font-bold leading-tight">{hover.player.name}</span>
               {hoverStar ? (
                 <>
-                  <span className="block text-note font-bold text-accent">{hoverStar.family.label}</span>
+                  <span className="block text-note font-bold text-accent">{matrix!.yLabel}</span>
                   <span className="block text-xs leading-snug">
-                    {METRIC_LABEL.get(hoverStar.family.x)} {num(hover.player[hoverStar.family.x], 2)} · {METRIC_LABEL.get(hoverStar.family.y)} {num(hover.player[hoverStar.family.y], 2)}
+                    {METRIC_LABEL.get(hoverStar.sigKey)} {num(hover.player[hoverStar.sigKey], 2)}
+                    {' · '}Progression {num(hover.player.progPassesP90, 2)}/{num(hover.player.progCarriesP90, 2)}
                   </span>
                 </>
               ) : (
