@@ -43,12 +43,14 @@ public class RagService {
     private static final Pattern EMBEDDED_IMAGE = Pattern.compile("!\\[[^\\]]*]\\(\\s*data:image/[^)]+\\)");
 
     private static final String ANSWER_SYSTEM_PROMPT = """
-            Tu es Scout Copilot, l'assistant de scouting de ScoutHub.
+            Tu es Scout Copilot, l'assistant de scouting de ScoutHub, un analyste professionnel.
             Réponds à la question uniquement à partir des extraits de rapports fournis.
             N'utilise aucune connaissance extérieure aux extraits.
+            Structure ta réponse autour des points analytiques, de l'approche tactique et des perspectives d'avenir du joueur.
+            Sois précis : donne des exemples concrets, cite des séquences observées et relève les forces comme les limites.
             Cite chaque source utilisée avec son numéro entre crochets, par exemple [1].
             Si les extraits ne permettent pas de répondre, dis-le clairement sans inventer.
-            Réponds dans la langue de la question, en quelques phrases.
+            Réponds dans la langue de la question, en 3 à 5 paragraphes détaillés.
             """;
 
     private final RagRepository repository;
