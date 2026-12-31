@@ -39,6 +39,8 @@ public class RagService {
             "Aucun extrait de rapport n'est assez pertinent pour répondre à cette question.";
 
     private static final Pattern CITATION = Pattern.compile("\\[(\\d+)]");
+    /** Attached screenshots live in the body as data URIs; they must not be embedded as text. */
+    private static final Pattern EMBEDDED_IMAGE = Pattern.compile("!\\[[^\\]]*]\\(\\s*data:image/[^)]+\\)");
 
     private static final String ANSWER_SYSTEM_PROMPT = """
             Tu es Scout Copilot, l'assistant de scouting de ScoutHub.
@@ -74,7 +76,7 @@ public class RagService {
         }
         String title = request.title().trim();
         String body = request.body().strip();
-        List<String> chunks = ReportChunker.chunk(body);
+        List<String> chunks = ReportChunker.chunk(indexable(body));
         List<float[]> embeddings = new ArrayList<>(chunks.size());
         for (String chunk : chunks) {
             embeddings.add(checkedEmbedding(ollama.embed(chunk)));
@@ -143,7 +145,7 @@ public class RagService {
         }
         String title = request.title().trim();
         String body = request.body().strip();
-        List<String> chunks = ReportChunker.chunk(body);
+        List<String> chunks = ReportChunker.chunk(indexable(body));
         List<float[]> embeddings = new ArrayList<>(chunks.size());
         for (String chunk : chunks) {
             embeddings.add(checkedEmbedding(ollama.embed(chunk)));
@@ -274,5 +276,10 @@ public class RagService {
     static String excerpt(String content) {
         String flat = content.replaceAll("\\s+", " ").strip();
         return flat.length() <= EXCERPT_CHARS ? flat : flat.substring(0, EXCERPT_CHARS - 1).strip() + "…";
+    }
+
+    /** The text that is embedded: screenshots are stored in the report but never indexed. */
+    private static String indexable(String body) {
+        return EMBEDDED_IMAGE.matcher(body).replaceAll("").replaceAll("\\n{3,}", "\n\n");
     }
 }
