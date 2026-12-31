@@ -12,6 +12,7 @@ import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/tilt.dart';
 import '../../shared/widgets.dart';
+import 'matrix.dart';
 import 'zones.dart';
 
 /// The same lights as the site: amber in front, green in the middle, blue behind.
@@ -56,6 +57,8 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
   Star? _chosen;
   List<Star> _around = const [];
   String? _line;
+  Zone? _zone;
+  ZoneMatrix? _matrix;
   bool _landed = false;
 
   @override
@@ -69,8 +72,14 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
     if (_trip != null) _view.value = _trip!.transform(Curves.easeInOutCubic.transform(_travel.value));
   }
 
-  /// Where a star is on the paper, before any zoom.
-  Offset _place(Star s) => Offset(24 + s.x * (_size.width - 48), 150 + s.y * (_size.height - 330));
+  /// Where a star is on the paper, before any zoom; inside the matrix, its place in the matrix.
+  Offset _place(Star s) {
+    final at = _matrix?.stars[s.player.id]?.pos;
+    return _placeAt(at ?? Offset(s.x, s.y));
+  }
+
+  /// A point of the map, in paper coordinates.
+  Offset _placeAt(Offset n) => Offset(24 + n.dx * (_size.width - 48), 150 + n.dy * (_size.height - 330));
 
   void _fly(Offset to, double zoom) {
     // the chosen star stops above the card
@@ -89,18 +98,44 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
   void _choose(Star star, {bool fly = true}) {
     HapticFeedback.selectionClick();
     setState(() {
+      // picking a star leaves the matrix, like on the site
+      _zone = null;
+      _matrix = null;
       _chosen = star;
       _around = widget.sky.neighbours(star);
     });
-    if (fly) _fly(_place(star), max(_view.value.getMaxScaleOnAxis(), 5));
+    if (fly) _fly(_placeAt(Offset(star.x, star.y)), max(_view.value.getMaxScaleOnAxis(), 5));
+  }
+
+  /// The zone whose name was touched, when the map is far enough to read them.
+  Zone? _zoneAt(Offset here) {
+    final zoom = _view.value.getMaxScaleOnAxis();
+    if (zoom >= 3.4) return null;
+    for (final z in widget.sky.zones) {
+      if (_line != null && z.position != _line) continue;
+      final at = _placeAt(Offset(z.cx, z.cy));
+      // the name is about 0.6 em wide per letter, 15.5 px tall on screen
+      final halfW = z.name.length * 15.5 * 0.3 / zoom, halfH = 15.5 * 0.9 / zoom;
+      if ((here.dx - at.dx).abs() <= halfW && (here.dy - at.dy).abs() <= halfH) return z;
+    }
+    return null;
   }
 
   void _touch(Offset at) {
     final here = _view.toScene(at), reach = 26 / _view.value.getMaxScaleOnAxis();
+    final matrix = _matrix;
+    if (matrix == null && _chosen == null) {
+      final zone = _zoneAt(here);
+      if (zone != null) {
+        _pickZone(zone);
+        return;
+      }
+    }
     Star? best;
     var least = reach;
     for (final s in widget.sky.stars) {
       if (_line != null && s.player.position != _line) continue;
+      if (matrix != null && !matrix.has(s.player.id)) continue;
       final far = (_place(s) - here).distance;
       if (far < least) {
         least = far;
@@ -114,13 +149,51 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
         _chosen = null;
         _around = const [];
       });
+    } else if (matrix != null) {
+      _exitMatrix();
+    } else if (_zone != null) {
+      setState(() => _zone = null);
     }
+  }
+
+  void _pickZone(Zone zone) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _zone = _zone?.id == zone.id ? null : zone;
+      _matrix = null;
+      _chosen = null;
+      _around = const [];
+    });
+    if (_zone != null) _fly(_placeAt(Offset(zone.cx, zone.cy)), max(_view.value.getMaxScaleOnAxis(), 2.1));
+  }
+
+  /// Rearranges the zone's stars into the strengths matrix, framed like on the site.
+  void _compare() {
+    final zone = _zone;
+    if (zone == null) return;
+    HapticFeedback.selectionClick();
+    final members = [for (final s in widget.sky.stars) if (s.zone == zone.id && (_line == null || s.player.position == _line)) s];
+    if (members.isEmpty) return;
+    final matrix = buildMatrix(zone, members);
+    setState(() => _matrix = matrix);
+    // wide enough for the matrix to breathe, never deeper than the names need
+    final width = 2 * matrixSide * (_size.width - 48);
+    final zoom = (0.8 * _size.width / width).clamp(2.1, 3.4).toDouble();
+    _fly(_placeAt(Offset(zone.cx, zone.cy)), zoom);
+  }
+
+  void _exitMatrix() {
+    final zone = _matrix?.zone ?? _zone;
+    setState(() => _matrix = null);
+    if (zone != null) _fly(_placeAt(Offset(zone.cx, zone.cy)), 2.1);
   }
 
   void _whole() {
     setState(() {
       _chosen = null;
       _around = const [];
+      _zone = null;
+      _matrix = null;
     });
     if (calm(context)) {
       _view.value = Matrix4.identity();
@@ -178,7 +251,7 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
                   boundaryMargin: EdgeInsets.all(_size.width),
                   onInteractionStart: (_) => _travel.stop(),
                   // the painter reads the zoom itself: stars stay sharp and names stay readable
-                  child: CustomPaint(size: _size, painter: _SkyPainter(sky: widget.sky, view: _view, place: _place, chosen: chosen, around: _around, line: _line)),
+                  child: CustomPaint(size: _size, painter: _SkyPainter(sky: widget.sky, view: _view, place: _place, placeAt: _placeAt, chosen: chosen, around: _around, line: _line, zone: _zone, matrix: _matrix)),
                 ),
               ),
             ),
@@ -215,12 +288,16 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
               duration: Duration(milliseconds: calm(context) ? 0 : 320),
               switchInCurve: Curves.easeOutCubic,
               transitionBuilder: (child, t) => FadeTransition(opacity: t, child: SlideTransition(position: Tween(begin: const Offset(0, 0.25), end: Offset.zero).animate(t), child: child)),
-              child: chosen == null
-                  ? Text(
-                      'Deux points voisins font la même chose sur le terrain. Écartez deux doigts pour voyager, touchez un point pour voir qui c’est.',
+              child: chosen != null
+                  ? _card(chosen)
+                  : _matrix != null
+                  ? _matrixBar()
+                  : _zone != null
+                  ? _zoneCard(_zone!)
+                  : Text(
+                      'Deux points voisins font la même chose sur le terrain. Écartez deux doigts pour voyager, touchez un point pour voir qui c’est, ou un nom de groupe pour le comparer.',
                       key: const ValueKey('help'), textAlign: TextAlign.center, style: type(14, color: Night.muted, height: 1.4),
-                    )
-                  : _card(chosen),
+                    ),
             ),
           ),
         ],
@@ -236,7 +313,64 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
         _chosen = null;
         _around = const [];
       }
+      final zone = _zone;
+      if (zone != null) {
+        final members = [for (final s in widget.sky.stars) if (s.zone == zone.id && (_line == null || s.player.position == _line)) s];
+        _matrix = _matrix == null || members.isEmpty ? null : buildMatrix(zone, members);
+      }
     });
+  }
+
+  /// While the strengths matrix is open: the way back, and what the axes mean.
+  Widget _matrixBar() {
+    final zone = _matrix?.zone ?? _zone;
+    return Panel(
+      key: const ValueKey('matrix'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(zone?.name ?? 'La matrice', style: display(19, width: 100)),
+                Text('De gauche à droite, la progression du ballon ; de bas en haut, ${_matrix?.yLabel ?? ''}. Touchez une étoile.', maxLines: 2, overflow: TextOverflow.ellipsis, style: type(13, color: Night.muted, height: 1.35)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          FilledButton.tonal(onPressed: _exitMatrix, child: const Text('Retour')),
+        ],
+      ),
+    );
+  }
+
+  /// A touched group of the map: its name, its size, and the way into the matrix.
+  Widget _zoneCard(Zone zone) {
+    final count = widget.sky.stars.where((s) => s.zone == zone.id).length;
+    return Panel(
+      key: ValueKey('zone-${zone.id}'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(zone.name, style: display(24, width: 100))),
+              IconButton(tooltip: 'Fermer', onPressed: () => setState(() => _zone = null), icon: const Icon(Icons.close_rounded)),
+            ],
+          ),
+          Text('${f.plural(count, 'joueur', 'joueurs')}${zone.position == null ? '' : ' · ${const {'Attack': 'Attaque', 'Midfield': 'Milieu', 'Defender': 'Défense'}[zone.position] ?? zone.position}'}', style: type(14, color: Night.muted)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: FilledButton.icon(onPressed: _compare, icon: const Icon(Icons.compare_arrows_rounded), label: const Text('Comparer les joueurs'))),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _card(Star star) {
@@ -339,35 +473,64 @@ class _Light extends StatelessWidget {
 }
 
 class _SkyPainter extends CustomPainter {
-  _SkyPainter({required this.sky, required this.view, required this.place, required this.chosen, required this.around, required this.line}) : super(repaint: view);
+  _SkyPainter({required this.sky, required this.view, required this.place, required this.placeAt, required this.chosen, required this.around, required this.line, required this.zone, required this.matrix})
+    : super(repaint: view);
 
   final Sky sky;
   final TransformationController view;
   final Offset Function(Star) place;
+  final Offset Function(Offset) placeAt;
   final Star? chosen;
   final List<Star> around;
   final String? line;
+  final Zone? zone;
+  final ZoneMatrix? matrix;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final zoom = view.value.getMaxScaleOnAxis(), chosen = this.chosen;
+    final zoom = view.value.getMaxScaleOnAxis(), chosen = this.chosen, matrix = this.matrix;
     // points grow slower than the map: zooming opens space between them
     final radius = 2.1 * pow(zoom, 0.45) / zoom;
+    Paint dot(double width, Color color) => Paint()
+      ..color = color
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+
+    if (matrix != null) {
+      // everyone else stays where they are, almost out of sight
+      final faint = [for (final s in sky.stars) if (s != chosen && !matrix.has(s.player.id)) place(s)];
+      canvas.drawPoints(ui.PointMode.points, faint, dot(radius * 2, Night.muted.withValues(alpha: 0.14)));
+      for (final (a, b, strong) in matrix.grid) {
+        canvas.drawLine(
+          placeAt(a), placeAt(b),
+          Paint()
+            ..color = Night.line.withValues(alpha: strong ? 0.5 : 0.22)
+            ..strokeWidth = (strong ? 1.6 : 1) / zoom,
+        );
+      }
+    }
+
     for (final MapEntry(key: position, value: color) in _lights.entries) {
       final lit = line == null || line == position;
-      final spots = [for (final s in sky.stars) if (s.player.position == position && s != chosen) place(s)];
-      Paint dot(double width, Color color) => Paint()
-        ..color = color
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round;
+      final spots = [
+        for (final s in sky.stars)
+          if (s.player.position == position && s != chosen && (matrix == null || matrix.has(s.player.id))) place(s),
+      ];
       if (lit) canvas.drawPoints(ui.PointMode.points, spots, dot(radius * 5, color.withValues(alpha: 0.13)));
       canvas.drawPoints(ui.PointMode.points, spots, dot(radius * 2, color.withValues(alpha: lit ? (chosen == null ? 0.92 : 0.55) : 0.1)));
     }
 
+    if (matrix != null) {
+      // the leaders carry a wider halo, like on the site
+      for (final l in matrix.leaders) {
+        canvas.drawCircle(place(l.star.star), radius * 1.6, dot(0, Night.fg.withValues(alpha: 0.25)));
+      }
+    }
+
     if (chosen == null) {
-      if (zoom < 3.4) {
+      if (matrix == null && zoom < 3.4) {
         for (final z in sky.zones) {
-          if (line == null || z.position == line) _text(canvas, z.name, place(z.middle), 15.5 / zoom, Night.fg, weight: 800);
+          if (line == null || z.position == line) _text(canvas, z.name, placeAt(Offset(z.cx, z.cy)), 15.5 / zoom, Night.fg, weight: 800);
         }
       }
     } else {
@@ -389,7 +552,7 @@ class _SkyPainter extends CustomPainter {
     // close enough to read names: only the stars on the screen, and never one name on another
     if (zoom >= 3.4) {
       final window = MatrixUtils.inverseTransformRect(view.value, Offset.zero & size).inflate(10 / zoom), taken = <Rect>[];
-      final order = [?chosen, ...around, for (final s in sky.stars) if (s != chosen && !around.contains(s) && (line == null || s.player.position == line)) s];
+      final order = [?chosen, ...around, for (final s in sky.stars) if (s != chosen && !around.contains(s) && (matrix == null || matrix.has(s.player.id)) && (line == null || s.player.position == line)) s];
       var written = 0;
       for (final s in order) {
         final at = place(s);
@@ -404,6 +567,32 @@ class _SkyPainter extends CustomPainter {
         if (++written > 60) break;
       }
     }
+
+    // the matrix reads like a pitch: its axes are named, its leaders are pillowed
+    if (matrix != null) {
+      final cx = matrix.zone.cx, cy = matrix.zone.cy;
+      _text(canvas, '${ZoneMatrix.xLabel} →', placeAt(Offset(cx, min(0.97, cy + matrixSideY + 0.035))), 16 / zoom, Night.fg, weight: 800);
+      _text(canvas, 'rare ← → fréquente', placeAt(Offset(cx, min(0.97, cy + matrixSideY + 0.075))), 11 / zoom, Night.muted, weight: 600);
+      _text(canvas, '↑ ${matrix.yLabel}', placeAt(Offset(max(0.045, cx - matrixSide - 0.045), cy)), 16 / zoom, Night.fg, weight: 800);
+      for (final l in matrix.leaders) {
+        _pill(canvas, l.star.star.player.name, placeAt(l.pos), zoom);
+      }
+    }
+  }
+
+  /// A leader's name on a small dark pill, like the site's labels.
+  void _pill(Canvas canvas, String name, Offset center, double zoom) {
+    final tag = TextSpan(text: '▲ ', style: type(10.5 / zoom, weight: 800, color: Night.accent));
+    final painter = TextPainter(
+      text: TextSpan(children: [tag, TextSpan(text: name, style: type(10.5 / zoom, weight: 700, color: Night.fg))]),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final height = painter.height + 6 / zoom, width = painter.width + 14 / zoom;
+    final rect = RRect.fromRectAndRadius(Rect.fromCenter(center: center, width: width, height: height), Radius.circular(height / 2));
+    canvas.drawRRect(rect, Paint()..color = Night.bg.withValues(alpha: 0.88));
+    canvas.drawRRect(rect, Paint()..style = PaintingStyle.stroke..strokeWidth = 1 / zoom..color = Night.accent.withValues(alpha: 0.4));
+    painter.paint(canvas, center - Offset(painter.width / 2, painter.height / 2));
+    painter.dispose();
   }
 
   void _text(Canvas canvas, String text, Offset middle, double size, Color color, {double weight = 600}) {
@@ -416,7 +605,7 @@ class _SkyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SkyPainter old) => old.chosen != chosen || old.line != line || old.sky != sky || old.around != around;
+  bool shouldRepaint(_SkyPainter old) => old.chosen != chosen || old.line != line || old.sky != sky || old.around != around || old.zone != zone || old.matrix != matrix;
 }
 
 /// The players of the map only: the others have no place on it.

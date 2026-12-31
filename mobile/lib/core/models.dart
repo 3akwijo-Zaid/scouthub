@@ -50,7 +50,8 @@ class Metric {
 }
 
 /// One statistic of two players, per 90 minutes, and what the difference costs to their score.
-typedef Gap = ({String key, String label, double mine, double his, double lost});
+/// [minePct] and [hisPct] are their percentiles among the players of the target's role (0 to 100).
+typedef Gap = ({String key, String label, double mine, double his, double lost, double? minePct, double? hisPct});
 
 class Twin {
   const Twin({required this.player, required this.score, required this.gaps});
@@ -58,7 +59,18 @@ class Twin {
   factory Twin.fromJson(Json j) => Twin(
     player: Player.fromJson(j['player'] as Json),
     score: _d(j['score'])!,
-    gaps: [for (final g in j['breakdown'] as List) (key: (g as Json)['key'] as String, label: g['label'] as String, mine: _d(g['targetValue'])!, his: _d(g['twinValue'])!, lost: _d(g['lost'])!)],
+    gaps: [
+      for (final g in j['breakdown'] as List)
+        (
+          key: (g as Json)['key'] as String,
+          label: g['label'] as String,
+          mine: _d(g['targetValue'])!,
+          his: _d(g['twinValue'])!,
+          lost: _d(g['lost'])!,
+          minePct: _d(g['targetPercentile']),
+          hisPct: _d(g['twinPercentile']),
+        ),
+    ],
   );
 
   final Player player;
@@ -69,21 +81,26 @@ class Twin {
 }
 
 class TwinResult {
-  const TwinResult({required this.target, required this.profile, required this.strengths, required this.peers, this.twin});
+  const TwinResult({required this.target, required this.profile, required this.strengths, required this.peers, this.twins = const []});
 
   factory TwinResult.fromJson(Json j) => TwinResult(
     target: Player.fromJson(j['target'] as Json),
     profile: [for (final m in j['targetProfile'] as List) Metric.fromJson(m as Json)],
     strengths: [for (final s in j['strengths'] as List? ?? const []) s as String],
     peers: j['peers'] as String? ?? '',
-    twin: (j['twins'] as List).isEmpty ? null : Twin.fromJson((j['twins'] as List).first as Json),
+    twins: [for (final t in j['twins'] as List? ?? const []) Twin.fromJson(t as Json)],
   );
 
   final Player target;
   final List<Metric> profile;
   final List<String> strengths;
   final String peers;
-  final Twin? twin;
+
+  /// Everyone who passes the filters, best first.
+  final List<Twin> twins;
+
+  /// The closest one, or null when nobody plays like him.
+  Twin? get twin => twins.firstOrNull;
 }
 
 class Talent {
@@ -149,7 +166,7 @@ class Star {
 
   factory Star.fromJson(Json j) => Star(
     player: Player.fromJson(j), x: _d(j['x'])!, y: _d(j['y'])!, zone: _i(j['cluster'])!,
-    figures: [for (final key in figureKeys) _d(j[key]) ?? 0],
+    figures: [for (final key in figureKeys) _d(j[key])],
   );
 
   static const figureKeys = ['goalsP90', 'assistsP90', 'xgP90', 'progPassesP90', 'progCarriesP90', 'tacklesP90', 'interceptionsP90', 'dribblesP90'];
@@ -160,8 +177,8 @@ class Star {
   /// Group of the map, -1 for a player unlike the others.
   final int zone;
 
-  /// In the order of [figureKeys].
-  final List<double> figures;
+  /// In the order of [figureKeys]; null when the player has no figure for it.
+  final List<double?> figures;
 }
 
 class WatchItem {

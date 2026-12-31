@@ -8,12 +8,16 @@ import 'features/clubs/club_page.dart';
 import 'features/duel/duel_page.dart';
 import 'features/eleven/eleven_page.dart';
 import 'features/galaxy/galaxy_page.dart';
+import 'features/heirs/heirs_page.dart';
 import 'features/observations/notebook_page.dart';
 import 'features/observations/observe_page.dart';
 import 'features/players/player_file.dart';
 import 'features/players/player_page.dart';
 import 'features/players/players_page.dart';
 import 'features/profile/profile_page.dart';
+import 'features/reports/copilot_page.dart';
+import 'features/reports/report_page.dart';
+import 'features/reports/reports_page.dart';
 import 'features/talents/talents_page.dart';
 import 'features/transfer/transfer_page.dart';
 import 'features/twins/twin_page.dart';
@@ -76,6 +80,43 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
       ),
       GoRoute(path: '/galaxy', pageBuilder: (_, state) => _stripes(state, Ground(child: GalaxyPage(player: int.tryParse(state.uri.queryParameters['joueur'] ?? ''))))),
       GoRoute(path: '/onze', pageBuilder: (_, state) => _stripes(state, const Ground(child: ElevenPage()))),
+      GoRoute(
+        path: '/releve',
+        pageBuilder: (_, state) => _stripes(state, Ground(child: HeirsPage(player: int.tryParse(state.uri.queryParameters['joueur'] ?? state.uri.queryParameters['player'] ?? '')))),
+      ),
+      GoRoute(
+        path: '/copilot',
+        pageBuilder: (_, state) {
+          final q = state.uri.queryParameters;
+          return _stripes(
+            state,
+            Ground(
+              child: CopilotPage(
+                reports: q['rapports'] != null,
+                reportId: int.tryParse(q['rapport'] ?? ''),
+                write: q.containsKey('ecrire'),
+                playerId: int.tryParse(q['player'] ?? q['joueur'] ?? ''),
+                modele: q['modele'],
+                editingId: int.tryParse(q['modifier'] ?? ''),
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(path: '/rapports', pageBuilder: (_, state) => _stripes(state, const Ground(child: ReportsPage()))),
+      GoRoute(
+        path: '/rapports/:id',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/rapports' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: ReportPage(id: int.parse(state.pathParameters['id']!)))),
+      ),
+      GoRoute(
+        path: '/joueurs/:id/rapports',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
+        pageBuilder: (_, state) => _stripes(
+          state,
+          Ground(child: ReportsPage(playerId: int.parse(state.pathParameters['id']!), playerName: state.uri.queryParameters['nom'])),
+        ),
+      ),
       GoRoute(
         path: '/observer',
         pageBuilder: (_, state) => _stripes(

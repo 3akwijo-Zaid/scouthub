@@ -77,6 +77,11 @@ class _TalentsPageState extends State<TalentsPage> {
             children: [
               const Expanded(child: StretchTitle('One to watch', size: 34)),
               IconButton(
+                tooltip: 'La relève',
+                onPressed: () => context.push('/releve'),
+                icon: const Icon(Icons.auto_awesome_rounded, color: Night.accent),
+              ),
+              IconButton(
                 tooltip: _asList ? 'Voir en cartes' : 'Voir en liste',
                 onPressed: () => setState(() => _asList = !_asList),
                 icon: Icon(_asList ? Icons.style_rounded : Icons.view_list_rounded, color: Night.fg),

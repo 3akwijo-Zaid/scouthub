@@ -20,7 +20,31 @@ class NotebookPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(padding: EdgeInsets.fromLTRB(18, 10, 18, 14), child: StretchTitle('Carnet', size: 34)),
+          const Padding(padding: EdgeInsets.fromLTRB(18, 10, 18, 8), child: StretchTitle('Carnet', size: 34)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.push('/copilot'),
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                    label: const Text('Copilot'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 10), textStyle: type(13.5, weight: 700)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.push('/rapports'),
+                    icon: const Icon(Icons.library_books_rounded, size: 17),
+                    label: const Text('Rapports'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 10), textStyle: type(13.5, weight: 700)),
+                  ),
+                ),
+              ],
+            ),
+          ),
           ListenableBuilder(listenable: box, builder: (context, _) => _Waiting(waiting: box.waiting)),
           Expanded(
             child: Loader<List<Observation>>(

@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/app.dart';
+import 'package:scouthub_mobile/features/galaxy/zones.dart' show Sky;
 import 'package:scouthub_mobile/features/observations/zones.dart';
 import 'package:scouthub_mobile/features/watchlist/followed_card.dart';
 import 'package:scouthub_mobile/shared/cut_out.dart';
@@ -94,10 +95,9 @@ void main() {
     await t.pump(const Duration(milliseconds: 30));
     await t.pump(const Duration(milliseconds: 200));
   }));
-  testWidgets('star', (t) => shoot(t, '24_releve', '/joueurs/${id('mbappe')}', set: (b) => b.server.answers['GET /twins/players/${id('mbappe')}'] = (200, heir()), before: () async {
-    await t.scrollTo(find.textContaining('Sa relève a'));
-    await t.settle();
-  }));
+  testWidgets('star', (t) => shoot(t, '24_releve', '/releve?joueur=${id('mbappe')}', set: (b) {
+    b.server.answers['GET /twins/players/${id('mbappe')}'] = (200, heir());
+  }, before: t.settle));
   testWidgets('ticket', (t) => shoot(t, '18_demande', '/carnet', set: (b) => b.server.answers['GET /observation-requests'] = (200, [openRequest()])));
   testWidgets('ticket, half torn', (t) => shoot(t, '19_demande_dechiree', '/carnet', set: (b) => b.server.answers['GET /observation-requests'] = (200, [openRequest()]), before: () async {
     final finger = await t.startGesture(t.getCenter(find.bySemanticsLabel('J’y vais, déchirer le talon')));
@@ -157,4 +157,21 @@ void main() {
   testWidgets('clubs', (t) => shoot(t, '32_clubs', '/clubs', set: (b) => b.server.answers['GET /dashboards/leagues/GB1'] = (200, league)));
   testWidgets('galaxy', (t) => shoot(t, '33_galaxy', '/galaxy', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy())));
   testWidgets('galaxy, close', (t) => shoot(t, '34_galaxy_joueur', '/galaxy?joueur=${id('mbappe')}', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy()), before: t.settle));
+  testWidgets('galaxy, matrix', (t) => shoot(t, '35_galaxy_matrice', '/galaxy', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy()), before: () async {
+    final sky = Sky.fromJson(galaxy());
+    final zone = sky.zones.firstWhere((z) => z.position == 'Attack', orElse: () => sky.zones.first);
+    final size = t.view.physicalSize / t.view.devicePixelRatio;
+    await t.tapAt(Offset(24 + zone.cx * (size.width - 48), 150 + zone.cy * (size.height - 330)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    await t.tap(find.text('Comparer les joueurs'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 800));
+  }));
+  testWidgets('copilot', (t) => shoot(t, '36_copilot', '/copilot'));
+  testWidgets('report', (t) => shoot(t, '37_rapport', '/rapports/1', before: () async {
+    await t.scrollTo(find.text('AUSSI SUR CE JOUEUR'));
+    await t.settle();
+  }));
+  testWidgets('reports', (t) => shoot(t, '38_rapports', '/rapports'));
 }

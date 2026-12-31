@@ -9,7 +9,10 @@ L'application du scout au stade. Elle ne recopie pas le site : elle sert à rep�
 | **Observer** | Cinq notes en tirant les coins d'une forme, ses zones sur un terrain, un avis, une photo, la position GPS. |
 | **Statistical Twin** | Les deux visages sur une affiche, une ligne à déplacer entre eux, chaque chiffre face à face. Une image au format story à partager. |
 | **Suivis** | La shortlist et les alertes de valeur ou de forme. Une carte glissée à droite avance d'une étape, à gauche elle est écartée ; priorité et note dans son menu. |
-| **La relève** | La page d'une star mène au jeune de 21 ans ou moins qui joue comme lui. |
+| **La relève** | À qui faire confiance avant la star : on choisit un joueur établi, on voit le jeune de 21 ans ou moins qui joue comme lui, et les enfants du vivier qui le copient. |
+| **Player Galaxy** | Chaque joueur est une étoile ; deux voisins font la même chose sur le terrain. Un nom de groupe ouvre sa fiche, « Comparer les joueurs » le range en matrice : la progression du ballon à l'horizontale, sa spécialité à la verticale. |
+| **Copilot** | Une question, une réponse puisée uniquement dans les rapports des scouts, avec les passages cités. Les conversations et les questions favorites restent dans le téléphone. |
+| **Rapports** | La bibliothèque des rapports de scouting : recherche, lecture avec sommaire, écriture zone par zone ou d'un PDF importé, et le rapport PDF du joueur à partager. |
 | **Votre onze** | Les joueurs suivis sur un terrain : on les porte au doigt du banc à leur poste, la formation se tourne comme une molette. |
 | **Transfert virtuel** | Tirer le joueur vers le bas, viser un championnat, lâcher : son rang là-bas s'affiche. |
 | **Carnet** | Ses observations, celles qui attendent le réseau, et les demandes reçues : un billet dont on déchire le talon pour y aller. |
@@ -81,7 +84,7 @@ lib/
 ├── main.dart, app.dart     # démarrage, navigation (go_router), barre du bas
 ├── core/                   # API (dio), session, observations en attente, modèles
 ├── shared/                 # thème, terrain, affiches en trame, composants
-└── features/               # auth, talents, players, observations, watchlist, profile
+└── features/               # auth, talents, players, observations, watchlist, galaxy, heirs, reports, profile
 ```
 
 ## Tests

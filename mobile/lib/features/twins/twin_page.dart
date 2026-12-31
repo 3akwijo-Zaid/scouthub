@@ -42,7 +42,10 @@ class TwinPage extends StatelessWidget {
               header: _score(context, result.twin!),
               actions: [
                 FilledButton.icon(onPressed: () => showShareCard(context, result), icon: const Icon(Icons.ios_share_rounded), label: const Text('Partager')),
-                OutlinedButton(onPressed: () => context.push('/joueurs/${result.twin!.player.id}'), child: Text(isHeir(result) ? 'Voir sa relève' : 'Voir son Twin')),
+                OutlinedButton(
+                  onPressed: () => context.push(isHeir(result) ? '/releve?joueur=${result.target.id}' : '/joueurs/${result.twin!.player.id}'),
+                  child: Text(isHeir(result) ? 'Sa relève' : 'Voir son Twin'),
+                ),
               ],
             ),
     ),

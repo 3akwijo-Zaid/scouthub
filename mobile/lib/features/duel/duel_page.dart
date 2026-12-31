@@ -108,7 +108,8 @@ class _SeasonDuelState extends State<SeasonDuel> {
     final a = widget.left.seasons[_left], b = widget.right.seasons[_right];
     final gaps = <Gap>[
       for (final m in a.stats)
-        if (m.value != null && b.stat(m.key)?.value != null) (key: m.key, label: m.label, mine: m.value!, his: b.stat(m.key)!.value!, lost: 0),
+        if (m.value != null && b.stat(m.key)?.value != null)
+          (key: m.key, label: m.label, mine: m.value!, his: b.stat(m.key)!.value!, lost: 0, minePct: m.percentile, hisPct: b.stat(m.key)!.percentile),
     ];
     final ahead = gaps.where((g) => g.mine > g.his).length, behind = gaps.where((g) => g.his > g.mine).length;
     return Duel(
