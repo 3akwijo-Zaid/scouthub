@@ -239,10 +239,16 @@ class _MomentsPageState extends State<MomentsPage> with SingleTickerProviderStat
                   Positioned(left: 14, right: 14, top: safe.top + 8, child: _progress(t)),
                   Positioned(
                     right: 8, top: safe.top + 18,
-                    child: IconButton(
-                      tooltip: 'Fermer', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, color: Night.fg),
-                      style: IconButton.styleFrom(backgroundColor: Night.bg.withValues(alpha: 0.6), fixedSize: const Size(48, 48)),
-                    ),
+                    child: widget.items.length > 1
+                        ? TextButton.icon(
+                            onPressed: () => Navigator.of(context).maybePop(), iconAlignment: IconAlignment.end,
+                            icon: const Icon(Icons.close_rounded, size: 20), label: const Text('Tout passer'),
+                            style: TextButton.styleFrom(backgroundColor: Night.bg.withValues(alpha: 0.75), foregroundColor: Night.fg, minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                          )
+                        : IconButton(
+                            tooltip: 'Fermer', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, color: Night.fg),
+                            style: IconButton.styleFrom(backgroundColor: Night.bg.withValues(alpha: 0.6), fixedSize: const Size(48, 48)),
+                          ),
                   ),
                 ],
               );

@@ -50,7 +50,7 @@ void main() {
   testWidgets('the matches of the day, and the ball rolls to another one', (tester) async {
     await open(tester, '/matchs');
     if (find.byType(MomentsPage).evaluate().isNotEmpty) {
-      await tester.tap(find.byTooltip('Fermer'));
+      await tester.tap(find.text('Tout passer'));
       await tester.settle();
     }
     expect(find.text('Ils ont joué'), findsOneWidget);

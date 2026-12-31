@@ -173,7 +173,7 @@ void main() {
     await t.play(110);
   }));
   testWidgets('matches', (t) => shoot(t, '48_matchs', '/matchs', set: matchDays, before: () async {
-    await t.tap(find.byTooltip('Fermer'));
+    await t.tap(find.text('Tout passer'));
     await t.settle();
   }));
   testWidgets('story', (t) => shoot(t, '49_histoire', '/joueurs/${id('talent')}', set: matchDays, before: () async {

@@ -147,7 +147,7 @@ export const useShortlist = create<ShortlistState>((set, get) => ({
 
 /** Last alert already played full screen in this browser: a goal is celebrated once. */
 const PLAYED = 'scouthub.moments.v1'
-const MOST = 6
+const MOST = 5
 
 function unseen(alerts: AlertItem[]): AlertItem[] {
   let last = 0

@@ -61,7 +61,11 @@ function Stories({ moments }: { moments: AlertItem[] }) {
           </span>
         ))}
       </div>
-      <button type="button" onClick={close} aria-label="Fermer" className="absolute right-3 top-8 grid h-12 w-12 place-items-center rounded-full bg-bg/60 hover:bg-raised sm:right-7"><Icon name="close" /></button>
+      {moments.length > 1 ? (
+        <button type="button" onClick={close} className="absolute right-3 top-8 inline-flex h-12 items-center gap-2 rounded-full bg-bg/80 pl-5 pr-4 font-bold hover:bg-raised sm:right-7">Tout passer<Icon name="close" /></button>
+      ) : (
+        <button type="button" onClick={close} aria-label="Fermer" className="absolute right-3 top-8 grid h-12 w-12 place-items-center rounded-full bg-bg/60 hover:bg-raised sm:right-7"><Icon name="close" /></button>
+      )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-bg via-bg/85 to-transparent px-5 pb-8 pt-28 text-center sm:pb-12">
         <div key={now.id} className="sh-moment-text pointer-events-auto mx-auto max-w-2xl" style={{ '--text': now.kind === 'GOAL' ? '1750ms' : '900ms' } as CSSProperties} aria-live="polite">
