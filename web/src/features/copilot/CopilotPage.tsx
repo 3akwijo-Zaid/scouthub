@@ -677,7 +677,6 @@ function WriteDialog({ reportId, playerId, modele, onClose, onSaved }: { reportI
     if (!preset) return
     prefilled.current = true
     applyPreset(preset.key)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, player, reportId])
 
   const applyPreset = (key: string) => {
