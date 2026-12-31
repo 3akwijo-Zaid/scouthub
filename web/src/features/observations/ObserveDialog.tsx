@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { toApiError } from '@/lib/api'
 import { Alert, Button, cx, Dialog, Field, showToast } from '@/ui'
-import { MARKS, sendObservation, VERDICTS, type Verdict } from './api'
+import { MARKS, playerMarks, sendObservation, VERDICTS, type MarkSet, type PlayerMarks, type Verdict } from './api'
+import { apart, MarksShape } from './MarksShape'
 
-type Marks = Partial<Record<(typeof MARKS)[number]['key'], number>>
 const TONES: Record<Verdict, string> = { SIGN: 'bg-up text-bg', FOLLOW: 'bg-warn text-bg', PASS: 'bg-down text-bg' }
 
 /** An observation written at the desk. At the ground, the mobile app adds the photo, the place and the zones. */
@@ -15,12 +15,21 @@ export function ObserveDialog({ player, matchLabel, question, onClose, onSent }:
   onClose: () => void
   onSent: () => void
 }) {
-  const [marks, setMarks] = useState<Marks>({})
+  const [marks, setMarks] = useState<MarkSet>({})
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [note, setNote] = useState('')
   const [match, setMatch] = useState(matchLabel ?? '')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [all, setAll] = useState<PlayerMarks>({ voters: 0, others: {}, mine: {} })
+  useEffect(() => {
+    let live = true
+    playerMarks(player.id).then((m) => { if (live) setAll(m) }).catch(() => {}) // he can mark him alone
+    return () => { live = false }
+  }, [player.id])
+  // each average shows once its mark is given: nobody is told what to think first
+  const others = Object.fromEntries(MARKS.filter((m) => marks[m.key] != null && all.others[m.key] != null).map((m) => [m.key, all.others[m.key]])) as MarkSet
+  const words = apart(marks, all)
 
   const send = async (e: FormEvent) => {
     e.preventDefault()
@@ -42,6 +51,10 @@ export function ObserveDialog({ player, matchLabel, question, onClose, onSent }:
     <Dialog title={player.name} onClose={onClose} locked={sending}>
       <form onSubmit={(e) => void send(e)} className="grid gap-5">
         {question && <p className="border-l-[3px] border-accent pl-3">{question}</p>}
+        <MarksShape mine={marks} others={others} onMark={(key, v) => setMarks((s) => ({ ...s, [key]: v }))} className="mx-auto max-w-sm" />
+        <p aria-live="polite" className="min-h-[2.6em] text-center font-display text-lg font-black leading-tight tracking-[-0.02em]">
+          {words ?? <span className="font-sans text-note font-normal tracking-normal text-muted">Tirez les coins.{all.voters > 0 && ` La moyenne de ${all.voters} avis apparaît en bleu à chaque note donnée.`}</span>}
+        </p>
         <div className="grid gap-2">
           {MARKS.map((m) => <MarkRow key={m.key} label={m.label} value={marks[m.key] ?? 0} onChange={(v) => setMarks((s) => ({ ...s, [m.key]: v || undefined }))} />)}
         </div>

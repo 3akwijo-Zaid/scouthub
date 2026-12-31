@@ -13,6 +13,12 @@ import 'zones.dart';
 
 const verdictColors = {Verdict.sign: Night.accent, Verdict.follow: Night.warn, Verdict.pass: Night.down};
 
+/// Written by one of the demonstration accounts (infra/demo/avis.sql).
+const _demo = 'Avis de démonstration';
+
+/// Is there more in it than five marks?
+bool worthReading(Observation o) => o.note != _demo && (o.note != null || o.zones.isNotEmpty || o.hasPhoto || o.matchLabel != null || o.place != null || o.ratings.isEmpty);
+
 /// One observation, sent or still in the phone.
 class ObservationCard extends StatelessWidget {
   const ObservationCard({super.key, required this.observation, this.showPlayer = true, this.footer});

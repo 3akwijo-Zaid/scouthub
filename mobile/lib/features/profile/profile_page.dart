@@ -44,6 +44,19 @@ class ProfilePage extends StatelessWidget {
               },
             ),
             const SizedBox(height: 26),
+            Panel(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              onTap: () => context.push('/glossaire'),
+              child: Row(
+                children: [
+                  const Icon(Icons.menu_book_rounded, color: Night.accent),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text('Le sens des chiffres', style: type(16, weight: 760))),
+                  const Icon(Icons.chevron_right_rounded, color: Night.muted),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
             const Panel(child: ServerTile()),
             const SizedBox(height: 12),
             OutlinedButton(

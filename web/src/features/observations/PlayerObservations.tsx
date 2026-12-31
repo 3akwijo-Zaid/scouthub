@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { hasRole, useSession } from '@/features/auth/session'
 import { useRequests } from '@/features/requests/store'
 import { day, num } from '@/lib/format'
-import { cx, LoadingRows, Pitch, Section, spot, Tag } from '@/ui'
-import { MARKS, photoAddress, playerObservations, VERDICTS, type Observation } from './api'
+import { Button, cx, LoadingRows, Pitch, Section, spot, Tag } from '@/ui'
+import { MARKS, photoAddress, playerMarks, playerObservations, VERDICTS, worthReading, type Observation, type PlayerMarks } from './api'
+import { apart, MarksShape } from './MarksShape'
+import { ObserveDialog } from './ObserveDialog'
 
 /** What scouts wrote at the ground about one player. */
-export function PlayerObservations({ playerId }: { playerId: number }) {
+export function PlayerObservations({ player }: { player: { id: number; name: string } }) {
+  const playerId = player.id
+  const scout = hasRole(useSession((s) => s.user), 'SCOUT')
+  const [marking, setMarking] = useState(false)
   const requests = useRequests((s) => s.items)
   const waiting = requests.filter((r) => r.playerId === playerId && r.status === 'OPEN' && !r.received)
   const [written, setWritten] = useState(0)
@@ -16,23 +22,55 @@ export function PlayerObservations({ playerId }: { playerId: number }) {
     return () => window.removeEventListener('scouthub:observed', again)
   }, [playerId])
   const [items, setItems] = useState<Observation[] | null>(null)
+  const [marks, setMarks] = useState<PlayerMarks | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let live = true
     setItems(null)
+    setMarks(null)
     setFailed(false)
-    playerObservations(playerId).then((o) => live && setItems(o)).catch(() => live && setFailed(true))
+    playerMarks(playerId).then((m) => live && setMarks(m)).catch(() => {}) // the observations are worth reading without it
+    playerObservations(playerId).then((o) => live && setItems(o.filter(worthReading))).catch(() => live && setFailed(true))
     return () => { live = false }
   }, [playerId, written])
 
   return (
     <Section id="stade" title="Vu au stade" className="mt-12">
       {waiting.length > 0 && <p className="mb-4"><Link className="sh-link" to="/demandes">{waiting.map((r) => r.scout).join(' et ')}</Link> {waiting.length > 1 ? 'doivent' : 'doit'} encore aller le voir.</p>}
+      {marks && (marks.voters > 0 || Object.keys(marks.mine).length > 0) && <Everyone marks={marks} onMark={scout ? () => setMarking(true) : undefined} />}
+      {marking && <ObserveDialog player={player} onClose={() => setMarking(false)} onSent={() => setWritten((n) => n + 1)} />}
       {failed ? <p className="text-note text-down">Les observations n’ont pas pu être chargées.</p>
         : !items ? <LoadingRows rows={2} label="Chargement des observations" />
-          : items.length === 0 ? <p className="text-muted">Personne ne l’a encore observé. Une note prise au stade avec l’application mobile arrive ici.</p>
+          : items.length === 0 ? marks && marks.voters > 0 ? null : <p className="text-muted">Personne ne l’a encore observé. Une note prise au stade avec l’application mobile arrive ici.</p>
             : <ul className="grid gap-4 lg:grid-cols-2">{items.map((o) => <li key={o.id}><Card item={o} /></li>)}</ul>}
     </Section>
+  )
+}
+
+/** The average of the others and mine, on the same shape. */
+function Everyone({ marks, onMark }: { marks: PlayerMarks; onMark?: () => void }) {
+  const voted = Object.keys(marks.mine).length > 0
+  const words = apart(marks.mine, marks)
+  return (
+    <div className="mb-8 grid items-center gap-x-12 gap-y-4 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <MarksShape mine={marks.mine} others={marks.others} />
+      <div>
+        {words && <p className="mb-5 max-w-[24ch] font-display text-[clamp(1.5rem,3vw,2.5rem)] font-black leading-[1.04] tracking-[-0.035em]">{words}</p>}
+        <dl className="grid max-w-md gap-1">
+          {MARKS.map((m) => (
+            <div key={m.key} className="grid grid-cols-[minmax(0,1fr)_3rem_3.5rem] items-baseline">
+              <dt>{m.label}</dt>
+              <dd className="text-right font-display text-xl font-black text-accent">{marks.mine[m.key] == null ? '' : num(marks.mine[m.key]!, 0)}</dd>
+              <dd className="text-right font-display text-xl font-black text-blue">{marks.others[m.key] == null ? '–' : num(marks.others[m.key]!, 1)}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 text-note text-muted">
+          {marks.voters > 0 ? `En bleu, la moyenne de ${marks.voters} avis, un par personne.` : 'Personne d’autre ne l’a encore noté.'} {voted ? 'En vert, votre dernière note.' : 'Notez-le pour comparer.'}
+        </p>
+        {onMark && <Button className="mt-4" variant={voted ? 'secondary' : 'primary'} onClick={onMark}>{voted ? 'Changer ma note' : 'Le noter'}</Button>}
+      </div>
+    </div>
   )
 }
 

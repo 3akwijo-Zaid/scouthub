@@ -5,11 +5,15 @@ import 'app_menu.dart';
 import 'core/api_client.dart';
 import 'core/models.dart';
 import 'features/auth/login_page.dart';
+import 'features/clubs/club_eleven_page.dart';
 import 'features/clubs/club_page.dart';
+import 'features/clubs/clubs_page.dart';
 import 'features/duel/duel_page.dart';
 import 'features/eleven/eleven_page.dart';
 import 'features/galaxy/galaxy_page.dart';
+import 'features/glossary/glossary_page.dart';
 import 'features/heirs/heirs_page.dart';
+import 'features/mission/mission_page.dart';
 import 'features/observations/notebook_page.dart';
 import 'features/observations/observe_page.dart';
 import 'features/players/player_file.dart';
@@ -101,7 +105,18 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
       GoRoute(
         path: '/clubs/:id',
         redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/clubs' : null,
-        pageBuilder: (_, state) => _stripes(state, Ground(child: ClubPage(id: int.parse(state.pathParameters['id']!), name: state.uri.queryParameters['nom'] ?? 'Le onze'))),
+        pageBuilder: (_, state) => _stripes(state, Ground(child: ClubPage(id: int.parse(state.pathParameters['id']!), name: state.uri.queryParameters['nom'] ?? 'Club'))),
+      ),
+      GoRoute(
+        path: '/clubs/:id/onze',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/clubs' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: ClubElevenPage(id: int.parse(state.pathParameters['id']!), name: state.uri.queryParameters['nom'] ?? 'Le onze'))),
+      ),
+      GoRoute(path: '/glossaire', pageBuilder: (_, state) => _stripes(state, const Ground(child: GlossaryPage()))),
+      GoRoute(
+        path: '/joueurs/:id/remplacer',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: MissionPage(id: int.parse(state.pathParameters['id']!)))),
       ),
       GoRoute(path: '/galaxy', pageBuilder: (_, state) => _stripes(state, Ground(child: GalaxyPage(player: int.tryParse(state.uri.queryParameters['joueur'] ?? ''))))),
       GoRoute(path: '/onze', pageBuilder: (_, state) => _stripes(state, const Ground(child: ElevenPage()))),

@@ -5,6 +5,7 @@ import com.scouthub.observations.ObservationRepository.Photo;
 import com.scouthub.observations.dto.ObservationDtos.CreateObservation;
 import com.scouthub.observations.dto.ObservationDtos.Observation;
 import com.scouthub.observations.dto.ObservationDtos.ObservationPage;
+import com.scouthub.observations.dto.ObservationDtos.PlayerMarks;
 import com.scouthub.players.PlayerNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +55,14 @@ public class ObservationService {
         UUID reader = userId(email);
         return new ObservationPage(repository.find(reader, playerId, mine, size, (long) page * size),
                 repository.count(reader, playerId, mine), page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PlayerMarks marks(String email, long playerId) {
+        if (!repository.playerExists(playerId)) {
+            throw new PlayerNotFoundException(playerId);
+        }
+        return repository.marks(userId(email), playerId);
     }
 
     @Transactional(readOnly = true)

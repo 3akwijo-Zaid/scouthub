@@ -21,19 +21,24 @@ class User {
 class Player {
   const Player({
     required this.id, required this.name, this.position, this.subPosition, this.club, this.clubId, this.league,
-    this.nationality, this.age, this.marketValue, this.minutes, this.foot, this.heightCm,
+    this.nationality, this.age, this.marketValue, this.minutes, this.foot, this.heightCm, this.fairValue, this.contract,
   });
 
   factory Player.fromJson(Json j) => Player(
     id: _i(j['id'])!, name: j['name'] as String, position: j['position'] as String?, subPosition: j['subPosition'] as String?,
     club: j['club'] as String?, clubId: _i(j['clubId']), league: j['league'] as String?, nationality: j['nationality'] as String?,
     age: _i(j['age']), marketValue: _i(j['marketValue']), minutes: _i(j['minutes']), foot: j['foot'] as String?, heightCm: _i(j['heightCm']),
+    fairValue: _i(j['fairValue']), contract: DateTime.tryParse(j['contractExpiration'] as String? ?? ''),
   );
 
   final int id;
   final String name;
   final String? position, subPosition, club, league, nationality, foot;
   final int? clubId, age, marketValue, minutes, heightCm;
+
+  /// What our model thinks he is worth, often wrong by a third: shown as a range, from half to double.
+  final int? fairValue;
+  final DateTime? contract;
 
   String? get role => subPosition ?? position;
 }
@@ -277,6 +282,33 @@ const marks = [
 ];
 
 /// What a scout saw at the ground. The same shape waits in the phone and comes back from the API.
+/// The five marks of a player: the average of the others, one vote per person, next to mine.
+class PlayerMarks {
+  const PlayerMarks({this.voters = 0, this.others = const {}, this.mine = const {}});
+
+  factory PlayerMarks.fromJson(Json j) {
+    Map<String, double> side(Object? v) => {for (final e in (v as Map? ?? const {}).entries) e.key as String: _d(e.value)!};
+    return PlayerMarks(voters: _i(j['voters']) ?? 0, others: side(j['others']), mine: side(j['mine']));
+  }
+
+  /// People who marked him, without me.
+  final int voters;
+  final Map<String, double> others, mine;
+}
+
+/// Where I am furthest from the others, in words. Null while there is nothing to compare.
+String? apart(Map<String, num> mine, PlayerMarks all) {
+  final gaps = [
+    for (final m in marks)
+      if (mine[m.key] != null && all.others[m.key] != null) (label: m.label.toLowerCase(), mine: mine[m.key]!.toDouble(), others: all.others[m.key]!),
+  ]..sort((a, b) => (b.mine - b.others).abs().compareTo((a.mine - a.others).abs()));
+  if (gaps.isEmpty) return null;
+  String n(double v) => v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1).replaceAll('.', ',');
+  final most = gaps.first, gap = most.mine - most.others, them = all.voters == 1 ? 'que l’autre avis' : 'que les ${all.voters} autres';
+  if (gap.abs() < 0.8) return 'Vous le voyez comme les autres.';
+  return 'Vous êtes plus ${gap > 0 ? 'généreux' : 'sévère'} $them pour ${const {'vitesse': 'la', 'vision': 'la', 'technique': 'la'}[most.label] ?? 'le'} ${most.label} : ${n(most.mine)} contre ${n(most.others)}.';
+}
+
 class Observation {
   const Observation({
     required this.clientId, required this.playerName, required this.seenAt, required this.verdict, required this.ratings,

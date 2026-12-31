@@ -78,4 +78,24 @@ class ObservationRepositoryIT {
         assertFalse(repository.delete(onPlayer.get(0).id(), other));
         assertTrue(repository.delete(onPlayer.get(0).id(), scout));
     }
+
+    @Test
+    void marksCountEachPersonOnceAndLeaveTheReaderOut() {
+        jdbc.update("insert into users (email, password_hash) values ('tiers@club.ma', 'x'), ('muet@club.ma', 'x')");
+        UUID third = repository.userId("tiers@club.ma").orElseThrow();
+        UUID silent = repository.userId("muet@club.ma").orElseThrow();
+        repository.insert(scout, observation(UUID.randomUUID(), 1L, 5, null), null);
+        // changed his mind: only the latest counts, and what he left empty keeps the earlier mark
+        repository.insert(other, observation(UUID.randomUUID(), 1L, 1, 4), null);
+        repository.insert(other, observation(UUID.randomUUID(), 1L, 2, null), null);
+        repository.insert(third, observation(UUID.randomUUID(), 1L, 3, null), null);
+        repository.insert(silent, observation(UUID.randomUUID(), 1L, null, null), null);
+
+        var seen = repository.marks(scout, 1L);
+
+        assertEquals(2, seen.voters());
+        assertEquals(java.util.Map.of("technique", 2.5, "vision", 4.0), seen.others());
+        assertEquals(java.util.Map.of("technique", 5.0), seen.mine());
+        assertEquals(0, repository.marks(scout, 999L).voters());
+    }
 }

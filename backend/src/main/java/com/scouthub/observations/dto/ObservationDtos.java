@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Request and response bodies of {@code /observations}. */
@@ -49,6 +50,13 @@ public final class ObservationDtos {
             Integer technique, Integer vision, Integer physique, Integer mental, Integer speed, Double average,
             Verdict verdict, String note, String zones, String place, Double latitude, Double longitude,
             boolean hasPhoto, String author, boolean mine, OffsetDateTime createdAt) {
+    }
+
+    /**
+     * The five marks of a player as everybody sees him. One vote per person: his latest mark on each point.
+     * {@code others} leaves the reader out, so that he compares himself with the rest. Points nobody marked are absent.
+     */
+    public record PlayerMarks(long voters, Map<String, Double> others, Map<String, Double> mine) {
     }
 
     public record ObservationPage(List<Observation> content, long totalItems, int page, int pageSize) {

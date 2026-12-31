@@ -144,7 +144,7 @@ void main() {
     await t.settle();
   }));
   testWidgets('ways out', (t) => shoot(t, '27_fiche_fin', '/joueurs/${id('mbappe')}', set: threeSeasons, before: () async {
-    await t.scrollTo(find.text('Le onze de son club'));
+    await t.scrollTo(find.text('Son club'));
     await t.settle();
   }));
   testWidgets('duel', (t) => shoot(t, '28_duel', '/joueurs/${id('mbappe')}/duel?contre=${id('talent')}', set: threeSeasons, before: t.settle));
@@ -153,8 +153,23 @@ void main() {
     await t.settle();
   }));
   testWidgets('duel, choice', (t) => shoot(t, '30_duel_choix', '/joueurs/${id('mbappe')}/duel'));
-  testWidgets('club', (t) => shoot(t, '31_club', '/clubs/418?nom=Real%20Madrid', set: (b) => b.server.answers['GET /players'] = (200, clubSquad()), before: t.settle));
+  testWidgets('club', (t) => shoot(t, '31_club_onze', '/clubs/418/onze?nom=Real%20Madrid', set: (b) => b.server.answers['GET /players'] = (200, clubSquad()), before: t.settle));
   testWidgets('clubs', (t) => shoot(t, '32_clubs', '/clubs', set: (b) => b.server.answers['GET /dashboards/leagues/GB1'] = (200, league)));
+  testWidgets('club, figures', (t) => shoot(t, '40_club', '/clubs/418', set: (b) => b.server.answers['GET /dashboards/clubs/418'] = (200, clubFigures()), before: t.settle));
+  testWidgets('price', (t) => shoot(t, '41_prix', '/joueurs/${id('mbappe')}', before: () async {
+    await t.scrollTo(find.text('Voir notre estimation'));
+    await t.tap(find.text('Voir notre estimation'));
+    await t.settle();
+  }));
+  testWidgets('mission', (t) => shoot(t, '42_mission', '/joueurs/${id('mbappe')}/remplacer', before: t.settle));
+  testWidgets('votes', (t) => shoot(t, '44_avis', '/joueurs/${id('mbappe')}', set: (b) => sevenVotes(b, mine: {'technique': 5, 'vision': 4, 'physique': 2, 'mental': 3, 'speed': 5}), before: () async {
+    await t.scrollTo(find.textContaining('Vous êtes plus sévère'));
+    await t.settle();
+  }));
+  testWidgets('glossary', (t) => shoot(t, '43_glossaire', '/glossaire', before: () async {
+    await t.tap(find.text('xG par 90'));
+    await t.settle();
+  }));
   testWidgets('galaxy', (t) => shoot(t, '33_galaxy', '/galaxy', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy())));
   testWidgets('galaxy, close', (t) => shoot(t, '34_galaxy_joueur', '/galaxy?joueur=${id('mbappe')}', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy()), before: t.settle));
   testWidgets('galaxy, matrix', (t) => shoot(t, '35_galaxy_matrice', '/galaxy', set: (b) => b.server.answers['GET /galaxy'] = (200, galaxy()), before: () async {

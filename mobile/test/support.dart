@@ -267,9 +267,34 @@ Json galaxy() {
 }
 
 const league = {
-  'code': 'GB1', 'name': 'Premier League',
+  'league': {'code': 'GB1', 'name': 'Premier League', 'clubs': 12, 'players': 330, 'averageAge': 26.1, 'under23': 70, 'expiringContracts': 31},
   'clubs': [
-    {'id': 11, 'name': 'Arsenal'}, {'id': 405, 'name': 'Aston Villa'}, {'id': 989, 'name': 'Bournemouth'}, {'id': 1148, 'name': 'Brentford'}, {'id': 1237, 'name': 'Brighton'}, {'id': 631, 'name': 'Chelsea'},
-    {'id': 873, 'name': 'Crystal Palace'}, {'id': 29, 'name': 'Everton'}, {'id': 931, 'name': 'Fulham'}, {'id': 31, 'name': 'Liverpool'}, {'id': 281, 'name': 'Manchester City'}, {'id': 985, 'name': 'Manchester United'},
+    {'id': 11, 'name': 'Arsenal', 'players': 27, 'squadValue': 1180000000, 'under23': 1, 'expiringContracts': 0},
+    {'id': 405, 'name': 'Aston Villa', 'players': 27, 'squadValue': 560000000, 'under23': 6, 'expiringContracts': 3},
+    {'id': 989, 'name': 'Bournemouth', 'players': 27, 'squadValue': 430000000, 'under23': 11, 'expiringContracts': 6},
+    {'id': 1148, 'name': 'Brentford', 'players': 27, 'squadValue': 480000000, 'under23': 5, 'expiringContracts': 2},
+    {'id': 1237, 'name': 'Brighton', 'players': 27, 'squadValue': 610000000, 'under23': 10, 'expiringContracts': 5},
+    {'id': 631, 'name': 'Chelsea', 'players': 27, 'squadValue': 1050000000, 'under23': 4, 'expiringContracts': 1},
+    {'id': 873, 'name': 'Crystal Palace', 'players': 27, 'squadValue': 520000000, 'under23': 9, 'expiringContracts': 4},
+    {'id': 29, 'name': 'Everton', 'players': 27, 'squadValue': 390000000, 'under23': 3, 'expiringContracts': 0},
+    {'id': 931, 'name': 'Fulham', 'players': 27, 'squadValue': 310000000, 'under23': 8, 'expiringContracts': 3},
+    {'id': 31, 'name': 'Liverpool', 'players': 27, 'squadValue': 1020000000, 'under23': 2, 'expiringContracts': 6},
+    {'id': 281, 'name': 'Manchester City', 'players': 27, 'squadValue': 1240000000, 'under23': 7, 'expiringContracts': 2},
+    {'id': 985, 'name': 'Manchester United', 'players': 27, 'squadValue': 820000000, 'under23': 1, 'expiringContracts': 5},
   ],
 };
+
+/// The figures of a club: a squad of twenty, from 17 to 36 years old.
+Json clubFigures() => {
+  'club': {'id': 418, 'name': 'Real Madrid', 'league': 'ES1', 'leagueName': 'LaLiga', 'players': 20, 'averageAge': 26.4, 'squadValue': 980000000, 'valueRank': 1, 'leagueClubs': 20, 'under23': 6, 'expiringContracts': 3},
+  'positions': <Json>[], 'ageBands': <Json>[], 'expiringBefore': '2027-12-31',
+  'squad': [
+    for (var i = 0; i < 20; i++)
+      {'id': 700 + i, 'name': 'Prénom Joueur$i', 'position': 'Midfield', 'subPosition': 'Central Midfield', 'clubId': 418, 'club': 'Real Madrid', 'age': 17 + i, if (i % 6 != 5) 'marketValue': (i * 37 % 90 + 3) * 1000000, 'contractExpiration': i < 3 ? '2027-06-30' : '2030-06-30'},
+  ],
+};
+
+/// Seven people marked Mbappé before me.
+void sevenVotes(Bench bench, {Json mine = const {}}) => bench.server.answers['GET /observations/marks'] = (200, {
+  'voters': 7, 'others': {'technique': 4.4, 'vision': 4, 'physique': 3.7, 'mental': 4.7, 'speed': 4.6}, 'mine': mine,
+});

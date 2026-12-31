@@ -4,6 +4,7 @@ import com.scouthub.observations.ObservationRepository.Photo;
 import com.scouthub.observations.dto.ObservationDtos.CreateObservation;
 import com.scouthub.observations.dto.ObservationDtos.Observation;
 import com.scouthub.observations.dto.ObservationDtos.ObservationPage;
+import com.scouthub.observations.dto.ObservationDtos.PlayerMarks;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -51,6 +52,12 @@ public class ObservationController {
                                 @RequestParam(value = "size", defaultValue = "20") int size,
                                 Authentication auth) {
         return service.list(auth.getName(), playerId, mine, page, size);
+    }
+
+    @GetMapping("/marks")
+    @Operation(summary = "Les cinq notes d'un joueur : la moyenne des autres et les miennes")
+    public PlayerMarks marks(@RequestParam("playerId") long playerId, Authentication auth) {
+        return service.marks(auth.getName(), playerId);
     }
 
     @GetMapping("/{id}/photo")

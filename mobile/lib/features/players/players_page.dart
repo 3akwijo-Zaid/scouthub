@@ -203,7 +203,7 @@ class PlayersPage extends StatelessWidget {
             children: [
               const Expanded(child: StretchTitle('Joueurs', size: 34)),
               IconButton(tooltip: 'Player Galaxy', onPressed: () => context.push('/galaxy'), icon: const Icon(Icons.scatter_plot_rounded, color: Night.accent, size: 28)),
-              IconButton(tooltip: 'Le onze d’un club', onPressed: () => context.push('/clubs'), icon: const Icon(Icons.stadium_rounded, color: Night.accent, size: 28)),
+              IconButton(tooltip: 'Clubs', onPressed: () => context.push('/clubs'), icon: const Icon(Icons.shield_rounded, color: Night.accent, size: 28)),
             ],
           ),
         ),

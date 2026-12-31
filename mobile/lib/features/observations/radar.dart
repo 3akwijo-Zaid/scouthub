@@ -1,18 +1,27 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/theme.dart';
 import '../../shared/tilt.dart';
+import '../../shared/widgets.dart';
+
+/// Green is me, blue is the others.
+const othersColor = Color(0xFF7C9BE6);
 
 /// Five marks from 1 to 5, given by pulling the corners of a shape. Each step is felt in the hand.
 /// The names are buttons too: a tap adds one point, and screen readers get plus and minus.
 class RadarInput extends StatefulWidget {
-  const RadarInput({super.key, required this.ratings, required this.onChanged});
+  const RadarInput({super.key, required this.ratings, required this.onChanged, this.others = const {}});
 
   final Map<String, int> ratings;
+
+  /// The average of the others. Each one shows once the corner is marked: nobody is told what to think first.
+  final Map<String, double> others;
   final ValueChanged<Map<String, int>> onChanged;
 
   @override
@@ -85,7 +94,7 @@ class _RadarInputState extends State<RadarInput> with SingleTickerProviderStateM
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned.fill(child: CustomPaint(painter: _RadarPainter(_shown, centre, radius))),
+              Positioned.fill(child: CustomPaint(painter: _RadarPainter(_shown, centre, radius, others: [for (final m in marks) widget.ratings[m.key] == null ? null : widget.others[m.key]]))),
               // only the shape itself wins over the page's scroll; around it the page moves
               Positioned.fromRect(
                 rect: Rect.fromCircle(center: centre, radius: reach),
@@ -114,7 +123,7 @@ class _RadarInputState extends State<RadarInput> with SingleTickerProviderStateM
       left: at.dx - 48, top: at.dy - 24, width: 96, height: 48,
       child: Semantics(
         label: marks[i].label,
-        value: value == 0 ? 'pas de note' : '$value sur 5',
+        value: value == 0 ? 'pas de note' : '$value sur 5${widget.others[marks[i].key] == null ? '' : ', les autres ${f.decimal(widget.others[marks[i].key]!)}'}',
         increasedValue: '${min(5, value + 1)} sur 5',
         decreasedValue: value <= 1 ? 'pas de note' : '${value - 1} sur 5',
         onIncrease: () => _set(i, min(5, value + 1)),
@@ -127,7 +136,14 @@ class _RadarInputState extends State<RadarInput> with SingleTickerProviderStateM
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(marks[i].label, style: type(13, weight: 650, color: value == 0 ? Night.muted : Night.fg)),
-              Text(value == 0 ? '–' : '$value', style: type(17, weight: 860, color: value == 0 ? Night.muted : Night.accent)),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: value == 0 ? '–' : '$value', style: type(17, weight: 860, color: value == 0 ? Night.muted : Night.accent)),
+                    if (value > 0 && widget.others[marks[i].key] != null) TextSpan(text: '  ${f.decimal(widget.others[marks[i].key]!)}', style: type(13.5, weight: 700, color: othersColor)),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -136,27 +152,82 @@ class _RadarInputState extends State<RadarInput> with SingleTickerProviderStateM
   }
 }
 
+/// My shape on theirs, and the five figures next to it.
+class MarksCompared extends StatelessWidget {
+  const MarksCompared({super.key, required this.marks});
+
+  final PlayerMarks marks;
+
+  @override
+  Widget build(BuildContext context) {
+    final voted = marks.mine.isNotEmpty, words = apart(marks.mine, marks);
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              RadarView(ratings: marks.mine, others: marks.others, size: 138),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final m in _marks)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3.5),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(m.label, style: type(14.5))),
+                            if (marks.mine[m.key] != null) Text(f.decimal(marks.mine[m.key]!, 0), style: type(17, weight: 860, color: Night.accent)),
+                            SizedBox(width: 42, child: Text(marks.others[m.key] == null ? '–' : f.decimal(marks.others[m.key]!), textAlign: TextAlign.right, style: type(16, weight: 760, color: othersColor))),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (words != null) Text(words, style: display(20, width: 100).copyWith(height: 1.12)),
+          if (words != null) const SizedBox(height: 7),
+          Text(
+            '${marks.voters == 0 ? 'Personne d’autre ne l’a encore noté' : 'En bleu, la moyenne de ${f.plural(marks.voters, 'avis', 'avis')}'}${voted ? '. En vert, la vôtre.' : '. Notez-le pour comparer.'}',
+            style: type(13.5, color: Night.muted, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _marks = marks;
+
 /// The same shape, small, to read.
 class RadarView extends StatelessWidget {
-  const RadarView({super.key, required this.ratings, this.size = 74});
+  const RadarView({super.key, required this.ratings, this.others = const {}, this.size = 74});
 
-  final Map<String, int> ratings;
+  final Map<String, num> ratings;
+  final Map<String, double> others;
   final double size;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: [for (final m in marks) if (ratings[m.key] != null) '${m.label} ${ratings[m.key]} sur 5'].join(', '),
-    child: CustomPaint(size: Size.square(size), painter: _RadarPainter([for (final m in marks) (ratings[m.key] ?? 0).toDouble()], Offset(size / 2, size * 0.54), size * 0.46, handles: false)),
+    child: CustomPaint(size: Size.square(size), painter: _RadarPainter([for (final m in marks) (ratings[m.key] ?? 0).toDouble()], Offset(size / 2, size * 0.54), size * 0.46, handles: false, others: [for (final m in marks) others[m.key]])),
   );
 }
 
 class _RadarPainter extends CustomPainter {
-  _RadarPainter(this.values, this.centre, this.radius, {this.handles = true});
+  _RadarPainter(this.values, this.centre, this.radius, {this.handles = true, this.others = const []});
 
   final List<double> values;
   final Offset centre;
   final double radius;
   final bool handles;
+
+  /// Null where nothing is to be shown.
+  final List<double?> others;
 
   Offset _at(int i, double value) {
     final angle = -pi / 2 + i * 2 * pi / values.length;
@@ -178,6 +249,18 @@ class _RadarPainter extends CustomPainter {
     for (var i = 0; i < values.length; i++) {
       canvas.drawLine(centre, _at(i, 5), ring);
     }
+    final all = others.isNotEmpty && others.every((v) => v != null);
+    if (all) {
+      final theirs = _shape((i) => others[i]!);
+      canvas
+        ..drawPath(theirs, Paint()..color = othersColor.withValues(alpha: 0.22))
+        ..drawPath(theirs, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 2.4
+          ..color = othersColor);
+    }
+    if (values.every((v) => v == 0) && !handles) return;
     // an unmarked corner stays near the centre so that the shape remains one
     final shape = _shape((i) => max(values[i], 0.35));
     canvas
@@ -188,6 +271,12 @@ class _RadarPainter extends CustomPainter {
         ..strokeWidth = handles ? 3 : 1.6
         ..color = Night.accent);
     if (!handles) return;
+    for (final (i, v) in others.indexed) {
+      if (v == null) continue;
+      canvas
+        ..drawCircle(_at(i, v), 7, Paint()..color = Night.bg)
+        ..drawCircle(_at(i, v), 5, Paint()..color = othersColor);
+    }
     for (var i = 0; i < values.length; i++) {
       final at = _at(i, max(values[i], 0.35));
       canvas
@@ -197,5 +286,5 @@ class _RadarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RadarPainter old) => old.values != values || old.radius != radius;
+  bool shouldRepaint(_RadarPainter old) => old.values != values || old.radius != radius || !listEquals(old.others, others);
 }

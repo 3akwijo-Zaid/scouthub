@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/core/models.dart';
-import 'package:scouthub_mobile/features/clubs/club_page.dart';
+import 'package:scouthub_mobile/features/clubs/club_eleven_page.dart';
 import 'package:scouthub_mobile/features/eleven/formations.dart';
 import 'package:scouthub_mobile/features/galaxy/galaxy_page.dart';
 import 'package:scouthub_mobile/features/galaxy/zones.dart';
@@ -49,7 +49,7 @@ void main() {
   });
 
   testWidgets('a club puts its most used players on the pitch', (tester) async {
-    final bench = await open(tester, '/clubs/418?nom=Real%20Madrid', (b) => b.server.answers['GET /players'] = (200, clubSquad()));
+    final bench = await open(tester, '/clubs/418/onze?nom=Real%20Madrid', (b) => b.server.answers['GET /players'] = (200, clubSquad()));
     expect(find.text('Real Madrid'), findsOneWidget);
     // a team to look at: the team made by hand is not replaced
     expect(bench.api.pocket!.find('onze'), isNull);
