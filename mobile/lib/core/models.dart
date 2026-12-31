@@ -21,20 +21,23 @@ class User {
 class Player {
   const Player({
     required this.id, required this.name, this.position, this.subPosition, this.club, this.clubId, this.league,
-    this.nationality, this.age, this.marketValue, this.minutes, this.foot, this.heightCm, this.fairValue, this.contract,
+    this.nationality, this.age, this.marketValue, this.minutes, this.foot, this.heightCm, this.fairValue, this.contract, this.shirt, this.estimate,
   });
 
   factory Player.fromJson(Json j) => Player(
     id: _i(j['id'])!, name: j['name'] as String, position: j['position'] as String?, subPosition: j['subPosition'] as String?,
     club: j['club'] as String?, clubId: _i(j['clubId']), league: j['league'] as String?, nationality: j['nationality'] as String?,
     age: _i(j['age']), marketValue: _i(j['marketValue']), minutes: _i(j['minutes']), foot: j['foot'] as String?, heightCm: _i(j['heightCm']),
-    fairValue: _i(j['fairValue']), contract: DateTime.tryParse(j['contractExpiration'] as String? ?? ''),
+    fairValue: _i(j['fairValue']), contract: DateTime.tryParse(j['contractExpiration'] as String? ?? ''), shirt: _i(j['shirtNumber']), estimate: _i(j['estimatedValue']),
   );
 
   final int id;
   final String name;
   final String? position, subPosition, club, league, nationality, foot;
-  final int? clubId, age, marketValue, minutes, heightCm;
+  final int? clubId, age, marketValue, minutes, heightCm, shirt;
+
+  /// What FotMob says he is worth: another measure, shown when we have no market value.
+  final int? estimate;
 
   /// What our model thinks he is worth, often wrong by a third: shown as a range, from half to double.
   final int? fairValue;
@@ -243,21 +246,107 @@ enum Priority {
   static Priority of(String? code) => values.firstWhere((p) => p.code == code, orElse: () => medium);
 }
 
-class AlertItem {
-  const AlertItem({required this.id, required this.playerId, required this.playerName, required this.kind, required this.createdAt, required this.read, this.changePct});
+/// A match, as the alerts and the calendar give it. Without a kick-off, the league has not set the time yet.
+class MatchInfo {
+  const MatchInfo({
+    required this.id, required this.homeId, required this.home, required this.awayId, required this.away, required this.day,
+    this.homeGoals, this.awayGoals, this.kickoff, this.atHome = true, this.minute, this.league, this.mine = false, this.events = const [],
+  });
 
-  factory AlertItem.fromJson(Json j) => AlertItem(
-    id: _i(j['id'])!, playerId: _i(j['playerId'])!, playerName: j['playerName'] as String, kind: j['kind'] as String,
-    createdAt: DateTime.parse(j['createdAt'] as String), read: j['read'] as bool, changePct: _d(j['changePct']),
+  factory MatchInfo.fromJson(Json j) => MatchInfo(
+    id: _i(j['id'])!, homeId: _i(j['homeClubId'])!, home: j['home'] as String, awayId: _i(j['awayClubId'])!, away: j['away'] as String,
+    day: DateTime.parse(j['day'] as String), homeGoals: _i(j['homeGoals']), awayGoals: _i(j['awayGoals']), kickoff: DateTime.tryParse(j['kickoff'] as String? ?? '')?.toLocal(),
+    atHome: j['atHome'] as bool? ?? true, minute: _i(j['minute']), league: j['league'] as String?, mine: j['mine'] as bool? ?? false,
+    events: [for (final e in j['events'] as List? ?? const []) MatchEvent.fromJson(e as Json)],
   );
 
-  final int id, playerId;
-  final String playerName, kind;
+  final int id, homeId, awayId;
+  final String home, away;
+  final DateTime day;
+  final int? homeGoals, awayGoals;
+  final DateTime? kickoff;
+
+  /// For the news of a player or a team: is it the home side? And the minute of the goal or the card.
+  final bool atHome;
+  final int? minute;
+  final String? league;
+
+  /// A team or a player the reader follows is in it.
+  final bool mine;
+  final List<MatchEvent> events;
+
+  bool get played => homeGoals != null && awayGoals != null;
+  String get opponent => atHome ? away : home;
+}
+
+/// Who scored, or was booked.
+class MatchEvent {
+  const MatchEvent({required this.kind, required this.playerId, required this.name, required this.clubId, required this.minute, this.age, this.mine = false});
+
+  factory MatchEvent.fromJson(Json j) => MatchEvent(
+    kind: j['kind'] as String, playerId: _i(j['playerId'])!, name: j['playerName'] as String, clubId: _i(j['clubId'])!, minute: _i(j['minute'])!, age: _i(j['age']),
+    mine: j['mine'] as bool? ?? false,
+  );
+
+  final String kind, name;
+  final int playerId, clubId, minute;
+  final int? age;
+  final bool mine;
+}
+
+/// What a player did in one match.
+class PlayerMatch {
+  const PlayerMatch({required this.season, required this.match, required this.minutes, required this.goals, required this.assists});
+
+  factory PlayerMatch.fromJson(Json j) => PlayerMatch(
+    season: j['season'] as String, match: MatchInfo.fromJson(j['match'] as Json), minutes: _i(j['minutes'])!, goals: _i(j['goals']) ?? 0, assists: _i(j['assists']) ?? 0,
+  );
+
+  final String season;
+  final MatchInfo match;
+  final int minutes, goals, assists;
+}
+
+/// A young player who has just played, finished or scored in a first match.
+class FirstTime {
+  const FirstTime({required this.kind, required this.playerId, required this.name, required this.minutes, required this.match, this.age});
+
+  factory FirstTime.fromJson(Json j) => FirstTime(
+    kind: j['kind'] as String, playerId: _i(j['playerId'])!, name: j['playerName'] as String, minutes: _i(j['minutes'])!, match: MatchInfo.fromJson(j['match'] as Json), age: _i(j['age']),
+  );
+
+  final String kind, name;
+  final int playerId, minutes;
+  final MatchInfo match;
+  final int? age;
+}
+
+class AlertItem {
+  const AlertItem({
+    required this.id, required this.kind, required this.createdAt, required this.read, this.playerId, this.playerName, this.club, this.changePct, this.match,
+  });
+
+  factory AlertItem.fromJson(Json j) => AlertItem(
+    id: _i(j['id'])!, playerId: _i(j['playerId']), playerName: j['playerName'] as String?, club: j['club'] as String?, kind: j['kind'] as String,
+    createdAt: DateTime.parse(j['createdAt'] as String), read: j['read'] as bool, changePct: _d(j['changePct']),
+    match: j['match'] == null ? null : MatchInfo.fromJson(j['match'] as Json),
+  );
+
+  final int id;
+
+  /// Absent for the news of a team: [club] names it.
+  final int? playerId;
+  final String? playerName, club;
+  final String kind;
   final DateTime createdAt;
   final bool read;
   final double? changePct;
+  final MatchInfo? match;
 
-  AlertItem asRead() => AlertItem(id: id, playerId: playerId, playerName: playerName, kind: kind, createdAt: createdAt, read: true, changePct: changePct);
+  /// A goal or a card: shown full screen.
+  bool get moment => playerId != null && match?.minute != null && const {'GOAL', 'YELLOW', 'RED'}.contains(kind);
+
+  AlertItem asRead() => AlertItem(id: id, playerId: playerId, playerName: playerName, club: club, kind: kind, createdAt: createdAt, read: true, changePct: changePct, match: match);
 }
 
 enum Verdict {

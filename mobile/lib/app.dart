@@ -12,6 +12,8 @@ import 'features/eleven/eleven_page.dart';
 import 'features/galaxy/galaxy_page.dart';
 import 'features/glossary/glossary_page.dart';
 import 'features/heirs/heirs_page.dart';
+import 'features/matches/matches_page.dart';
+import 'features/matches/moments.dart';
 import 'features/mission/mission_page.dart';
 import 'features/observations/notebook_page.dart';
 import 'features/observations/observe_page.dart';
@@ -47,9 +49,9 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
     routes: [
       GoRoute(path: '/connexion', pageBuilder: (_, state) => _stripes(state, const Ground(child: LoginPage()))),
       StatefulShellRoute.indexedStack(
-        pageBuilder: (_, state, shell) => _stripes(state, Ground(child: Shell(shell: shell))),
+        pageBuilder: (_, state, shell) => _stripes(state, Ground(child: MomentsWatch(child: Shell(shell: shell)))),
         branches: [
-          for (final (path, page) in [('/', const TalentsPage()), ('/joueurs', const PlayersPage()), ('/suivis', const WatchlistPage()), ('/carnet', const NotebookPage())])
+          for (final (path, page) in [('/', const TalentsPage()), ('/matchs', const MatchesPage()), ('/suivis', const WatchlistPage()), ('/carnet', const NotebookPage()), ('/joueurs', const PlayersPage())])
             StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, _) => page)]),
         ],
       ),
@@ -211,7 +213,7 @@ class Shell extends StatelessWidget {
                 child: Row(
                   children: [
                     _tab(0, 'Talents', const Icon(Icons.local_fire_department_rounded)),
-                    _tab(1, 'Joueurs', const Icon(Icons.search_rounded)),
+                    _tab(1, 'Matchs', const Icon(Icons.sports_soccer_rounded)),
                     Expanded(
                       child: Center(
                         child: IconButton(
@@ -309,6 +311,7 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
       onResume: () {
         _services.tilt.start();
         _services.outbox.flush(); // back from the tunnel of the stadium
+        if (_services.session.user != null) _services.watchlist.load().catchError((Object _) {}); // the goals scored meanwhile
       },
       onPause: _services.tilt.stop,
     );

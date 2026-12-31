@@ -64,6 +64,10 @@ class Pictures {
     return b;
   });
 
+  final _crests = <int, Future<Uint8List?>>{};
+
+  Future<Uint8List?> crest(int clubId) => _crests[clubId] ??= _once(_crests, clubId, _api.picture('/media/clubs/$clubId'));
+
   /// The photo if it is already here, for a picture that cannot wait.
   Uint8List? ready(int id) => _ready[id];
 
@@ -351,4 +355,27 @@ class Avatar extends StatelessWidget {
   );
 
   Widget _name() => ExcludeSemantics(child: Text(initials(face.name), style: type(size * 0.34, weight: 800, color: Night.muted)));
+}
+
+/// The crest of a club on a white tile, like the site. Without the picture, its first letters.
+class Crest extends StatelessWidget {
+  const Crest({super.key, required this.clubId, required this.name, this.size = 34});
+
+  final int clubId;
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size, height: size, padding: EdgeInsets.all(size * 0.12), alignment: Alignment.center,
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * 0.26)),
+      child: FutureBuilder(
+        future: Services.of(context).pictures.crest(clubId),
+        builder: (_, picture) => picture.data == null ? _letters() : Image.memory(picture.data!, fit: BoxFit.contain, gaplessPlayback: true, excludeFromSemantics: true, errorBuilder: (_, _, _) => _letters()),
+      ),
+    ),
+  );
+
+  Widget _letters() => Text(initials(name), style: type(size * 0.32, weight: 860, color: Night.bg));
 }

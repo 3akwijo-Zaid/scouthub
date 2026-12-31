@@ -75,7 +75,12 @@ class _TalentsPageState extends State<TalentsPage> {
         children: [
           Row(
             children: [
-              const Expanded(child: StretchTitle('One to watch', size: 34)),
+              const Expanded(child: StretchTitle('One to watch', size: 30, maxLines: 1)),
+              IconButton(
+                tooltip: 'Chercher un joueur',
+                onPressed: () => context.go('/joueurs'),
+                icon: const Icon(Icons.search_rounded, color: Night.fg),
+              ),
               IconButton(
                 tooltip: 'La relève',
                 onPressed: () => context.push('/releve'),

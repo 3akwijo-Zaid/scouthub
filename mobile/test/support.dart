@@ -298,3 +298,44 @@ Json clubFigures() => {
 void sevenVotes(Bench bench, {Json mine = const {}}) => bench.server.answers['GET /observations/marks'] = (200, {
   'voters': 7, 'others': {'technique': 4.4, 'vision': 4, 'physique': 3.7, 'mental': 4.7, 'speed': 4.6}, 'mine': mine,
 });
+
+Json _match(int number, DateTime day, {bool? atHome, List<int>? score, int? minute, List<Json> events = const [], bool mine = false}) => {
+  'id': number, 'season': '2026-27', 'league': 'GB1', 'homeClubId': 405, 'home': 'Aston Villa', 'awayClubId': 31, 'away': 'Liverpool FC', 'day': day.toIso8601String().substring(0, 10),
+  'homeGoals': ?score?[0], 'awayGoals': ?score?[1], 'atHome': ?atHome, 'minute': ?minute, 'mine': mine, 'events': events,
+};
+
+/// Seven matches of a beginner: from one minute to a first goal.
+List<Json> storyOf() => [
+  for (final (i, minutes) in const [1, 9, 25, 40, 90, 88, 97].indexed)
+    {
+      'season': i < 2 ? '2025-26' : '2026-27', 'minutes': minutes, 'goals': i == 6 ? 1 : 0, 'assists': 0,
+      'match': {..._match(10 + i, DateTime.now().subtract(Duration(days: 50 - 7 * i)), atHome: false, score: [2, 5]), if (i == 0) 'home': 'Tottenham Hotspur'},
+    },
+];
+
+/// Yesterday a match with a goal of the talent, tomorrow another one, and what the alerts say about it.
+void matchDays(Bench bench) {
+  final now = DateTime.now(), yesterday = DateTime(now.year, now.month, now.day - 1), tomorrow = DateTime(now.year, now.month, now.day + 1);
+  final goal = {'kind': 'GOAL', 'playerId': id('talent'), 'playerName': 'Wael Mohya', 'age': 18, 'clubId': 31, 'minute': 45, 'mine': true};
+  Json alert(int number, String kind, int? minute) => {
+    'id': number, 'playerId': id('talent'), 'playerName': 'Wael Mohya', 'club': 'Liverpool FC', 'kind': kind, 'createdAt': now.toUtc().toIso8601String(), 'read': false,
+    'match': _match(1, yesterday, atHome: false, score: [2, 5], minute: minute),
+  };
+  bench.server.answers.addAll({
+    'GET /alerts': (200, {
+      'content': [
+        alert(9, 'GOAL', 45), alert(8, 'YELLOW', 60),
+        {'id': 7, 'club': 'Liverpool FC', 'kind': 'MATCH', 'createdAt': now.toUtc().toIso8601String(), 'read': true, 'match': _match(2, tomorrow, atHome: false)},
+      ],
+      'totalItems': 3, 'unread': 2,
+    }),
+    'GET /matches': (200, [_match(1, yesterday, score: [2, 5], events: [goal], mine: true), _match(2, tomorrow, mine: true)]),
+    'GET /matches/first-times': (200, [
+      {'kind': 'GOAL', 'playerId': id('talent'), 'playerName': 'Wael Mohya', 'age': 18, 'followed': true, 'minutes': 97, 'match': _match(1, yesterday, atHome: false, score: [2, 5])},
+    ]),
+    'GET /followed-clubs': (200, [
+      {'id': 31, 'name': 'Liverpool FC', 'nextMatch': _match(2, tomorrow, atHome: false)},
+    ]),
+    'GET /matches/players/${id('talent')}': (200, storyOf()),
+  });
+}

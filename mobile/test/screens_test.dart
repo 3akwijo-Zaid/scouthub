@@ -166,6 +166,20 @@ void main() {
     await t.scrollTo(find.textContaining('Vous êtes plus sévère'));
     await t.settle();
   }));
+  testWidgets('goal', (t) => shoot(t, '45_but', '/suivis', set: matchDays, before: () => t.play(45)));
+  testWidgets('goal, scorer', (t) => shoot(t, '46_but_buteur', '/suivis', set: matchDays, before: () => t.play(170)));
+  testWidgets('card', (t) => shoot(t, '47_carton', '/suivis', set: matchDays, before: () async {
+    await t.tapAt(const Offset(330, 300));
+    await t.play(110);
+  }));
+  testWidgets('matches', (t) => shoot(t, '48_matchs', '/matchs', set: matchDays, before: () async {
+    await t.tap(find.byTooltip('Fermer'));
+    await t.settle();
+  }));
+  testWidgets('story', (t) => shoot(t, '49_histoire', '/joueurs/${id('talent')}', set: matchDays, before: () async {
+    await t.scrollTo(find.text('Son histoire'));
+    await t.settle();
+  }));
   testWidgets('glossary', (t) => shoot(t, '43_glossaire', '/glossaire', before: () async {
     await t.tap(find.text('xG par 90'));
     await t.settle();

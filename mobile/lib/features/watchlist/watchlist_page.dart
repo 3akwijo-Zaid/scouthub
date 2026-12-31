@@ -6,6 +6,10 @@ import '../../core/models.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import '../../shared/ball.dart';
+import '../../shared/halftone.dart';
+import '../matches/moments.dart';
+import '../matches/words.dart';
 import 'followed_card.dart';
 
 const _news = {
@@ -53,7 +57,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
   }
 
   Widget _content(BuildContext context, List<WatchItem> items, List<AlertItem> alerts) {
-    if (items.isEmpty) {
+    if (items.isEmpty && alerts.isEmpty) {
       return ListView(
         children: [
           Empty(
@@ -64,7 +68,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
         ],
       );
     }
-    final fresh = [...alerts.where((a) => !a.read), ...alerts.where((a) => a.read)].take(6).toList();
+    final fresh = [...alerts.where((a) => !a.read), ...alerts.where((a) => a.read)].take(10).toList();
     final stages = [for (final s in Stage.values) (s, items.where((i) => i.status == s).length)].where((s) => s.$2 > 0).toList();
     final only = stages.any((s) => s.$1 == _only) ? _only : null; // the last one may have moved on
     final shown = items.where((i) => only == null || i.status == only).toList();
@@ -82,7 +86,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
               itemBuilder: (context, i) => _alert(context, fresh[i]),
             ),
           ),
-        Padding(padding: const EdgeInsets.only(top: 14), child: _ElevenDoor(count: items.length)),
+        if (items.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: _ElevenDoor(count: items.length)),
         if (stages.length > 1)
           Padding(
             padding: const EdgeInsets.only(top: 14),
@@ -109,6 +113,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
   }
 
   Widget _alert(BuildContext context, AlertItem alert) {
+    if (alert.match != null) return _matchAlert(context, alert);
     final up = alert.kind.endsWith('UP'), color = up ? Night.accent : Night.down;
     return SizedBox(
       width: 210,
@@ -129,13 +134,56 @@ class _WatchlistPageState extends State<WatchlistPage> {
               ],
             ),
             const Spacer(),
-            Text(alert.playerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(16, weight: 780)),
+            Text(alert.playerName ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: type(16, weight: 780)),
             Text('${_news[alert.kind] ?? 'Changement'}, ${f.day(alert.createdAt)}', maxLines: 2, overflow: TextOverflow.ellipsis, style: type(13, color: Night.muted, height: 1.35)),
           ],
         ),
       ),
     );
   }
+}
+
+/// The news of a match: a goal and a card are seen again full screen, the rest leads to the player or to the matches.
+Widget _matchAlert(BuildContext context, AlertItem alert) {
+  final m = alert.match!, name = alert.playerName ?? f.club(alert.club);
+  return SizedBox(
+    width: 230,
+    child: Panel(
+      color: alert.read ? Night.mist : Night.raised,
+      padding: const EdgeInsets.all(15),
+      onTap: () {
+        attempt(context, () => Services.of(context).watchlist.read(alert));
+        if (alert.moment) {
+          showMoments(context, [alert]);
+        } else if (alert.playerId != null) {
+          context.push('/joueurs/${alert.playerId}');
+        } else {
+          context.go('/matchs');
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (alert.playerId != null) Avatar(face: (id: alert.playerId, name: name), size: 42) else Crest(clubId: m.atHome ? m.homeId : m.awayId, name: name, size: 42),
+              const Spacer(),
+              if (alert.kind == 'YELLOW' || alert.kind == 'RED')
+                Transform.rotate(angle: 0.16, child: Container(width: 21, height: 30, decoration: BoxDecoration(color: alert.kind == 'RED' ? const Color(0xFFEF323C) : const Color(0xFFFACC15), borderRadius: BorderRadius.circular(3))))
+              else if (alert.kind == 'GOAL')
+                const BallIcon(size: 32)
+              else
+                Text(m.played ? '${m.homeGoals}–${m.awayGoals}' : 'Bientôt', style: m.played ? display(24) : type(13.5, weight: 720, color: Night.accent)),
+              if (!alert.read) Padding(padding: const EdgeInsets.only(left: 8), child: Semantics(label: 'Nouvelle alerte', child: Container(width: 10, height: 10, decoration: const BoxDecoration(color: Night.accent, shape: BoxShape.circle)))),
+            ],
+          ),
+          const Spacer(),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(16, weight: 780)),
+          Text(sentence(alert), maxLines: 2, overflow: TextOverflow.ellipsis, style: type(13, color: Night.muted, height: 1.35)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The way to the stadium: a piece of pitch under a floodlight.

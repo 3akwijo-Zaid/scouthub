@@ -5,6 +5,7 @@ import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
 import 'google.dart';
+import 'pitch.dart';
 
 /// Log in or open an account. The address of the server can be changed here: the API runs on a laptop.
 class LoginPage extends StatefulWidget {
@@ -87,22 +88,19 @@ class _LoginPageState extends State<LoginPage> {
     final notice = Services.of(context).session.notice;
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 16),
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              BallPitch(height: 268 + MediaQuery.paddingOf(context).top, builder: _overPitch),
+              Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
             child: Form(
               key: _form,
               child: AutofillGroup(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(children: [const ShirtIcon(on: true, size: 36), const SizedBox(width: 12), Text('ScoutHub', style: display(25))]),
-                    const SizedBox(height: 40),
-                    const StretchTitle('Vous l’avez', size: 50),
-                    const StretchTitle('vu en premier.', size: 50, color: Night.accent, width: 82),
-                    const SizedBox(height: 14),
-                    Text('Notez-le au stade, même sans réseau. Le reste de l’équipe le voit aussitôt.', style: type(16.5, color: Night.muted, height: 1.45)),
-                    const SizedBox(height: 30),
                     if (_error ?? notice case final String message)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
@@ -162,11 +160,28 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
             ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _overPitch(BuildContext context, int goals) => Padding(
+    padding: EdgeInsets.fromLTRB(22, MediaQuery.paddingOf(context).top + 10, 22, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [const ShirtIcon(on: true, size: 30), const SizedBox(width: 10), Text('ScoutHub', style: display(21))]),
+        const Spacer(),
+        const StretchTitle('Le ballon', size: 46),
+        StretchTitle(goals == 0 ? 'est à vous.' : 'est au fond.', size: 46, color: Night.accent, width: 82),
+        const SizedBox(height: 8),
+        Text(goals == 0 ? 'Lancez-le avec le doigt, puis entrez.' : goals == 1 ? 'Un but. Entrez, vos joueurs vous attendent.' : '$goals buts. Entrez, vos joueurs vous attendent.', style: type(15, color: Night.muted)),
+      ],
+    ),
+  );
 }
 
 /// Address of the server, and a way to change it.
