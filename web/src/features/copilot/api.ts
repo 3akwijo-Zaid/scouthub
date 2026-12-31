@@ -44,9 +44,10 @@ export interface CopilotAnswer {
 
 const RECENT_REPORTS_SIZE = 50
 
-export async function listReports(q?: string): Promise<ReportPage> {
+export async function listReports(q?: string, playerId?: number): Promise<ReportPage> {
   const params: Record<string, string | number> = { page: 0, size: RECENT_REPORTS_SIZE }
   if (q?.trim()) params.q = q.trim()
+  if (playerId) params.playerId = playerId
   const { data } = await api.get<ReportPage>('/reports', { params })
   return data
 }
