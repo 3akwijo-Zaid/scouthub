@@ -2,7 +2,7 @@ import '../../core/api_client.dart';
 import '../../core/models.dart';
 
 /// Everything on the page of a player.
-typedef PlayerFile = ({Player player, List<SeasonLine> seasons, String? currentSeason, String? statsSeason, TwinResult? twins, List<Observation> observations});
+typedef PlayerFile = ({Player player, List<SeasonLine> seasons, String? currentSeason, String? statsSeason, TwinResult? twins, List<Observation> observations, PlayerMarks marks});
 
 /// From this age on, a player is looked at for the one who comes after him.
 const starAge = 24;
@@ -12,7 +12,7 @@ const starAge = 24;
 Future<TwinResult> loadTwin(ApiClient api, Player player) async {
   Future<TwinResult> ask(Map<String, Object?> filters) async => TwinResult.fromJson(await api.kept<Json>('/twins/players/${player.id}', query: {'limit': 1, 'excludeOwnClub': true, ...filters}));
   if ((player.age ?? 0) >= starAge) {
-    final heir = await ask({'maxAge': 21, 'maxValue': 40000000});
+    final heir = await ask({'maxAge': 21, 'maxValue': 40000000, 'unknownValue': true});
     if (heir.twin != null) return heir;
   }
   return ask(const {});
@@ -33,6 +33,7 @@ Future<PlayerFile> loadPlayer(ApiClient api, int id) async {
 
   final player = api.kept<Json>('/players/$id'), seasons = extra(api.kept<Json>('/players/$id/seasons'));
   final seen = extra(api.kept<Json>('/observations', query: {'playerId': id, 'size': 10}));
+  final marks = extra(api.kept<Json>('/observations/marks', query: {'playerId': id}));
   final found = await player, twins = extra(loadTwin(api, Player.fromJson(found)));
   api.pocket?.know([found]);
   final history = await seasons, current = history?['currentSeason'] as String?;
@@ -44,5 +45,6 @@ Future<PlayerFile> loadPlayer(ApiClient api, int id) async {
     statsSeason: history?['statsSeason'] as String?,
     twins: await twins,
     observations: [for (final o in (await seen)?['content'] as List? ?? const []) Observation.fromJson(o as Json)],
+    marks: PlayerMarks.fromJson(await marks ?? const {}),
   );
 }

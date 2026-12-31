@@ -162,6 +162,10 @@ void main() {
     await t.settle();
   }));
   testWidgets('mission', (t) => shoot(t, '42_mission', '/joueurs/${id('mbappe')}/remplacer', before: t.settle));
+  testWidgets('votes', (t) => shoot(t, '44_avis', '/joueurs/${id('mbappe')}', set: (b) => sevenVotes(b, mine: {'technique': 5, 'vision': 4, 'physique': 2, 'mental': 3, 'speed': 5}), before: () async {
+    await t.scrollTo(find.textContaining('Vous êtes plus sévère'));
+    await t.settle();
+  }));
   testWidgets('glossary', (t) => shoot(t, '43_glossaire', '/glossaire', before: () async {
     await t.tap(find.text('xG par 90'));
     await t.settle();

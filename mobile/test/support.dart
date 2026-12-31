@@ -293,3 +293,8 @@ Json clubFigures() => {
       {'id': 700 + i, 'name': 'Prénom Joueur$i', 'position': 'Midfield', 'subPosition': 'Central Midfield', 'clubId': 418, 'club': 'Real Madrid', 'age': 17 + i, if (i % 6 != 5) 'marketValue': (i * 37 % 90 + 3) * 1000000, 'contractExpiration': i < 3 ? '2027-06-30' : '2030-06-30'},
   ],
 };
+
+/// Seven people marked Mbappé before me.
+void sevenVotes(Bench bench, {Json mine = const {}}) => bench.server.answers['GET /observations/marks'] = (200, {
+  'voters': 7, 'others': {'technique': 4.4, 'vision': 4, 'physique': 3.7, 'mental': 4.7, 'speed': 4.6}, 'mine': mine,
+});

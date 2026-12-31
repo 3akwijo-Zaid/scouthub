@@ -35,6 +35,28 @@ export const MARKS = [
   { key: 'speed', label: 'Vitesse' },
 ] as const
 
+export type MarkKey = (typeof MARKS)[number]['key']
+export type MarkSet = Partial<Record<MarkKey, number>>
+
+/** GET /observations/marks: one vote per person. `others` leaves me out. */
+export interface PlayerMarks {
+  voters: number
+  others: MarkSet
+  mine: MarkSet
+}
+
+export async function playerMarks(playerId: number): Promise<PlayerMarks> {
+  return (await api.get<PlayerMarks>('/observations/marks', { params: { playerId } })).data
+}
+
+/** Note of the demonstration accounts (infra/demo/avis.sql). */
+const DEMO = 'Avis de démonstration'
+
+/** Is there more in it than five marks? Marks alone are already in the average. */
+export function worthReading(o: Observation): boolean {
+  return o.note !== DEMO && Boolean(o.note || o.zones || o.hasPhoto || o.matchLabel || o.place || o.average == null)
+}
+
 export const VERDICTS: Record<Verdict, string> = { SIGN: 'À recruter', FOLLOW: 'À revoir', PASS: 'Non retenu' }
 
 export async function playerObservations(playerId: number): Promise<Observation[]> {

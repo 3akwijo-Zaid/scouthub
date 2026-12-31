@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/api_client.dart';
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../core/outbox.dart';
@@ -40,6 +41,28 @@ class _ObservePageState extends State<ObservePage> {
   Position? _position;
   Uint8List? _photo;
   bool _locating = false, _saving = false;
+
+  /// What the others gave him, asked once per player.
+  PlayerMarks _others = const PlayerMarks();
+  int? _askedFor;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _askOthers();
+  }
+
+  Future<void> _askOthers() async {
+    final id = _player?.id;
+    if (id == null || id == _askedFor) return;
+    _askedFor = id;
+    try {
+      final all = PlayerMarks.fromJson(await Services.of(context).api.kept<Json>('/observations/marks', query: {'playerId': id}));
+      if (mounted && _askedFor == id) setState(() => _others = all);
+    } on ApiError {
+      // at the ground without network: he marks him alone
+    }
+  }
 
   String? get _name => _player?.name ?? _unknown;
   bool get _started => _ratings.isNotEmpty || _zones.isNotEmpty || _verdict != null || _photo != null || _note.text.trim().isNotEmpty;
@@ -148,7 +171,10 @@ class _ObservePageState extends State<ObservePage> {
         title: Text(_name == null ? 'Qui observez-vous ?' : 'Observation', style: display(21)),
       ),
       body: _name == null
-          ? PlayerSearch(autofocus: true, onPick: (p) => setState(() => _player = p), onUnknown: (name) => setState(() => _unknown = name))
+          ? PlayerSearch(autofocus: true, onPick: (p) {
+              setState(() => _player = p);
+              _askOthers();
+            }, onUnknown: (name) => setState(() => _unknown = name))
           : _form(),
     ),
   );
@@ -184,8 +210,17 @@ class _ObservePageState extends State<ObservePage> {
             decoration: const BoxDecoration(border: Border(left: BorderSide(color: Night.accent, width: 3))),
             child: Text('${widget.request!.requester} veut savoir : $question', style: type(16, weight: 600, height: 1.4)),
           ),
-        const SectionTitle('Vos notes', note: 'Tirez les coins de la forme, ou touchez un nom pour ajouter un point.'),
-        RadarInput(ratings: _ratings, onChanged: (r) => setState(() => _ratings = r)),
+        SectionTitle(
+          'Vos notes',
+          note: 'Tirez les coins de la forme, ou touchez un nom pour ajouter un point.'
+              '${_others.voters == 0 ? '' : ' La moyenne de ${f.plural(_others.voters, 'avis', 'avis')} apparaît en bleu à chaque note donnée.'}',
+        ),
+        RadarInput(ratings: _ratings, others: _others.others, onChanged: (r) => setState(() => _ratings = r)),
+        if (apart(_ratings, _others) case final words?)
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            child: Text(words, key: ValueKey(words), textAlign: TextAlign.center, style: display(19, width: 100).copyWith(height: 1.15)),
+          ),
         const SectionTitle('Où intervient-il ?', note: 'Touchez le terrain à chaque endroit où il joue. Il attaque vers la droite.'),
         ZonePitch(zones: _zones, onChanged: (z) => setState(() => _zones = z)),
         if (_zones.isNotEmpty) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => setState(() => _zones = const []), child: const Text('Effacer les zones'))),

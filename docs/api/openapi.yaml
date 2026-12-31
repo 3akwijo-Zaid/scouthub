@@ -1105,6 +1105,27 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { description: Unknown player }
 
+  /observations/marks:
+    get:
+      tags: [Observations]
+      summary: The five marks of a player, the average of the others next to mine
+      description: One vote per person, his latest mark on each point. Points nobody marked are absent.
+      parameters:
+        - { in: query, name: playerId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Marks from 1 to 5, by technique, vision, physique, mental and speed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  voters: { type: integer, description: People who marked him, without the reader }
+                  others: { type: object, additionalProperties: { type: number } }
+                  mine:   { type: object, additionalProperties: { type: number } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Unknown player }
+
   /observations/{id}:
     delete:
       tags: [Observations]

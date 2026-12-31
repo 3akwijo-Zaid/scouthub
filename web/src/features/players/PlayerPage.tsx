@@ -200,7 +200,7 @@ export function PlayerPage() {
         </div>
       </div>
       {status === 'ready' && <VirtualTransfer player={player} players={players} />}
-      <PlayerObservations playerId={player.id} />
+      <PlayerObservations player={player} />
     </>
   )
 }

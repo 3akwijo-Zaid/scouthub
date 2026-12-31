@@ -10,6 +10,7 @@ import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
 import '../observations/observation_card.dart';
+import '../observations/radar.dart';
 import '../seasons/season_story.dart';
 import 'player_file.dart';
 import 'price_opinion.dart';
@@ -295,10 +296,12 @@ class _Content extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SectionTitle('Vu au stade'),
+      if (data.marks.voters > 0 || data.marks.mine.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: MarksCompared(marks: data.marks)),
       if (data.observations.isEmpty)
         Text('Personne ne l’a encore observé. Soyez le premier.', style: type(15, color: Night.muted, height: 1.45))
       else
-        for (final o in data.observations) Padding(padding: const EdgeInsets.only(bottom: 12), child: ObservationCard(observation: o, showPlayer: false)),
+        // marks alone are already in the average
+        for (final o in data.observations.where(worthReading)) Padding(padding: const EdgeInsets.only(bottom: 12), child: ObservationCard(observation: o, showPlayer: false)),
     ],
   );
 }

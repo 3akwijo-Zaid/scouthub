@@ -282,6 +282,33 @@ const marks = [
 ];
 
 /// What a scout saw at the ground. The same shape waits in the phone and comes back from the API.
+/// The five marks of a player: the average of the others, one vote per person, next to mine.
+class PlayerMarks {
+  const PlayerMarks({this.voters = 0, this.others = const {}, this.mine = const {}});
+
+  factory PlayerMarks.fromJson(Json j) {
+    Map<String, double> side(Object? v) => {for (final e in (v as Map? ?? const {}).entries) e.key as String: _d(e.value)!};
+    return PlayerMarks(voters: _i(j['voters']) ?? 0, others: side(j['others']), mine: side(j['mine']));
+  }
+
+  /// People who marked him, without me.
+  final int voters;
+  final Map<String, double> others, mine;
+}
+
+/// Where I am furthest from the others, in words. Null while there is nothing to compare.
+String? apart(Map<String, num> mine, PlayerMarks all) {
+  final gaps = [
+    for (final m in marks)
+      if (mine[m.key] != null && all.others[m.key] != null) (label: m.label.toLowerCase(), mine: mine[m.key]!.toDouble(), others: all.others[m.key]!),
+  ]..sort((a, b) => (b.mine - b.others).abs().compareTo((a.mine - a.others).abs()));
+  if (gaps.isEmpty) return null;
+  String n(double v) => v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1).replaceAll('.', ',');
+  final most = gaps.first, gap = most.mine - most.others, them = all.voters == 1 ? 'que l’autre avis' : 'que les ${all.voters} autres';
+  if (gap.abs() < 0.8) return 'Vous le voyez comme les autres.';
+  return 'Vous êtes plus ${gap > 0 ? 'généreux' : 'sévère'} $them pour ${const {'vitesse': 'la', 'vision': 'la', 'technique': 'la'}[most.label] ?? 'le'} ${most.label} : ${n(most.mine)} contre ${n(most.others)}.';
+}
+
 class Observation {
   const Observation({
     required this.clientId, required this.playerName, required this.seenAt, required this.verdict, required this.ratings,
