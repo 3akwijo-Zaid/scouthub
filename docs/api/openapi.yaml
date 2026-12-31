@@ -591,6 +591,62 @@ components:
         note:              { type: [string, 'null'], maxLength: 2000 }
         statusChangedAt:   { type: string, format: date-time }
         nextMatch:         { $ref: '#/components/schemas/MatchInfo' }
+    Match:
+      type: object
+      properties:
+        id:         { type: integer, format: int64 }
+        season:     { type: string, example: 2026-27 }
+        league:     { type: string }
+        matchday:   { type: integer }
+        day:        { type: string, format: date }
+        kickoff:    { type: string, format: date-time }
+        homeClubId: { type: integer, format: int64 }
+        home:       { type: string }
+        awayClubId: { type: integer, format: int64 }
+        away:       { type: string }
+        homeGoals:  { type: integer }
+        awayGoals:  { type: integer }
+        mine:       { type: boolean }
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:       { type: string, enum: [GOAL, YELLOW, RED] }
+              playerId:   { type: integer, format: int64 }
+              playerName: { type: string }
+              age:        { type: integer }
+              clubId:     { type: integer, format: int64 }
+              minute:     { type: integer }
+              mine:       { type: boolean }
+    FirstTime:
+      type: object
+      properties:
+        kind:       { type: string, enum: [DEBUT, FULL, GOAL] }
+        playerId:   { type: integer, format: int64 }
+        playerName: { type: string }
+        position:   { type: string }
+        age:        { type: integer }
+        followed:   { type: boolean }
+        minutes:    { type: integer }
+        match:      { $ref: '#/components/schemas/MatchInfo' }
+    PlayerMatch:
+      type: object
+      properties:
+        season:  { type: string }
+        match:   { $ref: '#/components/schemas/MatchInfo' }
+        minutes: { type: integer }
+        goals:   { type: integer }
+        assists: { type: integer }
+        xg:      { type: number }
+    FollowedClub:
+      type: object
+      properties:
+        id:        { type: integer, format: int64 }
+        name:      { type: string }
+        league:    { type: string }
+        lastMatch: { $ref: '#/components/schemas/MatchInfo' }
+        nextMatch: { $ref: '#/components/schemas/MatchInfo' }
     MatchInfo:
       type: object
       description: A match seen from one player
@@ -608,12 +664,13 @@ components:
         minute:     { type: integer, description: 'Of the goal or the card' }
     AlertItem:
       type: object
+      description: Without playerId, the news of a followed team (MATCH or RESULT)
       properties:
         id:         { type: integer, format: int64 }
         playerId:   { type: integer, format: int64 }
         playerName: { type: string }
         club:       { type: string }
-        kind:       { type: string, enum: [VALUE_UP, VALUE_DOWN, FORM_UP, FORM_DOWN, GOAL, YELLOW, RED, MATCH] }
+        kind:       { type: string, enum: [VALUE_UP, VALUE_DOWN, FORM_UP, FORM_DOWN, GOAL, YELLOW, RED, MATCH, RESULT] }
         message:    { type: string, example: "Valeur de X : 40 M€ → 48 M€ (+20 %)" }
         oldValue:   { type: number }
         newValue:   { type: number }
@@ -1787,6 +1844,90 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /matches:
+    get:
+      summary: Matches between two days (last week to next week by default), with goals and cards
+      tags: [Matches]
+      parameters:
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date }, description: "45 days at most, a whole season with mine or clubId" }
+        - { in: query, name: league, schema: { type: string, example: GB1 } }
+        - { in: query, name: clubId, schema: { type: integer, format: int64 } }
+        - { in: query, name: mine, schema: { type: boolean, default: false }, description: Only the followed teams and the clubs of the followed players }
+      responses:
+        '200':
+          description: Oldest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Match' } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /matches/first-times:
+    get:
+      summary: Young players (20 or less) who came on, played a whole match or scored for the first time
+      tags: [Matches]
+      parameters:
+        - { in: query, name: days, schema: { type: integer, minimum: 1, maximum: 120, default: 30 } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/FirstTime' } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /matches/players/{playerId}:
+    get:
+      summary: Every match of a player since August 2025, with his minutes, goals and assists
+      tags: [Matches]
+      parameters:
+        - { in: path, name: playerId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Oldest first, empty when he has not played
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PlayerMatch' } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /followed-clubs:
+    get:
+      summary: Followed teams, with their last and next match
+      tags: [Matches]
+      responses:
+        '200':
+          description: By name
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/FollowedClub' } }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /followed-clubs/{clubId}:
+    put:
+      summary: Follow a team
+      tags: [Matches]
+      parameters:
+        - { in: path, name: clubId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Followed }
+        '404':
+          description: Unknown club
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      summary: Stop following a team
+      tags: [Matches]
+      parameters:
+        - { in: path, name: clubId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '204': { description: Not followed anymore }
 
   # ── Scout Copilot (owner: Zaid) ────────────────────────────────────────
   /reports:

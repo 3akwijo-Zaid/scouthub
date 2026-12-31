@@ -1,8 +1,10 @@
 import json
+from pathlib import Path
 
 from scripts.update_season import PitchApi, read_kept
 from src import matches as M
 
+DATA = Path(__file__).parents[1] / "data" / "season"
 KNOWN = {11: "Arsenal FC", 281: "Manchester City"}
 MATCH = {"id": "m_1", "home_team": {"id": "t_a", "name": "Arsenal"}, "away_team": {"id": "t_c", "name": "Manchester City"}}
 CLUBS = {"t_a": 11, "t_c": 281}
@@ -17,9 +19,10 @@ SHOTS = {"periods": [{"shots": [
 
 
 def test_the_calendar_is_complete():
-    calendar = M.read_calendar(M.Path(__file__).parents[1] / "data" / "season" / "calendar_2026_27.csv")
+    calendar = M.read_calendar(DATA / "calendar_2026_27.csv")
+    past = M.read_calendar(DATA / "calendar_2025_26.csv")
 
-    assert len(calendar) == 3 * 380 + 2 * 306
+    assert len(calendar) == len(past) == 3 * 380 + 2 * 306
     assert len({(m["home_id"], m["away_id"]) for m in calendar}) == len(calendar)
     assert calendar[0]["kickoff"] == "2026-08-21T19:00Z"
     assert any(m["kickoff"] is None for m in calendar)
@@ -48,6 +51,25 @@ def test_cards_come_from_the_timeline_and_only_for_known_players():
 
     assert M.events({}, timeline, CLUBS, {"p_1": 7, "p_2": 8}) == [
         {"ref": "yellowcard-p_2-20", "kind": "YELLOW", "player_id": 8, "club_id": 11, "minute": 20}]
+
+
+def test_last_season_is_dated_by_its_score():
+    legs = [{"home_id": 281, "away_id": 11, "day": "2025-10-01", "home_goals": 2, "away_goals": 0, "home_half": 1, "away_half": 0},
+            {"home_id": 11, "away_id": 281, "day": "2026-03-01", "home_goals": 0, "away_goals": 0, "home_half": 0, "away_half": 0}]
+    twin = legs[1] | {"home_goals": 0, "away_goals": 2, "home_half": 0, "away_half": 2}
+    first_half = {"periods": [SHOTS["periods"][0] | {"period": "FirstHalf"}]}
+
+    assert M.find_past(legs, CLUBS, SHOTS) is legs[0]
+    assert M.find_past([legs[0], twin], CLUBS, first_half) is twin  # same score, told apart at half time
+    assert M.find_past([legs[0], twin | {"away_half": 1}], CLUBS, first_half) is None
+
+
+def test_a_line_per_player_who_came_on():
+    advanced = {"players": [{"player": {"id": "p_1"}, "team_id": "t_c", "minutes_played": 90, "passing": {"assists": 1}},
+                            {"player": {"id": "p_2"}, "team_id": "t_a", "minutes_played": 0}]}
+
+    assert M.lines(advanced, SHOTS, CLUBS, {"p_1": 7, "p_2": 8}) == [
+        {"player_id": 7, "club_id": 281, "minutes": 90, "goals": 1, "xg": 0.0, "assists": 1}]
 
 
 def test_a_kept_file_is_read_back(tmp_path):

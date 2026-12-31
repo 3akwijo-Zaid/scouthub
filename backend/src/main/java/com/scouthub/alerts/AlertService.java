@@ -163,6 +163,7 @@ public class AlertService {
     @Transactional
     public int scanMatches() {
         List<AlertKind> raised = new ArrayList<>(repository.raiseMatches());
+        raised.addAll(repository.raiseTeams());
         raised.addAll(repository.raiseEvents());
         raised.forEach(AlertMetrics::created);
         return raised.size();

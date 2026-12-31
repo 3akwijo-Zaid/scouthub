@@ -73,10 +73,11 @@ public final class AlertDtos {
         }
     }
 
+    /** {@code playerId} is absent for the news of a followed team (MATCH, RESULT): {@code club} names it. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record AlertItem(
             long id,
-            long playerId,
+            Long playerId,
             String playerName,
             String club,
             AlertKind kind,

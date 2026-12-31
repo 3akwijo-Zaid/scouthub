@@ -39,10 +39,36 @@ CREATE TABLE match_events (
 
 CREATE INDEX idx_match_events_player ON match_events (player_id);
 
+-- what each player did, match by match: the story of a young player
+CREATE TABLE player_matches (
+    match_id  BIGINT   NOT NULL REFERENCES matches (id) ON DELETE CASCADE,
+    player_id BIGINT   NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+    club_id   BIGINT   NOT NULL REFERENCES clubs (id),
+    minutes   SMALLINT NOT NULL CHECK (minutes > 0),
+    goals     SMALLINT NOT NULL DEFAULT 0,
+    assists   SMALLINT NOT NULL DEFAULT 0,
+    xg        DOUBLE PRECISION,
+    PRIMARY KEY (match_id, player_id)
+);
+
+CREATE INDEX idx_player_matches_player ON player_matches (player_id);
+
+-- teams a user follows
+CREATE TABLE club_follows (
+    user_id    UUID        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    club_id    BIGINT      NOT NULL REFERENCES clubs (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, club_id)
+);
+
+CREATE INDEX idx_club_follows_club ON club_follows (club_id);
+
 ALTER TABLE alerts
     DROP CONSTRAINT alerts_kind_check,
     ADD CONSTRAINT alerts_kind_check
-        CHECK (kind IN ('VALUE_UP', 'VALUE_DOWN', 'FORM_UP', 'FORM_DOWN', 'GOAL', 'YELLOW', 'RED', 'MATCH')),
+        CHECK (kind IN ('VALUE_UP', 'VALUE_DOWN', 'FORM_UP', 'FORM_DOWN', 'GOAL', 'YELLOW', 'RED', 'MATCH', 'RESULT')),
+    -- empty for the news of a team
+    ALTER COLUMN player_id DROP NOT NULL,
     ADD COLUMN match_id BIGINT REFERENCES matches (id) ON DELETE CASCADE,
     ADD COLUMN minute   SMALLINT,
     -- his club in that match: he may have left since
@@ -50,4 +76,5 @@ ALTER TABLE alerts
 
 -- one alert per event, however often the scan runs
 CREATE UNIQUE INDEX idx_alerts_match ON alerts (user_id, player_id, kind, match_id, coalesce(minute, -1))
-    WHERE match_id IS NOT NULL;
+    WHERE match_id IS NOT NULL AND player_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_alerts_team ON alerts (user_id, club_id, kind, match_id) WHERE player_id IS NULL;

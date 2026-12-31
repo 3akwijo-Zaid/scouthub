@@ -234,6 +234,7 @@ public class AlertRepository {
     /** How long after a match its goals and cards are still news, and how long before a match it is announced. */
     static final int NEWS_DAYS = 14;
     static final int SOON_DAYS = 3;
+    static final int RESULT_DAYS = 7;
 
     /** Goals and cards of followed players, once each. The oldest first, so that the last one is on top. */
     public List<AlertKind> raiseEvents() {
@@ -275,6 +276,28 @@ public class AlertRepository {
                 """, Map.of("days", SOON_DAYS), (rs, i) -> AlertKind.valueOf(rs.getString("kind")));
     }
 
+    /** Followed teams: the match they play soon, then its score. One alert each. */
+    public List<AlertKind> raiseTeams() {
+        return jdbc.query("""
+                insert into alerts (user_id, kind, message, match_id, club_id)
+                select f.user_id, case when m.home_goals is null then 'MATCH' else 'RESULT' end,
+                       case when m.home_goals is null then c.name || ' joue bientôt : ' || h.name || ' - ' || v.name
+                            else h.name || ' ' || m.home_goals || ' - ' || m.away_goals || ' ' || v.name end,
+                       m.id, f.club_id
+                from club_follows f
+                join clubs c on c.id = f.club_id
+                join matches m on f.club_id in (m.home_club_id, m.away_club_id)
+                join clubs h on h.id = m.home_club_id
+                join clubs v on v.id = m.away_club_id
+                where (m.home_goals is not null and m.day >= current_date - :news)
+                   or (m.home_goals is null and m.day between current_date and current_date + :soon
+                       and coalesce(m.kickoff, m.day + interval '1 day') > now())
+                order by m.home_goals is not null, m.day, m.id
+                on conflict do nothing
+                returning kind
+                """, Map.of("news", RESULT_DAYS, "soon", SOON_DAYS), (rs, i) -> AlertKind.valueOf(rs.getString("kind")));
+    }
+
     // ── alerts for one user ──────────────────────────────────────────────
 
     private static final String ALERT_SELECT = """
@@ -282,8 +305,8 @@ public class AlertRepository {
                    a.old_value, a.new_value, a.change_pct, a.created_at, a.read_at, a.user_id, a.published_at,
                    %s
             from alerts a
-            join players p on p.id = a.player_id
-            left join clubs c on c.id = p.club_id
+            left join players p on p.id = a.player_id
+            left join clubs c on c.id = coalesce(p.club_id, a.club_id)
             left join matches m on m.id = a.match_id
             left join clubs h on h.id = m.home_club_id
             left join clubs v on v.id = m.away_club_id
@@ -347,7 +370,7 @@ public class AlertRepository {
     // ── mapping ──────────────────────────────────────────────────────────
 
     private static final RowMapper<AlertItem> ALERT = (rs, i) -> new AlertItem(
-            rs.getLong("id"), rs.getLong("player_id"), rs.getString("player_name"), rs.getString("club"),
+            rs.getLong("id"), nullableLong(rs, "player_id"), rs.getString("player_name"), rs.getString("club"),
             AlertKind.valueOf(rs.getString("kind")), rs.getString("message"),
             nullableDouble(rs, "old_value"), nullableDouble(rs, "new_value"), nullableDouble(rs, "change_pct"),
             time(rs, "created_at"), rs.getTimestamp("read_at") != null, match(rs));

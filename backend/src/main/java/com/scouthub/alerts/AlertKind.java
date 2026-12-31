@@ -10,5 +10,7 @@ public enum AlertKind {
     GOAL,
     YELLOW,
     RED,
-    MATCH
+    MATCH,
+    /** Final score of a followed team. */
+    RESULT
 }

@@ -1,4 +1,4 @@
-"""Matches of the season: calendar, results, goals and cards. The alerts of the shortlist are raised from them.
+"""Matches of this season and the last: calendar, results, goals, cards, and what each player did. The alerts are raised from them.
 
     python scripts/update_matches.py                   # once
     python scripts/update_matches.py --watch 900       # every 15 minutes, until stopped
@@ -29,7 +29,7 @@ from scripts import update_season as U  # noqa: E402
 from src import matches as M  # noqa: E402
 from src import season as S  # noqa: E402
 
-CALENDAR = ROOT / "data" / "season" / "calendar_2026_27.csv"
+CALENDARS = {s: ROOT / "data" / "season" / f"calendar_{s.replace('-', '_')}.csv" for s in (U.PREVIOUS, U.SEASON)}
 # Cards need one more request per match: only for matches recent enough to raise an alert
 CARDS_DAYS = 14
 
@@ -45,6 +45,15 @@ SAVE_EVENT = """
     select id, :ref, :kind, :player_id, :club_id, :minute from matches
     where season = :season and home_club_id = :home_id and away_club_id = :away_id
     on conflict (match_id, ref) do update set player_id = excluded.player_id, minute = excluded.minute
+"""
+
+
+SAVE_LINE = """
+    insert into player_matches (match_id, player_id, club_id, minutes, goals, assists, xg)
+    select id, :player_id, :club_id, :minutes, :goals, :assists, :xg from matches
+    where season = :season and home_club_id = :home_id and away_club_id = :away_id
+    on conflict (match_id, player_id) do update set club_id = excluded.club_id, minutes = excluded.minutes,
+        goals = excluded.goals, assists = excluded.assists, xg = excluded.xg
 """
 
 
@@ -67,41 +76,49 @@ def new_kickoffs(api: U.PitchApi, calendar: list[dict], known: dict[int, str]) -
 
 def update(db: sa.Engine, api: U.PitchApi, today: date) -> tuple[int, int]:
     """Matches with a result, and goals and cards stored."""
-    now = U.collect(api, U.SEASON)  # downloads what was played since the last run
-    with db.connect() as c:
+    totals, teams, _, _ = U.collect(api, U.SEASON)  # downloads what was played since the last run
+    with db.begin() as c:
+        U.each(c, "insert into clubs (id, name) values (:id, :name) on conflict (id) do nothing", [{"id": i, "name": n} for i, n in M.GONE.items()])
         known = {row.id: row.name for row in c.execute(sa.text("select id, name from clubs"))}
         season = U.load_season(c, U.CSV)
     if season["player_id"].isna().any():
         raise SystemExit("Lancez d'abord : python scripts/update_season.py fbref")
     links: dict[str, int] = {}
-    S.match_events(now[0], season, now[1], links)
+    S.match_events(totals, season, teams, links)
 
-    calendar = M.read_calendar(CALENDAR)
-    if not api.offline:
-        try:
-            print(f"{new_kickoffs(api, calendar, known)} horaires mis à jour.")
-        except httpx.TransportError:
-            print("Horaires : PitchAPI est injoignable, calendrier du dépôt.")
-    rows, played = [], 0
     since = (today - timedelta(days=CARDS_DAYS)).isoformat()
-    for league in api.listing("leagues", "/leagues")["leagues"]:
-        if (league["name"], league["country_code"]) not in U.PITCHAPI_LEAGUES:
-            continue
-        file = api.cache / f"calendar_{U.SEASON}_{league['id']}.json.gz"
-        for match in U.read_kept(file)["matches"]:
-            clubs = M.clubs_of(match, known)
-            mine = M.find(calendar, clubs, today.isoformat()) if clubs else None
-            shots = api.get(f"/matches/{match['id']}/shots", keep=True)
-            if mine is None or shots is None:
-                continue
-            timeline = api.get(f"/matches/{match['id']}/events", keep=True) if mine["day"] >= since else None
-            mine["home_goals"], mine["away_goals"] = M.score(shots, clubs, mine["home_id"])
-            rows += [mine | event for event in M.events(shots, timeline, clubs, links)]
-            played += 1
+    leagues = [x for x in api.listing("leagues", "/leagues")["leagues"] if (x["name"], x["country_code"]) in U.PITCHAPI_LEAGUES]
+    matches, events, lines, played = [], [], [], 0
+    for name, csv in CALENDARS.items():
+        calendar = M.read_calendar(csv)
+        past = name != U.SEASON
+        if not past and not api.offline:
+            try:
+                print(f"{new_kickoffs(api, calendar, known)} horaires mis à jour.")
+            except httpx.TransportError:
+                print("Horaires : PitchAPI est injoignable, calendrier du dépôt.")
+        for league in leagues:
+            file = api.cache / f"calendar_{name}_{league['id']}.json.gz"
+            for match in U.read_kept(file)["matches"] if file.exists() else []:
+                clubs = M.clubs_of(match, known)
+                shots = api.get(f"/matches/{match['id']}/shots", keep=True)
+                if not clubs or shots is None:
+                    continue
+                mine = M.find_past(calendar, clubs, shots) if past else M.find(calendar, clubs, today.isoformat())
+                if mine is None:
+                    continue
+                timeline = api.get(f"/matches/{match['id']}/events", keep=True) if mine["day"] >= since else None
+                mine["home_goals"], mine["away_goals"] = M.score(shots, clubs, mine["home_id"])
+                events += [mine | event for event in M.events(shots, timeline, clubs, links)]
+                advanced = api.get(f"/matches/{match['id']}/advanced/players", keep=True) or {}
+                lines += [mine | line for line in M.lines(advanced, shots, clubs, links)]
+                played += 1
+        matches += [{"home_goals": None, "away_goals": None} | m for m in calendar]
     with db.begin() as c:  # one transaction: all or nothing
-        U.each(c, SAVE_MATCH, [{"home_goals": None, "away_goals": None} | m for m in calendar])
-        U.each(c, SAVE_EVENT, rows)
-    return played, len(rows)
+        U.each(c, SAVE_MATCH, matches)
+        U.each(c, SAVE_EVENT, events)
+        U.each(c, SAVE_LINE, lines)
+    return played, len(events)
 
 
 def main() -> None:
