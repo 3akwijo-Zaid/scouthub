@@ -26,8 +26,6 @@ void main() {
     expect(find.textContaining('qu’en 2025–26'), findsOneWidget);
     expect(find.text('1\u202f518'), findsOneWidget);
     await tester.scrollTo(find.text('Saison par saison'));
-    await tester.tap(find.text('2024–25').first, warnIfMissed: false);
-    await tester.settle();
     await tester.tap(find.text('2025–26').first);
     await tester.settle();
     expect(find.text('2\u202f880'), findsOneWidget);
@@ -63,7 +61,7 @@ void main() {
     await tester.settle();
     expect(find.text('Kylian Mbappé'), findsOneWidget);
     expect(find.text('Ses voisins'), findsOneWidget);
-    await tester.tap(find.textContaining('Avant').first);
+    await tester.tap(find.textContaining(RegExp(r'^Avant\d')).first);
     await tester.settle();
     expect(find.text('Kylian Mbappé'), findsNothing);
     await tester.tap(find.byTooltip('Voir toute la carte'));

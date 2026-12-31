@@ -147,6 +147,7 @@ class _SeasonDuelState extends State<SeasonDuel> {
   Widget _season(Fighter who, int at, Color color, ValueChanged<int> onTurn) {
     final many = who.seasons.length > 1, label = who.seasons[at].label;
     return Semantics(
+      container: true,
       button: many,
       label: 'Saison de ${who.player.name} : $label',
       hint: many ? 'Touchez pour changer' : null,

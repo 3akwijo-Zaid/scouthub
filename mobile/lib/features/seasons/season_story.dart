@@ -29,7 +29,7 @@ class SeasonStory extends StatefulWidget {
 }
 
 class _SeasonStoryState extends State<SeasonStory> {
-  final _wheel = PageController(viewportFraction: 0.56);
+  final _wheel = PageController(viewportFraction: 0.44);
   int _at = 0;
   String? _against;
 
