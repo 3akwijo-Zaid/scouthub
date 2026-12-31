@@ -4,7 +4,7 @@ import { BallPitch } from './BallPitch'
 import type { Mood } from './pitch'
 import { PAIRS } from '@/features/home/pairs'
 import { money, num } from '@/lib/format'
-import { Curtain, cx, FaceReveal, Ground, Logo, WipeLines } from '@/ui'
+import { Curtain, cx, FaceReveal, Ground, Logo, PHONE, useMedia, WipeLines } from '@/ui'
 
 // One screen, two halves: a player who becomes his Statistical Twin under the pointer, and the form.
 // Height tiers (tailwind.config.js): `short:` ≤ 860px, `tiny:` ≤ 700px, so the page fits a laptop window without scrolling.
@@ -27,6 +27,7 @@ export function AuthLayout({ mode, mood = 'play', step = 0, title, intro, lead, 
   // When the wizard moves to another step, move keyboard and screen-reader focus to the new title.
   const titleRef = useRef<HTMLHeadingElement>(null)
   const firstRender = useRef(true)
+  const phone = useMedia(PHONE)
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false
@@ -38,12 +39,13 @@ export function AuthLayout({ mode, mood = 'play', step = 0, title, intro, lead, 
   return (
     <div className="grid min-h-dvh md:grid-cols-[minmax(0,1.15fr)_minmax(26rem,0.85fr)] md:[@media(min-height:600px)]:h-dvh md:[@media(min-height:600px)]:overflow-hidden">
       <Curtain trigger="auth" />
-      {mode === 'register' ? <BrandPane step={step} /> : <PlayPane mood={mood} />}
+      {mode === 'register' ? <BrandPane step={step} /> : phone ? null : <PlayPane mood={mood} />}
 
       <div className="relative isolate flex min-h-0 flex-col bg-bg">
       <Ground className="absolute" />
       <main className="flex min-h-0 flex-1 flex-col px-5 sm:px-10 md:overflow-y-auto xl:px-16">
-        <div className="hidden h-20 shrink-0 items-center justify-end short:h-14 md:flex">
+        <div className="flex h-16 shrink-0 items-center justify-between pt-3 md:h-20 md:justify-end md:pt-0 short:md:h-14">
+          <Link to="/" aria-label="Accueil ScoutHub" className="rounded-lg md:hidden"><Logo size="lg" inverse /></Link>
           <Link to="/" className="sh-stretch rounded py-2 font-semibold text-muted hover:text-accent">Accueil</Link>
         </div>
         <div className="flex flex-1 items-start justify-center py-9 md:items-center md:py-6 short:md:py-2">
@@ -78,7 +80,7 @@ export function AuthSwitchLink({ to, children, className = 'sh-link' }: {
 /** Signing in: the pitch, and a ball that is yours. */
 function PlayPane({ mood }: { mood: Mood }) {
   return (
-    <BallPitch mood={mood} className="h-[44dvh] md:h-dvh">
+    <BallPitch mood={mood} className="h-dvh">
       {(goals) => (
         <>
           <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_62%_at_0%_100%,rgb(var(--sh-bg)/0.97)_35%,transparent),radial-gradient(16rem_7rem_at_0%_0%,rgb(var(--sh-bg)/0.95)_45%,transparent)]" />

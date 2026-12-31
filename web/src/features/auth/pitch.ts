@@ -180,7 +180,7 @@ export class PitchScene {
       const e = 1 - (1 - k) ** 3
       c.beginPath(); path(); c.setLineDash([length * e, length]); c.stroke(); c.setLineDash([])
     }
-    const cx = l + w / 2, cy = t + h / 2, ring = w * 0.17, corner = r * 0.3
+    const cx = l + w / 2, cy = t + h / 2, ring = Math.min(w * 0.17, h * 0.16), corner = r * 0.3
     c.strokeStyle = 'rgb(226 234 255 / .62)'; c.lineWidth = Math.max(2, W * 0.0042); c.lineCap = 'round'; c.lineJoin = 'round'
     line(0, ring * 6.3, () => c.arc(cx, cy, ring, -Math.PI / 2, Math.PI * 1.5))
     for (const s of [-1, 1]) {
