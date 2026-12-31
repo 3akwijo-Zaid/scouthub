@@ -86,6 +86,8 @@ export interface TwinFilters {
   position?: string
   maxAge?: number
   maxValue?: number
+  /** With maxValue: also the players whose market value is not in the base. */
+  unknownValue?: boolean
   /** replacement mode: leave out the target's own club */
   excludeOwnClub: boolean
 }

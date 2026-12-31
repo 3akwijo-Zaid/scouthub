@@ -1428,6 +1428,7 @@ paths:
         - { in: query, name: position, schema: { type: string }, description: "Line (Attack, Midfield, Defender); default = the target's own role or a neighbouring one, 'any' = every position" }
         - { in: query, name: maxAge, schema: { type: integer, minimum: 15, maximum: 45 } }
         - { in: query, name: maxValue, schema: { type: integer, format: int64, minimum: 0 }, description: Budget cap (market value in EUR) }
+        - { in: query, name: unknownValue, schema: { type: boolean, default: false }, description: "With maxValue: also keep the players whose market value is not in the base" }
         - { in: query, name: league, schema: { type: string } }
         - { in: query, name: excludeOwnClub, schema: { type: boolean, default: false }, description: "Replacement mode: leaves out the target's club" }
         - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }

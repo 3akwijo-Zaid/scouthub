@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -93,6 +94,22 @@ class TwinServiceTest {
         assertEquals(1, r.twins().size());
         assertEquals(3L, r.twins().get(0).player().id());
         assertEquals(0.2, r.twins().get(0).valueRatio());
+    }
+
+    @Test
+    void anUnknownValueIsKeptOnlyWhenAskedFor() {
+        List<TwinCandidate> pool = new ArrayList<>(pool());
+        target(pool.get(0), stats(2.0), false);
+        // came up this season: nobody has written down his value yet
+        pool.add(new TwinCandidate(99, "Newcomer", "Midfield", null, "Club 9", 9L, "FR1",
+                TODAY.minusYears(19), null, 2000, new double[]{2, 2, 2, 2, 2, 2, 2, 2}));
+        when(repository.loadPool()).thenReturn(pool);
+
+        TwinResponse strict = service.forPlayer(1, new TwinService.Filters(null, 21, 20_000_000L, null, true, 5, null));
+        TwinResponse open = service.forPlayer(1, new TwinService.Filters(null, 21, 20_000_000L, null, true, 5, null, true));
+
+        assertTrue(strict.twins().stream().noneMatch(t -> t.player().id() == 99L));
+        assertEquals(99L, open.twins().get(0).player().id());
     }
 
     @Test
