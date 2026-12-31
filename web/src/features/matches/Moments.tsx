@@ -64,7 +64,7 @@ function Stories({ moments }: { moments: AlertItem[] }) {
       <button type="button" onClick={close} aria-label="Fermer" className="absolute right-3 top-8 grid h-12 w-12 place-items-center rounded-full bg-bg/60 hover:bg-raised sm:right-7"><Icon name="close" /></button>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-bg via-bg/85 to-transparent px-5 pb-8 pt-28 text-center sm:pb-12">
-        <div key={now.id} className="sh-moment-text pointer-events-auto mx-auto max-w-2xl" style={{ '--text': now.kind === 'GOAL' ? '1500ms' : '900ms' } as CSSProperties} aria-live="polite">
+        <div key={now.id} className="sh-moment-text pointer-events-auto mx-auto max-w-2xl" style={{ '--text': now.kind === 'GOAL' ? '1750ms' : '900ms' } as CSSProperties} aria-live="polite">
           <h2 className="font-display text-[clamp(2.25rem,7vw,4.5rem)] font-black leading-[0.9] tracking-[-0.04em]">{now.playerName}</h2>
           <p className="mt-3 text-lg">{sentence(now)}</p>
           {now.match && <Score match={now.match} />}
@@ -96,7 +96,7 @@ function Moment({ item }: { item: AlertItem }) {
   const goal = kind === 'GOAL'
   const hit = goal ? `${IMPACT * 1000}ms` : '520ms'
   return (
-    <div className="absolute inset-0" style={{ '--tone': TONE[kind], '--hit': hit, '--face': goal ? '1350ms' : '0ms' } as CSSProperties} aria-hidden="true">
+    <div className="absolute inset-0" style={{ '--tone': TONE[kind], '--hit': hit, '--face': goal ? '1900ms' : '0ms' } as CSSProperties} aria-hidden="true">
       <div className="sh-moment-light" />
       {!goal && [0, 160, 320].map((d) => <span key={d} className="sh-moment-ring" style={{ '--d': `${200 + d}ms` } as CSSProperties} />)}
       <p className="sh-moment-word font-display" style={{ fontSize: goal ? 'min(35vw, 56dvh)' : `min(${kind === 'RED' ? 16.5 : 20}vw, 36dvh)` }}>{WORD[kind]}</p>

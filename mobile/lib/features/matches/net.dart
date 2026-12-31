@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import '../../shared/ball.dart';
 
 const _cols = 21, _rows = 23, _cell = 0.62;
-const _flight = 0.62, _push = 0.5, _hold = 0.34, _depth = 2.5;
+const _flight = 0.62, _push = 0.44, _hold = 0.16, _depth = 2.5;
 
 /// When the ball reaches the net, in seconds.
 const impact = _flight;

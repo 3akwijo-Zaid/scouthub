@@ -196,7 +196,7 @@ class _MomentsPageState extends State<MomentsPage> with SingleTickerProviderStat
             builder: (context, t, _) {
               final goal = _net != null, hit = goal ? impact : 0.42;
               final wordIn = Curves.easeOutBack.transform(clampDouble((t - hit + (goal ? 0 : 0.2)) / 0.45, 0, 1));
-              final faceIn = Curves.easeOutCubic.transform(clampDouble((t - (goal ? 1.1 : 0.1)) / 0.55, 0, 1)), textIn = Curves.easeOutCubic.transform(clampDouble((t - (goal ? 1.35 : 0.8)) / 0.45, 0, 1));
+              final faceIn = Curves.easeOutCubic.transform(clampDouble((t - (goal ? 1.85 : 0.1)) / 0.55, 0, 1)), textIn = Curves.easeOutCubic.transform(clampDouble((t - (goal ? 1.75 : 0.8)) / 0.45, 0, 1));
               final light = clampDouble((t - hit) / 0.25, 0, 1);
               return Stack(
                 fit: StackFit.expand,

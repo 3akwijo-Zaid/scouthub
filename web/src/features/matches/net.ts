@@ -5,7 +5,7 @@ import { drawBall, START, turned, type Turn } from '@/ui/ball'
  * the ball pushes it, the threads pull back. Lengths are in ball radii, seconds in seconds.
  */
 const COLS = 27, ROWS = 21, CELL = 0.62
-const FLIGHT = 0.62, PUSH = 0.5, HOLD = 0.34
+const FLIGHT = 0.62, PUSH = 0.44, HOLD = 0.16
 export const IMPACT = FLIGHT
 const DEPTH = 2.5
 
