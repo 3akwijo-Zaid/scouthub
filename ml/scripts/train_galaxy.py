@@ -10,6 +10,7 @@ standardised; UMAP projects them to 2D and HDBSCAN detects dense areas of that
 Usage (from ``ml/``)::
 
     python scripts/train_galaxy.py --input data/processed/players.csv
+    python scripts/train_galaxy.py --database      # the season described by the profiles of the base
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import sqlalchemy as sa
 from sklearn.cluster import HDBSCAN
 from sklearn.preprocessing import StandardScaler
 import umap
@@ -66,6 +68,16 @@ def build_frame(players: pd.DataFrame, min_minutes: int) -> pd.DataFrame:
     if selected.empty:
         raise ValueError("No outfield player with complete per-90 stats and enough minutes.")
     return selected.reset_index(drop=True)
+
+
+def read_database() -> pd.DataFrame:
+    """Players of the base whose profile describes the latest complete season: one map, one season."""
+    from scripts.update_season import engine
+
+    query = f"""select id, name, position, minutes, {', '.join(FEATURE_COLUMNS)} from players
+                where stats_season = (select max(stats_season) from players where xg_p90 is not null) order by id"""
+    with engine().connect() as db:
+        return pd.read_sql(sa.text(query), db)
 
 
 def projection_payload(players: pd.DataFrame, min_minutes: int) -> dict:
@@ -136,6 +148,7 @@ def main() -> int:
         default=ML_ROOT / "data" / "processed" / "players.csv",
         help="prepared players.csv produced by the preparation notebook",
     )
+    parser.add_argument("--database", action="store_true", help="read the players of the base instead of a file")
     parser.add_argument(
         "--output",
         type=Path,
@@ -153,7 +166,7 @@ def main() -> int:
     if args.min_minutes < 0:
         parser.error("--min-minutes must be non-negative")
 
-    players = build_frame(pd.read_csv(args.input), args.min_minutes)
+    players = build_frame(read_database() if args.database else pd.read_csv(args.input), args.min_minutes)
     artifact = projection_payload(players, args.min_minutes)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(artifact, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

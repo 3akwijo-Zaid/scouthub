@@ -81,13 +81,18 @@ Elle déplace les joueurs dans leur club actuel, ajoute ceux qui manquent (dont 
 **One to watch**) et note les chiffres de la saison. Un joueur absent des cinq championnats cette saison n'est plus proposé
 comme remplaçant. Les valeurs marchandes restent celles du 30/06/2025 : cette source n'en donne pas.
 
-FBref n'a plus les xG ni les passes et conduites progressives. Pour que le Statistical Twin compare aussi la saison en cours,
-créer une clé gratuite sur [pitchapi.dev](https://pitchapi.dev/get-api-key), la mettre dans `PITCHAPI_KEY` (`.env`), puis :
+FBref n'a plus les xG ni les passes et conduites progressives. Pour que toutes les pages décrivent la saison en cours, et pour
+ajouter 2025-26 à l'historique des joueurs, créer une clé gratuite sur [pitchapi.dev](https://pitchapi.dev/get-api-key), la mettre dans `PITCHAPI_KEY` (`.env`), puis :
 
 ```bash
 docker compose up -d ml
-docker compose exec ml python scripts/update_season.py pitchapi   # environ 3 000 requêtes sur les 15 000 du jour
+docker compose exec ml python scripts/update_season.py pitchapi     # environ 5 500 requêtes sur les 15 000 du jour, 15 minutes
+docker compose exec ml python scripts/train_galaxy.py --database    # la Player Galaxy de la saison
+docker compose restart ml backend
 ```
+
+La saison 2024-25 est gardée : la fiche d'un joueur compare ses saisons entre elles. L'estimation de valeur reste calculée sur
+2024-25, la saison des valeurs marchandes.
 
 À refaire dans cet ordre après un nouvel import des trois fichiers de la préparation, qui remet les clubs de 2024-25.
 
