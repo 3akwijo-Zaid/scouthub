@@ -73,6 +73,19 @@ bool _lineMatch(String? position, String slotRole) {
   return false;
 }
 
+int scoreRole(Player p, String role) {
+  final sub = _normRole(p.subPosition);
+  final pos = _normRole(p.position);
+  final target = _normRole(role);
+  if (sub == target) return 100;
+  if (_sameRole(p.subPosition, role)) return 80;
+  if (pos == target) return 60;
+  if (_sameRole(p.position, role)) return 50;
+  if (_lineMatch(p.subPosition, role)) return 30;
+  if (_lineMatch(p.position, role)) return 20;
+  return 0;
+}
+
 /// A first team: everyone at his own role, then close role, then in his own line.
 List<int?> firstEleven(List<Slot> slots, List<Player> squad) {
   final team = List<int?>.filled(slots.length, null), left = [...squad];
@@ -88,6 +101,43 @@ List<int?> firstEleven(List<Slot> slots, List<Player> squad) {
   fill((slot, p) => _sameRole(p.subPosition, slot.role));
   fill((slot, p) => _lineMatch(p.position, slot.role) && _lineMatch(p.subPosition, slot.role));
   fill((slot, p) => _lineMatch(p.position, slot.role));
+  return team;
+}
+
+/// Place real match starters into formation slots by best role match.
+List<int?> lineupEleven(List<Slot> slots, List<Player> starters) {
+  final team = List<int?>.filled(slots.length, null);
+  final left = [...starters];
+  // assign in order of confidence so obvious matches (GK, exact role) lock first
+  final order = List<int>.generate(slots.length, (i) => i)
+    ..sort((a, b) {
+      final sa = left.isEmpty ? 0 : left.map((p) => scoreRole(p, slots[a].role)).fold<int>(0, (m, v) => v > m ? v : m);
+      final sb = left.isEmpty ? 0 : left.map((p) => scoreRole(p, slots[b].role)).fold<int>(0, (m, v) => v > m ? v : m);
+      return sb.compareTo(sa);
+    });
+  for (final i in order) {
+    if (left.isEmpty) break;
+    var best = -1;
+    var bestScore = -1;
+    for (var j = 0; j < left.length; j++) {
+      final sc = scoreRole(left[j], slots[i].role);
+      if (sc > bestScore) { bestScore = sc; best = j; }
+    }
+    if (best >= 0 && bestScore > 0) {
+      team[i] = left.removeAt(best).id;
+    }
+  }
+  // second pass: fill remaining slots with best remaining score (even weak), never dump arbitrary players.
+  for (final i in order) {
+    if (team[i] != null || left.isEmpty) continue;
+    var best = -1;
+    var bestScore = -1000000;
+    for (var j = 0; j < left.length; j++) {
+      final sc = scoreRole(left[j], slots[i].role);
+      if (sc > bestScore) { bestScore = sc; best = j; }
+    }
+    if (best >= 0) team[i] = left.removeAt(best).id;
+  }
   return team;
 }
 

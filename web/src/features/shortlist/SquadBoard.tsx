@@ -64,7 +64,20 @@ export function SquadBoard({ items }: { items: WatchItem[] }) {
     const realLineup = real && real.clubId === club?.id && FORMATIONS[formation] && formation === real.formation ? real : null
     if (realLineup) {
       const starters = realLineup.ids.map((id) => byId.get(id)).filter((p): p is Player => !!p && clubKey(p) === club!.key)
-      return lineUpByRole(places, starters)
+      const placed = lineUpByRole(places, starters)
+      const used = new Set(placed.map((p) => p?.id).filter((v): v is number => typeof v === 'number'))
+      const rest = squad.filter((p) => !used.has(p.item.id))
+      // fill missing real-lineup slots with best remaining squad players
+      return placed.map((p, i) => {
+        if (p) return p
+        let best = -1; let bestScore = -1
+        for (let j = 0; j < rest.length; j++) {
+          const score = roleMatch(rest[j].item as Player, places[i])
+          if (score > bestScore) { best = j; bestScore = score }
+        }
+        if (best >= 0 && bestScore > 0) return (rest.splice(best, 1)[0].item as Player)
+        return undefined
+      })
     }
     return lineUp(places, squad)
   }, [places, squad, real, club, formation, byId])
@@ -249,18 +262,31 @@ function roleMatch(player: Player, place: { role: string; accepts: string[] }) {
 function lineUpByRole<T extends Player>(places: { role: string; accepts: string[] }[], starters: T[]): (T | undefined)[] {
   const out: (T | undefined)[] = places.map(() => undefined)
   const left = [...starters]
-  for (const threshold of [3, 2, 1, 0.5]) {
-    for (let i = 0; i < places.length; i++) {
-      if (out[i]) continue
-      let best = -1; let bestScore = 0
-      for (let j = 0; j < left.length; j++) {
-        const score = roleMatch(left[j], places[i])
-        if (score >= threshold && score > bestScore) { best = j; bestScore = score }
-      }
-      if (best >= 0) out[i] = left.splice(best, 1)[0]
+  const order = places.map((_, i) => i).sort((a, b) => {
+    const ba = Math.max(0, ...left.map((p) => roleMatch(p, places[a])))
+    const bb = Math.max(0, ...left.map((p) => roleMatch(p, places[b])))
+    return bb - ba
+  })
+  for (const i of order) {
+    if (!left.length) break
+    let best = -1; let bestScore = -1
+    for (let j = 0; j < left.length; j++) {
+      const score = roleMatch(left[j], places[i])
+      if (score > bestScore) { best = j; bestScore = score }
     }
+    // only place if there's at least some line/role signal; otherwise leave empty
+    if (best >= 0 && bestScore > 0) out[i] = left.splice(best, 1)[0]
   }
-  for (let i = 0; i < out.length && left.length; i++) if (!out[i]) out[i] = left.shift()
+  // second pass: fill still-empty slots with best remaining by score (even weak), but never cross GK/field blindly
+  for (const i of order) {
+    if (out[i] || !left.length) continue
+    let best = -1; let bestScore = -1
+    for (let j = 0; j < left.length; j++) {
+      const score = roleMatch(left[j], places[i])
+      if (score > bestScore) { best = j; bestScore = score }
+    }
+    if (best >= 0) out[i] = left.splice(best, 1)[0]
+  }
   return out
 }
 

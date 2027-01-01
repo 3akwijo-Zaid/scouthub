@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../shared/services.dart';
 import '../../shared/widgets.dart';
 import '../eleven/eleven_page.dart';
+import '../eleven/formations.dart';
 
 class _ElevenData {
   const _ElevenData({required this.squad, this.formation, this.teamIds});
@@ -56,12 +57,34 @@ class ClubElevenPage extends StatelessWidget {
         if (mine != null && bestScore >= 4) {
           formation = mine['formation'] as String?;
           final start = (mine['startXI'] as List? ?? const []);
-          final ids = <int?>[];
+          final starters = <Player>[];
           for (final s in start) {
             final pid = (((s as Map)['player'] as Map?)?['internalId'] as num?)?.toInt();
-            ids.add(pid != null && squadIds.contains(pid) ? pid : null);
+            if (pid != null && squadIds.contains(pid)) {
+              try { starters.add(squad.firstWhere((p) => p.id == pid)); } catch (_) {}
+            }
           }
-          if (ids.length == 11) teamIds = ids;
+          if (starters.length >= 7) {
+            final fName = formations.containsKey(formation) ? formation! : usualFormation(squad);
+            formation = fName;
+            final slots = formations[fName]!;
+            final placed = lineupEleven(slots, starters);
+            // fill empty slots from remaining squad (by minutes) without disturbing real placements
+            final used = placed.whereType<int>().toSet();
+            final rest = [for (final p in squad) if (!used.contains(p.id)) p];
+            for (var i = 0; i < placed.length; i++) {
+              if (placed[i] != null) continue;
+              final role = slots[i].role;
+              Player? pick;
+              var best = -1;
+              for (final p in rest) {
+                final sc = scoreRole(p, role);
+                if (sc > best) { best = sc; pick = p; }
+              }
+              if (pick != null && best > 0) { placed[i] = pick.id; rest.removeWhere((p) => p.id == pick!.id); }
+            }
+            teamIds = placed;
+          }
         }
       } on ApiError {
         // fallback to heuristic
