@@ -180,7 +180,7 @@ function MarkChip({ mark }: { mark: PlayerMark }) {
     return <span className={base} title={`${own ? 'But contre son camp' : 'But'} ${minute}`}><Ball size={13} />{minute}</span>
   }
   if (mark.kind === 'assist') {
-    return <span className={base} title={`Passe décisive ${minute}`}><Shoe size={12} className="brightness-0 invert" />{minute}</span>
+    return <span className={base} title={`Passe décisive ${minute}`}><Shoe size={12} color="#BAE6FD" />{minute}</span>
   }
   if (mark.kind === 'yellow') {
     return <span className={base} title={`Carton jaune ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-amber-400 shadow-[0_0_6px_rgba(250,204,21,0.65)]" />{minute}</span>

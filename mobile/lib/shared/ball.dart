@@ -156,32 +156,56 @@ void drawShoe(Canvas canvas, Offset at, double size, {Color color = const Color(
   canvas.save();
   canvas.translate(at.dx - size / 2, at.dy - size / 2);
   final paint = Paint()..color = color..style = PaintingStyle.fill;
+
+  // boot silhouette: raised heel, sloped instep, rounded toe
   final path = Path()
-    ..moveTo(3 * s, 16 * s)
-    ..cubicTo(3 * s, 14.5 * s, 4 * s, 13.5 * s, 6 * s, 13 * s)
-    ..lineTo(10.5 * s, 11.5 * s)
-    ..lineTo(13 * s, 7.5 * s)
-    ..cubicTo(13.5 * s, 6.8 * s, 14.5 * s, 6.5 * s, 15.2 * s, 7 * s)
-    ..lineTo(18.5 * s, 9.5 * s)
-    ..cubicTo(20.5 * s, 11 * s, 21.5 * s, 12.5 * s, 21 * s, 14.5 * s)
-    ..lineTo(20.5 * s, 16.5 * s)
-    ..cubicTo(20.2 * s, 17.5 * s, 19.2 * s, 18 * s, 18 * s, 18 * s)
-    ..lineTo(5 * s, 18 * s)
-    ..cubicTo(3.8 * s, 18 * s, 3 * s, 17.2 * s, 3 * s, 16 * s)
+    ..moveTo(2.7 * s, 15.3 * s)
+    ..cubicTo(2.7 * s, 13.9 * s, 3.6 * s, 12.9 * s, 5.1 * s, 12.4 * s)
+    ..lineTo(8.7 * s, 11.1 * s)
+    ..lineTo(10.3 * s, 7.2 * s)
+    ..cubicTo(10.8 * s, 6.1 * s, 11.8 * s, 5.6 * s, 12.9 * s, 5.9 * s)
+    ..lineTo(14.2 * s, 6.3 * s)
+    ..cubicTo(15.1 * s, 6.6 * s, 15.7 * s, 7.3 * s, 16.0 * s, 8.2 * s)
+    ..lineTo(17.4 * s, 11.4 * s)
+    ..lineTo(19.6 * s, 11.8 * s)
+    ..cubicTo(21.1 * s, 12.2 * s, 22.1 * s, 13.4 * s, 22.2 * s, 14.8 * s)
+    ..lineTo(22.2 * s, 15.7 * s)
+    ..cubicTo(22.2 * s, 16.9 * s, 21.2 * s, 17.8 * s, 20.0 * s, 17.8 * s)
+    ..lineTo(4.2 * s, 17.8 * s)
+    ..cubicTo(3.2 * s, 17.8 * s, 2.7 * s, 17.1 * s, 2.7 * s, 16.2 * s)
     ..close();
   canvas.drawPath(path, paint);
-  // sole
-  final sole = Paint()..color = color.withValues(alpha: 0.55)..style = PaintingStyle.stroke..strokeWidth = 1.2 * s;
-  canvas.drawLine(Offset(4 * s, 18.2 * s), Offset(20.2 * s, 18.2 * s), sole);
-  // studs
-  final stud = Paint()..color = color.withValues(alpha: 0.75)..style = PaintingStyle.fill;
-  for (final x in [7.0, 11.0, 15.0, 18.5]) {
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x * s, 18.2 * s, 1.6 * s, 1.8 * s), Radius.circular(0.5 * s)), stud);
+
+  // laces across the instep
+  final lace = Paint()
+    ..color = const Color(0xFF0B1120).withValues(alpha: 0.42)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 0.85 * s
+    ..strokeCap = StrokeCap.round;
+  for (final line in const [(9.4, 8.6, 11.5, 9.6), (10.2, 7.2, 12.3, 8.2), (11.1, 6.1, 13.1, 7.1)]) {
+    canvas.drawLine(Offset(line.$1 * s, line.$2 * s), Offset(line.$3 * s, line.$4 * s), lace);
   }
-  // laces
-  final lace = Paint()..color = const Color(0xFF10172C).withValues(alpha: 0.35)..style = PaintingStyle.stroke..strokeWidth = 0.9 * s;
-  canvas.drawLine(Offset(12.2 * s, 9.2 * s), Offset(14.2 * s, 10.2 * s), lace);
-  canvas.drawLine(Offset(11.4 * s, 10.8 * s), Offset(13.4 * s, 11.8 * s), lace);
+
+  // sweeping side panel
+  final sweep = Paint()
+    ..color = const Color(0xFF0B1120).withValues(alpha: 0.24)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.1 * s
+    ..strokeCap = StrokeCap.round;
+  final panel = Path()
+    ..moveTo(5.4 * s, 15.4 * s)
+    ..cubicTo(8.2 * s, 14.3 * s, 11.5 * s, 13.8 * s, 15.2 * s, 14.2 * s)
+    ..cubicTo(17.4 * s, 14.4 * s, 19.5 * s, 14.9 * s, 21.6 * s, 15.7 * s);
+  canvas.drawPath(panel, sweep);
+
+  // studs
+  for (final x in const [5.3, 8.7, 12.1, 15.6, 19.2]) {
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH((x - 0.675) * s, 17.6 * s, 1.35 * s, 2.3 * s),
+      Radius.circular(0.6 * s),
+    );
+    canvas.drawRRect(rrect, paint);
+  }
   canvas.restore();
 }
 

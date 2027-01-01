@@ -15,8 +15,8 @@ export function Ball({ size, className }: { size: number; className?: string }) 
   return <canvas ref={ref} width={size * 3} height={size * 3} style={{ width: size, height: size }} className={className} aria-hidden="true" />
 }
 
-/** A football boot, still. Side view, minimalist (SofaScore-like). */
-export function Shoe({ size, className }: { size: number; className?: string }) {
+/** A football boot, still. Side view, laces and studs, like a boot called up for an assist. */
+export function Shoe({ size, className, color = '#EEF2F8' }: { size: number; className?: string; color?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current?.getContext('2d')
@@ -31,49 +31,62 @@ export function Shoe({ size, className }: { size: number; className?: string }) 
     c.lineJoin = 'round'
     c.lineCap = 'round'
 
-    const ink = '#374151'
-
-    // boot body (single solid silhouette)
+    // boot silhouette: raised heel, sloped instep, rounded toe
     c.beginPath()
-    c.moveTo(3.5, 14.2)
-    c.lineTo(3.5, 9.6)
-    c.quadraticCurveTo(3.6, 8.2, 4.9, 7.4)
-    c.lineTo(7.8, 6.2)
-    c.quadraticCurveTo(8.8, 5.8, 9.6, 6.5)
-    c.lineTo(11.2, 9.3)
-    c.lineTo(16.8, 7.9)
-    c.quadraticCurveTo(17.9, 7.6, 18.8, 8.5)
-    c.lineTo(20.5, 10.8)
-    c.quadraticCurveTo(21.2, 11.8, 21.0, 13.0)
-    c.lineTo(20.7, 14.4)
-    c.quadraticCurveTo(20.4, 15.6, 19.1, 15.8)
-    c.lineTo(4.8, 15.8)
-    c.quadraticCurveTo(3.6, 15.7, 3.5, 14.2)
+    c.moveTo(2.7, 15.3)
+    c.bezierCurveTo(2.7, 13.9, 3.6, 12.9, 5.1, 12.4)
+    c.lineTo(8.7, 11.1)
+    c.lineTo(10.3, 7.2)
+    c.bezierCurveTo(10.8, 6.1, 11.8, 5.6, 12.9, 5.9)
+    c.lineTo(14.2, 6.3)
+    c.bezierCurveTo(15.1, 6.6, 15.7, 7.3, 16.0, 8.2)
+    c.lineTo(17.4, 11.4)
+    c.lineTo(19.6, 11.8)
+    c.bezierCurveTo(21.1, 12.2, 22.1, 13.4, 22.2, 14.8)
+    c.lineTo(22.2, 15.7)
+    c.bezierCurveTo(22.2, 16.9, 21.2, 17.8, 20.0, 17.8)
+    c.lineTo(4.2, 17.8)
+    c.bezierCurveTo(3.2, 17.8, 2.7, 17.1, 2.7, 16.2)
     c.closePath()
-    c.fillStyle = ink
+    c.fillStyle = color
     c.fill()
 
-    // ankle cut / inner detail
-    c.beginPath()
-    c.moveTo(8.8, 6.9)
-    c.lineTo(10.6, 10.0)
-    c.lineTo(15.6, 8.8)
-    c.strokeStyle = 'rgb(255 255 255 / .9)'
-    c.lineWidth = 1
-    c.stroke()
-
-    // studs
-    c.strokeStyle = ink
-    c.lineWidth = 1.4
-    for (const x of [7.0, 10.6, 14.2, 17.6]) {
+    // laces across the instep
+    c.strokeStyle = 'rgba(11,17,32,0.42)'
+    c.lineWidth = 0.85
+    for (const [x1, y1, x2, y2] of [[9.4, 8.6, 11.5, 9.6], [10.2, 7.2, 12.3, 8.2], [11.1, 6.1, 13.1, 7.1]]) {
       c.beginPath()
-      c.moveTo(x, 15.9)
-      c.lineTo(x - 0.7, 18.0)
+      c.moveTo(x1, y1)
+      c.lineTo(x2, y2)
       c.stroke()
     }
 
+    // sweeping side panel
+    c.strokeStyle = 'rgba(11,17,32,0.24)'
+    c.lineWidth = 1.1
+    c.beginPath()
+    c.moveTo(5.4, 15.4)
+    c.bezierCurveTo(8.2, 14.3, 11.5, 13.8, 15.2, 14.2)
+    c.bezierCurveTo(17.4, 14.4, 19.5, 14.9, 21.6, 15.7)
+    c.stroke()
+
+    // studs
+    c.fillStyle = color
+    for (const x of [5.3, 8.7, 12.1, 15.6, 19.2]) {
+      const r = 0.6, w = 1.35, top = 17.6, bottom = 19.9
+      c.beginPath()
+      c.moveTo(x - w / 2, top)
+      c.lineTo(x + w / 2, top)
+      c.lineTo(x + w / 2, bottom - r)
+      c.quadraticCurveTo(x + w / 2, bottom, x + w / 2 - r, bottom)
+      c.lineTo(x - w / 2 + r, bottom)
+      c.quadraticCurveTo(x - w / 2, bottom, x - w / 2, bottom - r)
+      c.closePath()
+      c.fill()
+    }
+
     c.restore()
-  }, [size])
+  }, [size, color])
   return <canvas ref={ref} width={size * 3} height={size * 3} style={{ width: size, height: size }} className={className} aria-hidden="true" />
 }
 
