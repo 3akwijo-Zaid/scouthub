@@ -105,58 +105,118 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
     <>
       <Link to="/releve" className="-ml-1 mb-2 inline-flex items-center gap-1 rounded text-note font-medium text-muted hover:text-fg"><Icon name="back" className="h-4 w-4" />Changer de star</Link>
       <header className="relative -mx-4 sm:-mx-8 lg:-mx-10">
-        <div className="relative h-[34rem] overflow-hidden rounded-[2rem] border border-white/10 bg-[#090F1C] shadow-[0_28px_80px_rgba(0,0,0,0.42)] sm:h-[46rem] sm:rounded-[2.2rem]">
+        {/* Mobile web: visual + content stacked for breathing room. */}
+        <div className="overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#090F1C] shadow-[0_24px_70px_rgba(0,0,0,0.38)] sm:hidden">
+          <div className="relative h-[23rem] overflow-hidden">
+            <div className="absolute inset-0" style={{ clipPath: 'polygon(0 0, 62% 0, 46% 100%, 0 100%)' }}>
+              <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(160deg,#1A2E59_0%,#0A1020_72%)]" />
+              <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_28%_28%,rgba(120,160,255,0.34),transparent_72%)]" />
+              <span aria-hidden="true" className="absolute left-5 top-5 text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#A9C4FF]/75">La star</span>
+            </div>
+            <div className="absolute inset-0" style={{ clipPath: 'polygon(58% 0, 100% 0, 100% 100%, 42% 100%)' }}>
+              <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(200deg,#123A26_0%,#09131C_72%)]" />
+              <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_74%_26%,rgba(74,222,128,0.28),transparent_72%)]" />
+              <span aria-hidden="true" className="absolute right-5 top-5 text-[0.62rem] font-black uppercase tracking-[0.24em] text-accent/80">La relève</span>
+            </div>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-[-10%] left-1/2 z-10 w-px -translate-x-6 rotate-[12deg] bg-white/10" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-[-10%] left-1/2 z-10 w-[2px] -translate-x-5 rotate-[12deg] bg-accent/30 blur-[0.5px]" />
+
+            <RelayFigure id={star.id} name={star.name} front={starFront}
+              spot="bottom-0 left-[-1%] aspect-[3/4] h-[82%]"
+              onToggle={() => setStarFront(true)} />
+            <RelayFigure id={kid.id} name={kid.name} front={!starFront} delay
+              spot="bottom-0 right-[-1%] aspect-[3/4] h-[90%]"
+              onToggle={() => setStarFront(false)} />
+
+            <div className="pointer-events-none absolute left-1/2 top-5 z-40 -translate-x-1/2">
+              <div className="grid place-items-center">
+                <div className="grid h-[4rem] w-[4rem] place-items-center rounded-full border border-white/15 bg-[#0B1322]/85 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md">
+                  <div className="grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full bg-[linear-gradient(135deg,#7CF5AF,#22C55E)] text-[#072012]">
+                    <p className="text-center font-display font-black leading-none tracking-[-0.04em]">
+                      <CountUp value={heir.score} format={(n) => `${Math.round(n)}`} className="text-[1.55rem]" /><span className="text-[0.68rem] font-bold"> %</span>
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-2 text-center text-[0.52rem] font-bold uppercase tracking-[0.16em] text-fg/60">jeu en commun</p>
+              </div>
+            </div>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#090F1C] to-transparent" />
+          </div>
+
+          <div className="px-5 pb-6 pt-4">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.14em] text-fg/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />La relève de {star.name}
+            </p>
+            <h1 key={kid.id} className="is-in mt-4 text-[clamp(2.8rem,12vw,4.6rem)] font-black leading-[0.84] tracking-[-0.06em] text-fg">
+              <WipeLines lines={kid.name.includes(' ') ? [kid.name.slice(0, kid.name.indexOf(' ')), kid.name.slice(kid.name.indexOf(' ') + 1)] : [kid.name]} />
+            </h1>
+            <p className="mt-3 text-[0.9rem] font-medium text-muted">{[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(' · ')}</p>
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
+              <Fact value={heir.player.age ?? 0} unit="ans" label="au moment de la comparaison" />
+              {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher que ${star.name.split(' ').pop()}`} />}
+            </dl>
+            <div className="mt-6 flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#0B1322]/78 p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.32)]">
+              <ShortlistButton player={kid} compact />
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/15" />
+              <Button variant="ghost" size="sm" onClick={() => void share()} aria-label="Partager" className="font-bold text-fg/85">
+                <Icon name="share" className="h-4 w-4" /><span className="hidden min-[430px]:inline">Partager</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop: immersive split hero. */}
+        <div className="relative hidden h-[46rem] overflow-hidden rounded-[2.2rem] border border-white/10 bg-[#090F1C] shadow-[0_28px_80px_rgba(0,0,0,0.42)] sm:block">
           <div className="absolute inset-0" style={{ clipPath: 'polygon(0 0, 62% 0, 46% 100%, 0 100%)' }}>
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(160deg,#1A2E59_0%,#0A1020_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_28%_28%,rgba(120,160,255,0.34),transparent_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.18)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:34px_34px]" />
-            <span aria-hidden="true" className="absolute left-5 top-6 text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#A9C4FF]/75 sm:left-6 sm:top-8 sm:text-[0.68rem] sm:tracking-[0.28em]">La star</span>
+            <span aria-hidden="true" className="absolute left-6 top-8 text-[0.68rem] font-black uppercase tracking-[0.28em] text-[#A9C4FF]/75">La star</span>
           </div>
           <div className="absolute inset-0" style={{ clipPath: 'polygon(58% 0, 100% 0, 100% 100%, 42% 100%)' }}>
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(200deg,#123A26_0%,#09131C_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_74%_26%,rgba(74,222,128,0.28),transparent_72%)]" />
-            <span aria-hidden="true" className="absolute right-5 top-6 text-[0.62rem] font-black uppercase tracking-[0.24em] text-accent/80 sm:right-6 sm:top-8 sm:text-[0.68rem] sm:tracking-[0.28em]">La relève</span>
+            <span aria-hidden="true" className="absolute right-6 top-8 text-[0.68rem] font-black uppercase tracking-[0.28em] text-accent/80">La relève</span>
           </div>
 
-          {/* Clean diagonal split */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-[-10%] left-1/2 z-10 w-px -translate-x-6 rotate-[12deg] bg-white/10 shadow-[0_0_30px_rgba(255,255,255,0.08)]" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-[-10%] left-1/2 z-10 w-[2px] -translate-x-5 rotate-[12deg] bg-accent/35 blur-[0.5px]" />
 
           <RelayFigure id={star.id} name={star.name} front={starFront}
-            spot="bottom-0 left-[-2%] aspect-[3/4] h-[68%] sm:left-[9%] sm:h-[96%]"
+            spot="bottom-0 left-[9%] aspect-[3/4] h-[96%]"
             onToggle={() => setStarFront(true)} />
           <RelayFigure id={kid.id} name={kid.name} front={!starFront} delay
-            spot="bottom-0 right-[-2%] aspect-[3/4] h-[78%] sm:right-[7%] sm:h-[112%]"
+            spot="bottom-0 right-[7%] aspect-[3/4] h-[112%]"
             onToggle={() => setStarFront(false)} />
 
-          <div className="pointer-events-none absolute left-1/2 top-6 z-40 -translate-x-1/2 sm:top-10">
+          <div className="pointer-events-none absolute left-1/2 top-10 z-40 -translate-x-1/2">
             <div className="grid place-items-center">
-              <div className="grid h-[4.1rem] w-[4.1rem] place-items-center rounded-full border border-white/15 bg-[#0B1322]/85 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md sm:h-24 sm:w-24">
-                <div className="grid h-[3.35rem] w-[3.35rem] place-items-center rounded-full bg-[linear-gradient(135deg,#7CF5AF,#22C55E)] text-[#072012] shadow-[0_10px_28px_rgba(34,197,94,0.35)] sm:h-[4.9rem] sm:w-[4.9rem]">
+              <div className="grid h-24 w-24 place-items-center rounded-full border border-white/15 bg-[#0B1322]/85 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md">
+                <div className="grid h-[4.9rem] w-[4.9rem] place-items-center rounded-full bg-[linear-gradient(135deg,#7CF5AF,#22C55E)] text-[#072012] shadow-[0_10px_28px_rgba(34,197,94,0.35)]">
                   <p className="text-center font-display font-black leading-none tracking-[-0.04em]">
-                    <CountUp value={heir.score} format={(n) => `${Math.round(n)}`} className="text-[1.65rem] sm:text-3xl" /><span className="text-[0.7rem] font-bold sm:text-sm"> %</span>
+                    <CountUp value={heir.score} format={(n) => `${Math.round(n)}`} className="text-3xl" /><span className="text-sm font-bold"> %</span>
                   </p>
                 </div>
               </div>
-              <p className="mt-2 text-center text-[0.52rem] font-bold uppercase tracking-[0.16em] text-fg/60 sm:mt-3 sm:text-[0.6rem] sm:tracking-[0.2em]">jeu en commun</p>
+              <p className="mt-3 text-center text-[0.6rem] font-bold uppercase tracking-[0.2em] text-fg/65">jeu en commun</p>
             </div>
           </div>
 
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-[#090F1C] via-[#090F1C]/78 to-transparent" />
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_120px_rgba(0,0,0,0.42)]" />
 
-          <div className="pointer-events-none absolute inset-x-4 bottom-0 z-30 pb-5 pt-3 sm:inset-x-10 sm:pb-10 lg:inset-x-12">
+          <div className="pointer-events-none absolute inset-x-10 bottom-0 z-30 pb-10 pt-3 lg:inset-x-12">
             <div className="max-w-3xl">
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.14em] text-fg/70 sm:text-[0.72rem] sm:tracking-[0.16em]">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-fg/70">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent" />La relève de {star.name}
               </p>
-              <h1 key={kid.id} className="is-in mt-4 text-[clamp(2.8rem,11vw,10.5rem)] font-black leading-[0.82] tracking-[-0.06em] text-fg sm:mt-5">
+              <h1 key={kid.id} className="is-in mt-5 text-[clamp(3.2rem,10.5vw,10.5rem)] font-black leading-[0.82] tracking-[-0.06em] text-fg">
                 <WipeLines lines={kid.name.includes(' ') ? [kid.name.slice(0, kid.name.indexOf(' ')), kid.name.slice(kid.name.indexOf(' ') + 1)] : [kid.name]} />
               </h1>
-              <p className="mt-3 max-w-[32rem] text-[0.82rem] font-medium text-muted sm:mt-4 sm:text-base">{[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(' · ')}</p>
+              <p className="mt-4 max-w-[32rem] text-base font-medium text-muted">{[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(' · ')}</p>
             </div>
-            <div className="mt-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 sm:mt-9 sm:gap-x-10 sm:gap-y-6">
-              <dl className="flex flex-wrap gap-x-8 gap-y-3 sm:gap-x-12">
+            <div className="mt-9 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+              <dl className="flex flex-wrap gap-x-12 gap-y-3">
                 <Fact value={heir.player.age ?? 0} unit="ans" label="au moment de la comparaison" />
                 {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher que ${star.name.split(' ').pop()}`} />}
               </dl>
