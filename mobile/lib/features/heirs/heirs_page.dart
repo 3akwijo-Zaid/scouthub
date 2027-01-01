@@ -430,10 +430,10 @@ class _TearPainter extends CustomPainter {
     _dashed(canvas, seam, stroke(Night.accent.withValues(alpha: 0.55), 1), 2, 5);
 
     final arc = Path()
-      ..moveTo(w * 0.16, h * 0.36)
-      ..quadraticBezierTo(w * 0.5, -h * 0.08, w * 0.8, h * 0.36);
-    canvas.drawPath(arc, stroke(Night.bg.withValues(alpha: 0.7), 6));
-    _dashed(canvas, arc, stroke(Night.accent.withValues(alpha: 0.8), 1.8), 3, 6);
+      ..moveTo(w * 0.18, h * 0.34)
+      ..cubicTo(w * 0.38, h * 0.10, w * 0.62, h * 0.10, w * 0.82, h * 0.34);
+    canvas.drawPath(arc, stroke(Night.bg.withValues(alpha: 0.55), 5));
+    canvas.drawPath(arc, stroke(Night.accent.withValues(alpha: 0.72), 1.2));
 
     // Chevrons crossing the tear toward the heir.
     final arrow = Paint()..color = Night.accent.withValues(alpha: 0.7);

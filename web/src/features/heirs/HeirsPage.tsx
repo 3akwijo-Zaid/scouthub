@@ -132,9 +132,9 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             <polyline points={SEAM_POINTS} fill="none" stroke="rgb(var(--sh-bg))" strokeWidth="7" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.92" />
             <polyline points={SEAM_POINTS} fill="none" stroke="rgb(var(--sh-line))" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity="0.9" />
             <polyline points={SEAM_POINTS} fill="none" stroke="rgb(var(--sh-accent))" strokeWidth="1" strokeLinejoin="round" strokeDasharray="2 5" vectorEffect="non-scaling-stroke" opacity="0.55" className="sh-dash" />
-            {/* One long arc star → heir, discontinued by the score badge at its apex. */}
-            <path d="M16 36 Q50 -8 80 36" fill="none" stroke="rgb(var(--sh-bg))" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.72" />
-            <path d="M16 36 Q50 -8 80 36" fill="none" stroke="rgb(var(--sh-accent))" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="3 6" vectorEffect="non-scaling-stroke" opacity="0.82" className="sh-dash" />
+            {/* One clean arc star → heir, passing above the score badge. */}
+            <path d="M18 34 C38 10 62 10 82 34" fill="none" stroke="rgb(var(--sh-bg))" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.55" />
+            <path d="M18 34 C38 10 62 10 82 34" fill="none" stroke="rgb(var(--sh-accent))" strokeWidth="1.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.72" />
           </svg>
 
           {/* Flow: chevrons crossing the tear toward the heir. */}
