@@ -44,18 +44,16 @@ class Watchlist extends ChangeNotifier {
     if (a.match != null) {
       final m = a.match!;
       final opp = m.opponent;
-      return switch (a.kind) {
-        'GOAL' => 'But contre $opp${m.minute != null ? ' (${m.minute}')' : ''}',
-        'YELLOW' => 'Carton jaune contre $opp${m.minute != null ? ' (${m.minute}')' : ''}',
-        'RED' => 'Carton rouge contre $opp${m.minute != null ? ' (${m.minute}')' : ''}',
-        _ => 'Nouveau match / alerte',
-      };
+      final min = m.minute != null ? " (${m.minute}')" : '';
+      if (a.kind == 'GOAL') return 'But contre $opp$min';
+      if (a.kind == 'YELLOW') return 'Carton jaune contre $opp$min';
+      if (a.kind == 'RED') return 'Carton rouge contre $opp$min';
+      return 'Nouveau match / alerte';
     }
-    return switch (a.kind) {
-      'VALUE_UP' => 'Valeur en hausse${a.changePct != null ? ' (${f.signed(a.changePct!)})' : ''}',
-      'VALUE_DOWN' => 'Valeur en baisse${a.changePct != null ? ' (${f.signed(a.changePct!)})' : ''}',
-      _ => 'Nouvelle alerte',
-    };
+    final pct = a.changePct != null ? ' (${f.signed(a.changePct!)})' : '';
+    if (a.kind == 'VALUE_UP') return 'Valeur en hausse$pct';
+    if (a.kind == 'VALUE_DOWN') return 'Valeur en baisse$pct';
+    return 'Nouvelle alerte';
   }
 
   void _read(List<dynamic> answer) {
