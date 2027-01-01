@@ -550,11 +550,23 @@ class _ResumeTab extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => context.push('/joueurs/${goals[i].playerId}'),
-                child: Row(children: [
-                  Expanded(child: Text(goals[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(14.5, weight: 650))),
-                  const SizedBox(width: 12),
-                  Text('${goals[i].minute}’', style: type(12.5, color: Night.muted)),
-                ]),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.025), borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    _Face(id: goals[i].playerId, name: goals[i].name, size: 40, radius: 13, ring: true),
+                    const SizedBox(width: 11),
+                    Expanded(child: Text(goals[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(14.5, weight: 650))),
+                    const SizedBox(width: 10),
+                    Crest(
+                      clubId: goals[i].clubId,
+                      name: f.club(goals[i].clubId == m.homeId ? m.home : m.away),
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Text('${goals[i].minute}’', style: type(12.5, color: Night.muted)),
+                  ]),
+                ),
               ),
             ),
           ]),

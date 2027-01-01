@@ -279,7 +279,21 @@ export function MatchPage() {
                   <ScorePill label={clubLabel(match.home)} value={over ? num(match.homeGoals) : '-'} />
                   <ScorePill label={clubLabel(match.away)} value={over ? num(match.awayGoals) : '-'} />
                 </div>
-                {events.filter(e=>e.kind==='GOAL').length > 0 && <div className="rounded-2xl border border-line/15 bg-white/[0.02] p-4"><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Buteurs</p><div className="mt-3 grid gap-2">{events.filter(e=>e.kind==='GOAL').map((e,i)=>(<Link key={i} to={`/players/${e.playerId}`} className="flex items-center justify-between gap-3 font-semibold hover:text-accent"><span>{e.playerName}</span><span className="text-note text-muted">{e.minute}’</span></Link>))}</div></div>}
+                {events.filter(e=>e.kind==='GOAL').length > 0 && (
+                  <div className="rounded-2xl border border-line/15 bg-white/[0.02] p-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Buteurs</p>
+                    <div className="mt-3 grid gap-2">
+                      {events.filter(e=>e.kind==='GOAL').map((e,i)=>(
+                        <Link key={i} to={`/players/${e.playerId}`} className="group flex items-center gap-3 rounded-xl bg-white/[0.025] px-2.5 py-2 transition-colors hover:bg-white/[0.07]">
+                          <PlayerPhoto id={e.playerId} name={e.playerName} size="sm" className="!h-10 !w-10 !rounded-xl ring-1 ring-white/15" />
+                          <span className="min-w-0 flex-1 truncate font-bold leading-tight group-hover:text-accent">{e.playerName}</span>
+                          <Crest clubId={e.clubId} className="h-5 w-5 rounded-md" />
+                          <span className="w-9 text-right text-note font-semibold tabular-nums text-muted">{e.minute}’</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </Section>
             <Section title="Infos match">
