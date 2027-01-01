@@ -90,14 +90,14 @@ export function buildZones(clusters: GalaxyCluster[], players: GalaxyPlayer[]): 
       dribblesP90: 'Dribbleurs',
     }
     const byMetricDef: Record<MetricKey, string> = {
-      goalsP90: 'Défenseurs buteurs',
-      assistsP90: 'Défenseurs créateurs',
-      xgP90: 'Défenseurs offensifs',
-      progPassesP90: 'Relanceurs défensifs',
-      progCarriesP90: 'Porteurs défensifs',
+      goalsP90: 'Arrières buteurs',
+      assistsP90: 'Arrières créateurs',
+      xgP90: 'Arrières offensifs',
+      progPassesP90: 'Relanceurs arrière',
+      progCarriesP90: 'Porteurs depuis l’arrière',
       tacklesP90: 'Stoppeurs',
-      interceptionsP90: 'Gardiens de ligne',
-      dribblesP90: 'Défenseurs dribbleurs',
+      interceptionsP90: 'Anticipateurs',
+      dribblesP90: 'Arrières dribbleurs',
     }
 
     const styleName = STYLES.find((s) => s.when(means, c.dominantPosition))?.name
