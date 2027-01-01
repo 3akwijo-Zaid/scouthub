@@ -46,7 +46,7 @@ function First({ first: f }: { first: FirstTime }) {
   const goal = f.kind === 'GOAL'
   const [photo, setPhoto] = useState<'wait' | 'ok' | 'none'>('wait')
   return (
-    <article className="group relative isolate flex h-[21rem] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-raised p-4 transition-colors duration-300 hover:bg-accent hover:text-bg">
+    <article className="group relative isolate flex h-[23rem] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-raised p-4 transition-colors duration-300 hover:bg-accent hover:text-bg">
       <span aria-hidden="true" className="absolute -right-2 -top-3 -z-10 font-display text-[9rem] font-black leading-none tracking-[-0.08em] text-fg/10 transition-colors duration-300 group-hover:text-bg/20">{f.age}</span>
       <span aria-hidden="true" className="absolute inset-x-0 top-5 bottom-[5.4rem] -z-10 flex items-start justify-center px-3">
         {photo !== 'ok' && <Shirt kit="empty-dark" className="mt-10 h-28 w-32 opacity-60" />}
