@@ -481,7 +481,6 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line.withValues(alpha: 0.14))),
     child: Row(children: [
       for (var i = 0; i < tabs.length; i++)
         Expanded(child: GestureDetector(
@@ -642,23 +641,17 @@ class _TimelineCard extends StatelessWidget {
                 : e.substitution
                     ? 'Changement'
                     : e.kind;
-    final Color border;
     List<Color>? gradient;
     Color? color;
     if (e.redCard) {
-      border = const Color(0xFFEF323C).withValues(alpha: 0.40);
       gradient = [const Color(0xFFEF323C).withValues(alpha: 0.16), const Color(0xFFEF323C).withValues(alpha: 0.04)];
     } else if (e.yellowCard) {
-      border = const Color(0xFFFACC15).withValues(alpha: 0.40);
       gradient = [const Color(0xFFFACC15).withValues(alpha: 0.16), const Color(0xFFFACC15).withValues(alpha: 0.04)];
     } else if (e.scoringPlay) {
-      border = Night.accent.withValues(alpha: 0.30);
       gradient = [Colors.white.withValues(alpha: 0.08), Colors.white.withValues(alpha: 0.02)];
     } else if (e.substitution) {
-      border = Night.line.withValues(alpha: 0.20);
       gradient = [Colors.white.withValues(alpha: 0.05), Colors.white.withValues(alpha: 0.01)];
     } else {
-      border = Night.line.withValues(alpha: 0.15);
       color = Colors.white.withValues(alpha: 0.02);
     }
 
@@ -666,7 +659,6 @@ class _TimelineCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
         color: color,
         gradient: gradient == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: gradient),
       ),
@@ -698,7 +690,6 @@ class _TimelineCard extends StatelessWidget {
             Expanded(child: Text(teamName, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(11.5, weight: 700, color: Night.muted))),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: Night.bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: Night.line.withValues(alpha: 0.20))),
               child: Text(e.clock.isEmpty ? '—' : e.clock, style: type(12, weight: 900, color: Night.muted)),
             ),
           ]),
@@ -904,7 +895,6 @@ class _TeamLineup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -1070,7 +1060,6 @@ class _LineupPlayer extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: muted ? 0.07 : 0.11)),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -1098,7 +1087,6 @@ class _LineupPlayer extends StatelessWidget {
                     child: Container(
                       constraints: const BoxConstraints(minWidth: 22),
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(color: Night.bg, borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white.withValues(alpha: 0.22))),
                       child: Text(slot.number!, textAlign: TextAlign.center, style: type(10, weight: 900)),
                     ),
                   ),
