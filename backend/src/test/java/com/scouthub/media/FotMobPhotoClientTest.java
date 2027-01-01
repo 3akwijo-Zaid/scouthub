@@ -172,6 +172,12 @@ class FotMobPhotoClientTest {
                   {"text":"Gabriel|795179","score":301081.0,"payload":{"id":"795179","isCoach":false,"teamName":"Arsenal"}},
                   {"text":"Gabriel Jesus|576165","score":300945.0,"payload":{"id":"576165","isCoach":false,"teamName":"Arsenal"}}]}]}""");
         assertEquals(795179L, FotMobPhotoClient.bestMatch(gabriel, "Gabriel Magalhães", "Arsenal FC"));
+
+        var esposito = json.readTree("""
+                {"squadMemberSuggest":[{"options":[
+                  {"text":"Francesco Esposito|1190222","score":301081.0,"payload":{"id":"1190222","isCoach":false,"teamName":"Pineto"}},
+                  {"text":"Francesco Pio Esposito|1367618","score":300945.0,"payload":{"id":"1367618","isCoach":false,"teamName":"Inter"}}]}]}""");
+        assertEquals(1367618L, FotMobPhotoClient.bestMatch(esposito, "Francesco Esposito", "Inter Milan"));
     }
 
     @Test

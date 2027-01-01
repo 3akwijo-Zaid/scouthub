@@ -133,27 +133,42 @@ public class FotMobPhotoClient {
         }
         List<Candidate> exact = candidates.stream().filter(c -> normalize(c.name).equals(wanted)).toList();
         if (!exact.isEmpty()) {
-            return choose(exact, club);
+            Long pick = choose(exact, club);
+            if (pick != null && exact.stream().anyMatch(c -> c.id() == pick && sameClub(c.team, club))) {
+                return pick;
+            }
+            // A same-club candidate with a slightly different name beats a wrong-club exact name.
+            Long better = chooseFromAlternatives(candidates, wanted, club);
+            if (better != null && candidates.stream().anyMatch(c -> c.id() == better && sameClub(c.team, club))) {
+                return better;
+            }
+            return pick;
         }
+
+        return chooseFromAlternatives(candidates, wanted, club);
+    }
+
+    private static Long chooseFromAlternatives(List<Candidate> candidates, String wanted, String club) {
+        Long fallback = null;
 
         // Same tokens in another order: "Hee-chan Hwang" / "Hwang Hee-Chan".
         List<Candidate> permuted = candidates.stream().filter(c -> permutedName(normalize(c.name), wanted)).toList();
-        if (!permuted.isEmpty()) {
-            return choose(permuted, club);
-        }
+        Long pick = pickOrFallback(permuted, club);
+        if (isSameClubPick(permuted, pick, club)) return pick;
+        if (fallback == null) fallback = pick;
 
         // Same person with extra civil names or a mononym: "Alisson" / "Alisson Becker",
         // "Bremer" / "Gleison Bremer", "Victor Boniface" / "Victor Okoh Boniface",
         // "Fiete Arp" / "Jann-Fiete Arp".
         List<Candidate> expanded = candidates.stream().filter(c -> expandedName(normalize(c.name), wanted)).toList();
-        if (!expanded.isEmpty()) {
-            return choose(expanded, club);
-        }
+        pick = pickOrFallback(expanded, club);
+        if (isSameClubPick(expanded, pick, club)) return pick;
+        if (fallback == null) fallback = pick;
 
         List<Candidate> close = candidates.stream().filter(c -> closeName(normalize(c.name), wanted)).toList();
-        if (!close.isEmpty()) {
-            return choose(close, club);
-        }
+        pick = pickOrFallback(close, club);
+        if (isSameClubPick(close, pick, club)) return pick;
+        if (fallback == null) fallback = pick;
 
         // Nickname or shorter form, used on the surname-only fallback query:
         // "Dani Vivian" / "Daniel Vivian", "Tino Livramento" / "Valentino Livramento",
@@ -163,28 +178,37 @@ public class FotMobPhotoClient {
             return sameSurname(candidateName, wanted)
                     && (compatibleFirstName(candidateName, wanted) || sameClub(c.team, club));
         }).toList();
-        if (!nickname.isEmpty()) {
-            return choose(nickname, club);
-        }
+        pick = pickOrFallback(nickname, club);
+        if (isSameClubPick(nickname, pick, club)) return pick;
+        if (fallback == null) fallback = pick;
 
         // Our data has the civil name, FotMob keeps the mononym: "Dakonam Djené" / "Djené".
         List<Candidate> shortened = candidates.stream().filter(c -> {
             String candidateName = normalize(c.name);
             return shortenedName(candidateName, wanted) && sameClub(c.team, club);
         }).toList();
-        if (!shortened.isEmpty()) {
-            return choose(shortened, club);
-        }
+        pick = pickOrFallback(shortened, club);
+        if (isSameClubPick(shortened, pick, club)) return pick;
+        if (fallback == null) fallback = pick;
 
         // FotMob uses the first name alone: "Gabriel Magalhães" / "Gabriel", "Rodrigo Hernández" / "Rodri".
         List<Candidate> givenMononym = candidates.stream().filter(c -> {
             String candidateName = normalize(c.name);
             return mononymName(candidateName, wanted) && sameClub(c.team, club);
         }).toList();
-        if (!givenMononym.isEmpty()) {
-            return choose(givenMononym, club);
-        }
-        return null;
+        pick = pickOrFallback(givenMononym, club);
+        if (isSameClubPick(givenMononym, pick, club)) return pick;
+        if (fallback == null) fallback = pick;
+
+        return fallback;
+    }
+
+    private static Long pickOrFallback(List<Candidate> matches, String club) {
+        return matches.isEmpty() ? null : choose(matches, club);
+    }
+
+    private static boolean isSameClubPick(List<Candidate> matches, Long pick, String club) {
+        return pick != null && matches.stream().anyMatch(c -> c.id() == pick && sameClub(c.team, club));
     }
 
     private static boolean permutedName(String candidate, String wanted) {
