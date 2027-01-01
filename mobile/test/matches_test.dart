@@ -72,20 +72,20 @@ void main() {
     await open(tester, '/joueurs/${id('talent')}');
     await tester.scrollTo(find.text('Son histoire'));
     expect(find.text('De 1 minute contre Tottenham à 97 contre Aston Villa.'), findsOneWidget);
-    expect(find.textContaining('Premier but. 97 min'), findsOneWidget);
+    expect(find.textContaining('97 min contre Aston Villa'), findsOneWidget);
     await tester.scrollTo(find.textContaining('Une barre par match joué')); // above the button at the bottom
     await tester.drag(find.byType(ListView).first, const Offset(0, -160));
     await tester.settle();
     final bars = tester.getRect(find.bySemanticsLabel('Temps de jeu match après match'));
     await tester.tapAt(bars.centerLeft + const Offset(4, 0));
     await tester.pump();
-    expect(find.textContaining('Première apparition. 1 min'), findsOneWidget);
+    expect(find.textContaining('1 min contre Tottenham'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a thrown ball goes in on the sign-in page', (tester) async {
     await open(tester, '/', loggedIn: false);
-    expect(find.text('est à vous.'), findsOneWidget);
+    expect(find.text('Bon retour.'), findsOneWidget);
     await tester.play(100);
     final pitch = tester.getRect(find.byType(BallPitch));
     await tester.tapAt(pitch.center);
@@ -119,6 +119,6 @@ void main() {
     final team = AlertItem.fromJson({'id': 3, 'club': 'Liverpool FC', 'kind': 'RESULT', 'createdAt': '2026-12-31T00:00:00Z', 'read': false});
     expect(team.playerId, isNull);
     expect(team.moment, isFalse);
-    expect(firstTimes([for (final m in storyOf()) PlayerMatch.fromJson(m)]).values, ['Premier but', 'Premier match entier', 'Première apparition']);
+    expect(firstTimes([for (final m in storyOf()) PlayerMatch.fromJson(m)]), isEmpty);
   });
 }

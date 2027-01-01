@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,7 +30,7 @@ class _Summary {
       events: list('events', _Event.fromJson),
       venueName: v?['name'] as String?,
       venueCity: v?['city'] as String?,
-      attendance: (v?['attendance'] as num?)?.toInt(),
+      attendance: (j['attendance'] as num?)?.toInt() ?? (v?['attendance'] as num?)?.toInt(),
     );
   }
 }
@@ -47,20 +49,21 @@ class _Lineup {
 }
 
 class _Slot {
-  const _Slot({required this.name, this.id, this.internalId, this.jersey, this.pos});
+  const _Slot({required this.name, this.id, this.internalId, this.number, this.pos});
   final String name;
   final int? id, internalId;
-  final String? jersey, pos;
+  final String? number, pos;
   factory _Slot.fromJson(Json j) {
     final p = j['player'] as Json? ?? const {};
-    return _Slot(name: (p['name'] ?? '') as String, id: (p['id'] as num?)?.toInt(), internalId: (p['internalId'] as num?)?.toInt(), jersey: (p['jersey'] as String?)?.trim(), pos: (p['pos'] as String?)?.trim());
+    final number = p['number'] ?? p['jersey'];
+    return _Slot(name: (p['name'] ?? '') as String, id: (p['id'] as num?)?.toInt(), internalId: (p['internalId'] as num?)?.toInt(), number: number?.toString().trim(), pos: (p['pos'] as String?)?.trim());
   }
 }
 
 class _Stat {
-  const _Stat({required this.name, required this.home, required this.away});
-  final String name, home, away;
-  factory _Stat.fromJson(Json j) => _Stat(name: (j['name'] ?? '') as String, home: '${j['home'] ?? ''}', away: '${j['away'] ?? ''}');
+  const _Stat({required this.key, required this.name, required this.home, required this.away});
+  final String key, name, home, away;
+  factory _Stat.fromJson(Json j) => _Stat(key: (j['key'] ?? '') as String, name: (j['name'] ?? '') as String, home: '${j['home'] ?? ''}', away: '${j['away'] ?? ''}');
 }
 
 class _Event {
@@ -121,6 +124,12 @@ class _MatchPageState extends State<MatchPage> {
   );
 }
 
+String _when(MatchInfo m) {
+  final day = m.day.year > 2000 ? f.nearDay(m.day) : 'Date à confirmer';
+  if (m.kickoff == null) return '$day, heure à confirmer';
+  return '$day à ${f.hour(m.kickoff!)}';
+}
+
 class _Body extends StatefulWidget {
   const _Body({required this.data, required this.reload});
   final _Data data;
@@ -142,77 +151,50 @@ class _BodyState extends State<_Body> {
     final awayGoals = goals.where((e) => e.clubId == m.awayId).toList();
     final timeline = s?.events ?? const <_Event>[];
     final local = m.events;
-    const tabs = ['Résumé', 'Temps forts', 'Compos', 'Stats'];
+    const tabs = ['Résumé', 'Temps forts', 'Compositions', 'Stats'];
+    final league = f.league(m.league ?? '');
+    final lead = [
+      if (league.isNotEmpty) '$league${m.matchday != null ? ', journée ${m.matchday}' : ''}',
+      _when(m),
+    ].join(' · ');
 
     return RefreshIndicator(
       onRefresh: widget.reload,
       color: Night.accent,
       backgroundColor: Night.raised,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 28 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(16, 6, 16, 28 + MediaQuery.paddingOf(context).bottom),
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: IconButton(
-              onPressed: () => context.canPop() ? context.pop() : context.go('/matchs'),
-              icon: const Icon(Icons.arrow_back_rounded, color: Night.fg),
-              style: IconButton.styleFrom(backgroundColor: Night.raised, minimumSize: const Size(44, 44)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            [f.league(m.league ?? ''), if (m.day.year > 2000) f.nearDay(m.day), if (m.kickoff != null) 'à ${f.hour(m.kickoff!)}'].where((e) => e.isNotEmpty).join(' · '),
-            style: type(12.5, color: Night.muted, weight: 600),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
-            decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(24)),
-            child: Column(children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _team(context, m.homeId, m.home)),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Column(children: [
-                    Text(over ? '${m.homeGoals} – ${m.awayGoals}' : (m.kickoff == null ? 'vs' : f.hour(m.kickoff!)), style: display(over ? 42 : 28, width: 110)),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: Night.bg.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(999)),
-                      child: Text(over ? 'Terminé' : 'À venir', style: type(11.5, color: Night.muted, weight: 700)),
-                    ),
-                  ]),
-                ),
-                Expanded(child: _team(context, m.awayId, m.away)),
-              ]),
-              if (homeGoals.isNotEmpty || awayGoals.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: _goalList(context, homeGoals, alignRight: true)),
-                  const SizedBox(width: 18),
-                  Expanded(child: _goalList(context, awayGoals, alignRight: false)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => context.canPop() ? context.pop() : context.go('/matchs'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.arrow_back_rounded, size: 18, color: Night.muted),
+                  const SizedBox(width: 4),
+                  Text('Matchs', style: type(13.5, weight: 600, color: Night.muted)),
                 ]),
-              ],
-            ]),
-          ),
-          if (s?.venueName != null) Padding(
-            padding: const EdgeInsets.only(top: 12, left: 4, right: 4),
-            child: Text(
-              [s!.venueName!, if (s.venueCity != null) s.venueCity!, if (s.attendance != null) '${s.attendance} spectateurs'].join(' · '),
-              style: type(12.5, color: Night.muted),
-              textAlign: TextAlign.center,
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
+          Text('${f.club(m.home)} – ${f.club(m.away)}', style: display(30, width: 106).copyWith(height: 1.02)),
+          const SizedBox(height: 8),
+          Text(lead, style: type(14, color: Night.muted, height: 1.4)),
+          const SizedBox(height: 20),
+          _Hero(match: m, summary: s, over: over, homeGoals: homeGoals, awayGoals: awayGoals),
+          const SizedBox(height: 24),
           _Tabs(tabs: tabs, selected: _tab, onSelect: (i) => setState(() => _tab = i)),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),
             child: KeyedSubtree(
               key: ValueKey(_tab),
               child: switch (_tab) {
-                0 => _ResumeTab(match: m, summary: s),
+                0 => _ResumeTab(match: m, summary: s, over: over),
                 1 => _EventsTab(match: m, timeline: timeline, local: local),
                 2 => _LineupsTab(summary: s),
                 _ => _StatsTab(summary: s),
@@ -223,33 +205,127 @@ class _BodyState extends State<_Body> {
       ),
     );
   }
+}
 
-  Widget _team(BuildContext context, int id, String name) => InkWell(
-    borderRadius: BorderRadius.circular(16),
-    onTap: () => context.push('/clubs/$id?nom=${Uri.encodeQueryComponent(name)}'),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Column(children: [
-        Crest(clubId: id, name: f.club(name), size: 54),
-        const SizedBox(height: 10),
-        Text(f.club(name), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: type(15, weight: 800, height: 1.2)),
-      ]),
-    ),
-  );
+class _Hero extends StatelessWidget {
+  const _Hero({required this.match, required this.summary, required this.over, required this.homeGoals, required this.awayGoals});
+  final MatchInfo match;
+  final _Summary? summary;
+  final bool over;
+  final List<MatchEvent> homeGoals, awayGoals;
 
-  Widget _goalList(BuildContext context, List<MatchEvent> goals, {required bool alignRight}) => Column(
-    crossAxisAlignment: alignRight ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-    children: [
-      for (final g in goals)
-        GestureDetector(
-          onTap: () => context.push('/joueurs/${g.playerId}'),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text('${g.name.split(' ').last} ${g.minute}’', textAlign: alignRight ? TextAlign.right : TextAlign.left, style: type(12.5, color: Night.muted, weight: 600)),
-          ),
+  @override
+  Widget build(BuildContext context) {
+    final m = match, s = summary;
+    final venue = s?.venueName;
+    final city = s?.venueCity;
+    final attendance = s?.attendance;
+    final status = over ? 'Terminé' : (m.kickoff != null ? 'Coup d’envoi' : 'Horaire à confirmer');
+    final meta = <String>[
+      if (f.league(m.league ?? '').isNotEmpty) f.league(m.league ?? ''),
+      if (m.matchday != null) 'Journée ${m.matchday}',
+      if (venue != null && venue.isNotEmpty) '$venue${city != null && city.isNotEmpty ? ', $city' : ''}',
+      if (attendance != null && attendance > 0) '${f.thousands(attendance)} spectateurs',
+    ];
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Night.line.withValues(alpha: 0.20)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white.withValues(alpha: 0.06), Colors.white.withValues(alpha: 0.01)],
         ),
-    ],
-  );
+      ),
+      child: Column(children: [
+        Row(children: [
+          Expanded(child: _HeroTeam(id: m.homeId, name: m.home, home: true)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(children: [
+              Text(over ? '${m.homeGoals} – ${m.awayGoals}' : 'vs', style: display(over ? 46 : 36, width: 112).copyWith(height: 0.95)),
+              const SizedBox(height: 8),
+              Text(status.toUpperCase(), textAlign: TextAlign.center, style: type(10.5, weight: 700, color: Night.muted, spacing: 1.6)),
+            ]),
+          ),
+          Expanded(child: _HeroTeam(id: m.awayId, name: m.away, home: false)),
+        ]),
+        if (homeGoals.isNotEmpty || awayGoals.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: _Scorers(goals: homeGoals, alignRight: true)),
+            const SizedBox(width: 16),
+            Expanded(child: _Scorers(goals: awayGoals, alignRight: false)),
+          ]),
+        ],
+        if (meta.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 6, children: [
+            for (final item in meta) Text(item, style: type(12.5, color: Night.muted)),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+class _HeroTeam extends StatelessWidget {
+  const _HeroTeam({required this.id, required this.name, required this.home});
+  final int id;
+  final String name;
+  final bool home;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.push('/clubs/$id?nom=${Uri.encodeQueryComponent(name)}'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: home ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Crest(clubId: id, name: f.club(name), size: 48),
+          const SizedBox(height: 8),
+          Text(
+            f.club(name),
+            textAlign: home ? TextAlign.right : TextAlign.left,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: type(15, weight: 860, height: 1.05, spacing: -0.3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Scorers extends StatelessWidget {
+  const _Scorers({required this.goals, required this.alignRight});
+  final List<MatchEvent> goals;
+  final bool alignRight;
+
+  @override
+  Widget build(BuildContext context) {
+    if (goals.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: alignRight ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        for (final g in goals)
+          GestureDetector(
+            onTap: () => context.push('/joueurs/${g.playerId}'),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (!alignRight) ...[Text('${g.minute}’', style: type(12, color: Night.muted)), const SizedBox(width: 6)],
+                Flexible(child: Text(g.name.split(' ').last, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(13.5, weight: 600, color: Night.muted))),
+                if (alignRight) ...[const SizedBox(width: 6), Text('${g.minute}’', style: type(12, color: Night.muted))],
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _Tabs extends StatelessWidget {
@@ -260,7 +336,7 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(16)),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line.withValues(alpha: 0.14))),
     child: Row(children: [
       for (var i = 0; i < tabs.length; i++)
         Expanded(child: GestureDetector(
@@ -269,100 +345,107 @@ class _Tabs extends StatelessWidget {
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
             decoration: BoxDecoration(color: selected == i ? Night.bg : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-            child: Text(tabs[i], textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(12.5, weight: 800, color: selected == i ? Night.fg : Night.muted)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(tabs[i], maxLines: 1, style: type(12.5, weight: 800, color: selected == i ? Night.fg : Night.muted)),
+            ),
           ),
         )),
     ]),
   );
 }
 
-class _ResumeTab extends StatelessWidget {
-  const _ResumeTab({required this.match, required this.summary});
-  final MatchInfo match;
-  final _Summary? summary;
-
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
   @override
-  Widget build(BuildContext context) {
-    final m = match;
-    final s = summary;
-    final over = m.played;
-    final localGoals = m.events.where((e) => e.kind == 'GOAL').length;
-    final goals = s?.events.where((e) => e.scoringPlay).length ?? localGoals;
-    final totalShots = _statValue(s, 'Total Shots');
-    final possessionHome = _statValue(s, 'Possession');
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Expanded(child: _Metric('Score', over ? '${m.homeGoals} – ${m.awayGoals}' : 'À venir')),
-        const SizedBox(width: 10),
-        Expanded(child: _Metric('Buts', '$goals')),
-      ]),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: _Metric('Tirs', totalShots ?? '—')),
-        const SizedBox(width: 10),
-        Expanded(child: _Metric('Possession', possessionHome != null ? '$possessionHome%' : '—')),
-      ]),
-      const SizedBox(height: 18),
-      Text('Infos match', style: type(15, weight: 800)),
-      const SizedBox(height: 10),
-      _infoCard([
-        _Info('Compétition', f.league(m.league ?? '')),
-        _Info('Date', m.day.year > 2000 ? f.nearDay(m.day) : 'À confirmer'),
-        _Info('Coup d’envoi', m.kickoff == null ? 'À confirmer' : f.hour(m.kickoff!)),
-        _Info('Statut', over ? 'Terminé' : 'À venir'),
-        if (s?.venueName != null) _Info('Stade', s!.venueName!),
-        if (s?.venueCity != null) _Info('Ville', s!.venueCity!),
-        if (s?.attendance != null) _Info('Affluence', '${s!.attendance}'),
-      ]),
-    ]);
-  }
-
-  static String? _statValue(_Summary? s, String name) {
-    if (s == null) return null;
-    for (final st in s.stats) {
-      if (st.name.toLowerCase() == name.toLowerCase()) return st.home;
-    }
-    return null;
-  }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric(this.label, this.value);
-  final String label, value;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(18)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: type(12, color: Night.muted, weight: 700)),
-      const SizedBox(height: 8),
-      Text(value, style: display(30, width: 110)),
-    ]),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(text, style: type(20, weight: 760, spacing: -0.4)),
   );
 }
 
-class _Info {
-  const _Info(this.label, this.value);
-  final String label, value;
+class _ResumeTab extends StatelessWidget {
+  const _ResumeTab({required this.match, required this.summary, required this.over});
+  final MatchInfo match;
+  final _Summary? summary;
+  final bool over;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = match, s = summary;
+    final goals = m.events.where((e) => e.kind == 'GOAL').toList();
+    final venue = s?.venueName, city = s?.venueCity, attendance = s?.attendance;
+    final infos = <(String, String)>[
+      ('Championnat', f.league(m.league ?? '')),
+      if (m.matchday != null) ('Journée', '${m.matchday}'),
+      ('Date', _when(m)),
+      if (venue != null && venue.isNotEmpty) ('Stade', '$venue${city != null && city.isNotEmpty ? ', $city' : ''}'),
+      if (attendance != null && attendance > 0) ('Affluence', f.thousands(attendance)),
+      ('Statut', over ? 'Terminé' : 'À venir'),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const _SectionTitle('Le match'),
+      Row(children: [
+        Expanded(child: _ScorePill(label: f.club(m.home), value: over ? '${m.homeGoals}' : '-')),
+        const SizedBox(width: 12),
+        Expanded(child: _ScorePill(label: f.club(m.away), value: over ? '${m.awayGoals}' : '-')),
+      ]),
+      if (goals.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.02)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('BUTEURS', style: type(11, weight: 600, color: Night.muted, spacing: 1.7)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < goals.length; i++) Padding(
+              padding: EdgeInsets.only(bottom: i == goals.length - 1 ? 0 : 8),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.push('/joueurs/${goals[i].playerId}'),
+                child: Row(children: [
+                  Expanded(child: Text(goals[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(14.5, weight: 650))),
+                  const SizedBox(width: 12),
+                  Text('${goals[i].minute}’', style: type(12.5, color: Night.muted)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 28),
+      const _SectionTitle('Infos match'),
+      for (var i = 0; i < infos.length; i++) Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Container(
+          padding: const EdgeInsets.only(bottom: 10, top: 2),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Night.line.withValues(alpha: 0.15)))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Text(infos[i].$1, style: type(14, color: Night.muted)),
+            const SizedBox(width: 16),
+            Expanded(child: Text(infos[i].$2, textAlign: TextAlign.right, style: type(14, weight: 600))),
+          ]),
+        ),
+      ),
+    ]);
+  }
 }
 
-Widget _infoCard(List<_Info> items) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-  decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(18)),
-  child: Column(children: [
-    for (var i = 0; i < items.length; i++) ...[
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(children: [
-          Expanded(child: Text(items[i].label, style: type(14, color: Night.muted))),
-          const SizedBox(width: 12),
-          Flexible(child: Text(items[i].value, textAlign: TextAlign.right, style: type(14, weight: 650))),
-        ]),
-      ),
-      if (i != items.length - 1) Container(height: 1, color: Night.line.withValues(alpha: 0.10)),
-    ],
-  ]),
-);
+class _ScorePill extends StatelessWidget {
+  const _ScorePill({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.03)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: type(10.5, weight: 600, color: Night.muted, spacing: 1.5)),
+      const SizedBox(height: 8),
+      Text(value, style: display(44, width: 112).copyWith(height: 0.95)),
+    ]),
+  );
+}
 
 class _EventsTab extends StatelessWidget {
   const _EventsTab({required this.match, required this.timeline, required this.local});
@@ -394,92 +477,229 @@ class _EventsTab extends StatelessWidget {
       );
     }
     return Column(children: [
-      for (final e in events) Padding(padding: const EdgeInsets.only(bottom: 10), child: _EventCard(event: e, match: match)),
+      for (var i = 0; i < events.length; i++) Padding(padding: EdgeInsets.only(bottom: i == events.length - 1 ? 0 : 14), child: _TimelineCard(event: events[i], match: match)),
     ]);
   }
 }
 
-class _EventCard extends StatelessWidget {
-  const _EventCard({required this.event, required this.match});
+class _TimelineCard extends StatelessWidget {
+  const _TimelineCard({required this.event, required this.match});
   final _Event event;
   final MatchInfo match;
 
   @override
   Widget build(BuildContext context) {
     final e = event;
-    final isHome = e.side == 'home';
-    final teamName = isHome ? f.club(match.home) : e.side == 'away' ? f.club(match.away) : '';
-    final tone = e.redCard
-        ? const Color(0xFFEF4444)
+    final teamName = e.side == 'home' ? f.club(match.home) : e.side == 'away' ? f.club(match.away) : '';
+    final label = e.redCard
+        ? 'Carton rouge'
         : e.yellowCard
-            ? const Color(0xFFFACC15)
+            ? 'Carton jaune'
             : e.scoringPlay
-                ? Night.accent
-                : const Color(0xFF8FB0F5);
-
-    final icon = e.scoringPlay
-        ? const BallIcon(size: 18)
-        : e.redCard || e.yellowCard
-            ? Container(width: 12, height: 16, decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(2)))
-            : Icon(e.substitution ? Icons.swap_horiz_rounded : Icons.sports, size: 18, color: tone);
-
-    final title = e.scoringPlay
-        ? (e.ownGoal ? 'But contre son camp' : 'But')
-        : e.redCard
-            ? 'Carton rouge'
-            : e.yellowCard
-                ? 'Carton jaune'
+                ? (e.ownGoal ? 'But contre son camp' : 'But')
                 : e.substitution
                     ? 'Changement'
                     : e.kind;
+    final Color border;
+    final List<Color>? gradient;
+    Color? color;
+    if (e.redCard) {
+      border = const Color(0xFFEF323C).withValues(alpha: 0.40);
+      gradient = [const Color(0xFFEF323C).withValues(alpha: 0.16), const Color(0xFFEF323C).withValues(alpha: 0.04)];
+    } else if (e.yellowCard) {
+      border = const Color(0xFFFACC15).withValues(alpha: 0.40);
+      gradient = [const Color(0xFFFACC15).withValues(alpha: 0.16), const Color(0xFFFACC15).withValues(alpha: 0.04)];
+    } else if (e.scoringPlay) {
+      border = Night.accent.withValues(alpha: 0.30);
+      gradient = [Colors.white.withValues(alpha: 0.08), Colors.white.withValues(alpha: 0.02)];
+    } else if (e.substitution) {
+      border = Night.line.withValues(alpha: 0.20);
+      gradient = [Colors.white.withValues(alpha: 0.05), Colors.white.withValues(alpha: 0.01)];
+    } else {
+      border = Night.line.withValues(alpha: 0.15);
+      color = Colors.white.withValues(alpha: 0.02);
+    }
 
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(18)),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
+        color: color,
+        gradient: gradient == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: gradient),
+      ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-          child: Center(child: icon),
-        ),
-        const SizedBox(width: 12),
+        _EventAvatar(event: e),
+        const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(e.clock.isEmpty ? '—' : e.clock, style: type(12.5, weight: 800, color: tone)),
-            if (teamName.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Expanded(child: Text(teamName, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(12, color: Night.muted))),
-            ],
+            _EventIcon(event: e),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label.toUpperCase(), style: type(10.5, weight: 900, color: e.scoringPlay ? Night.accent : Night.muted, spacing: 1.7))),
             if (e.scoringPlay && e.homeScore != null && e.awayScore != null)
-              Text('${e.homeScore}-${e.awayScore}', style: type(13, weight: 900)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(999)),
+                child: Text('${e.homeScore} – ${e.awayScore}', style: type(14.5, weight: 900, spacing: -0.2)),
+              ),
           ]),
-          const SizedBox(height: 4),
-          Text(title, style: type(12, color: Night.muted, weight: 700)),
           const SizedBox(height: 6),
-          if (e.substitution) ...[
-            _person(context, name: e.playerIn, id: e.playerInId, leading: 'Entre : ', strong: true),
-            const SizedBox(height: 4),
-            _person(context, name: e.playerOut, id: e.playerOutId, leading: 'Sort : ', muted: true),
-          ] else
-            _person(context, name: e.player ?? e.text, id: e.playerId, strong: true, suffix: e.ownGoal ? ' (CSC)' : null),
-          if (!e.substitution && e.text != null && e.text!.trim().isNotEmpty && e.text!.trim() != (e.player ?? '').trim())
-            Padding(padding: const EdgeInsets.only(top: 4), child: Text(e.text!, style: type(12.5, color: Night.muted, height: 1.35))),
+          _EventTitle(event: e),
+          if (e.text != null && e.text!.trim().isNotEmpty)
+            Padding(padding: const EdgeInsets.only(top: 10), child: Text(e.text!.trim(), style: type(14, color: Night.muted, height: 1.5))),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Text(teamName, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(11.5, color: Night.muted))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: Night.bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: Night.line.withValues(alpha: 0.20))),
+              child: Text(e.clock.isEmpty ? '—' : e.clock, style: type(12, weight: 900, color: Night.muted)),
+            ),
+          ]),
         ])),
-        const SizedBox(width: 8),
-        if (isHome)
-          const Icon(Icons.circle, size: 8, color: Night.fg)
-        else if (e.side == 'away')
-          const Icon(Icons.circle_outlined, size: 8, color: Night.muted),
       ]),
     );
   }
+}
 
-  Widget _person(BuildContext context, {String? name, int? id, String leading = '', bool strong = false, bool muted = false, String? suffix}) {
-    final label = '$leading${(name == null || name.isEmpty) ? 'Joueur' : name}${suffix ?? ''}';
-    final style = type(14.5, weight: strong ? 800 : 600, color: muted ? Night.muted : Night.fg, height: 1.25);
-    if (id == null) return Text(label, style: style);
-    return GestureDetector(onTap: () => context.push('/joueurs/$id'), child: Text(label, style: style));
+class _EventAvatar extends StatelessWidget {
+  const _EventAvatar({required this.event});
+  final _Event event;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = event;
+    if (e.substitution) {
+      return SizedBox(width: 80, height: 52, child: Stack(children: [
+        Positioned(left: 0, child: _Face(id: e.playerInId, name: e.playerIn ?? '?', size: 52, ring: true)),
+        Positioned(left: 28, child: _Face(id: e.playerOutId, name: e.playerOut ?? '?', size: 52, muted: true, ring: true)),
+      ]));
+    }
+    if (e.playerId != null || (e.player ?? '').isNotEmpty) {
+      return _Face(id: e.playerId, name: e.player ?? '?', size: 52);
+    }
+    return Container(
+      width: 52,
+      height: 52,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(16)),
+      child: Text('•', style: type(18, weight: 900, color: Night.muted)),
+    );
+  }
+}
+
+class _EventIcon extends StatelessWidget {
+  const _EventIcon({required this.event});
+  final _Event event;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = event;
+    Widget? inner;
+    if (e.redCard || e.yellowCard) {
+      inner = Container(width: 12, height: 16, decoration: BoxDecoration(color: e.redCard ? const Color(0xFFEF323C) : const Color(0xFFFACC15), borderRadius: BorderRadius.circular(2)));
+    } else if (e.scoringPlay) {
+      inner = const BallIcon(size: 18);
+    } else if (e.substitution) {
+      inner = const Icon(Icons.swap_horiz_rounded, size: 18, color: Night.fg);
+    } else {
+      inner = Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: Night.fg.withValues(alpha: 0.4)));
+    }
+    final bg = e.redCard
+        ? const Color(0xFFEF323C).withValues(alpha: 0.20)
+        : e.yellowCard
+            ? const Color(0xFFFACC15).withValues(alpha: 0.20)
+            : e.scoringPlay || e.substitution
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.06);
+    return Container(width: 28, height: 28, alignment: Alignment.center, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)), child: inner);
+  }
+}
+
+class _EventTitle extends StatelessWidget {
+  const _EventTitle({required this.event});
+  final _Event event;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = event;
+    if (e.substitution) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text('IN', style: type(11.5, weight: 900, color: const Color(0xFF34D399))),
+          const SizedBox(width: 7),
+          Flexible(child: _PlayerLink(id: e.playerInId, name: (e.playerIn ?? '').isEmpty ? 'Entrant' : e.playerIn!, style: type(19, weight: 900, height: 1.15, spacing: -0.4))),
+        ]),
+        const SizedBox(height: 4),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text('OUT', style: type(11.5, weight: 900, color: const Color(0xFFF87171).withValues(alpha: 0.8))),
+          const SizedBox(width: 7),
+          Flexible(child: _PlayerLink(id: e.playerOutId, name: (e.playerOut ?? '').isEmpty ? 'Sortant' : e.playerOut!, style: type(16, weight: 600, color: Night.muted))),
+        ]),
+      ]);
+    }
+    final name = (e.player ?? '').isEmpty ? e.kind : e.player!;
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.end, children: [
+      _PlayerLink(id: e.playerId, name: name, style: type(21, weight: 900, height: 1.1, spacing: -0.4)),
+      if (e.ownGoal) Padding(padding: const EdgeInsets.only(left: 8, bottom: 1), child: Text('(CSC)', style: type(13, weight: 600, color: Night.muted))),
+    ]);
+  }
+}
+
+class _PlayerLink extends StatelessWidget {
+  const _PlayerLink({required this.id, required this.name, required this.style});
+  final int? id;
+  final String name;
+  final TextStyle style;
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(name, style: style);
+    if (id == null) return text;
+    return GestureDetector(onTap: () => context.push('/joueurs/$id'), child: text);
+  }
+}
+
+class _Face extends StatelessWidget {
+  const _Face({required this.id, required this.name, this.size = 52, this.muted = false, this.radius = 16, this.ring = false});
+  final int? id;
+  final String name;
+  final double size, radius;
+  final bool muted, ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final rounded = BorderRadius.circular(radius);
+    Widget fallback() => Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: muted ? 0.04 : 0.08), borderRadius: rounded),
+      child: Text(name.trim().isEmpty ? '?' : name.trim()[0], style: type(size * 0.30, weight: 900, color: muted ? Night.muted.withValues(alpha: 0.7) : Night.muted)),
+    );
+    Widget face = id == null
+        ? fallback()
+        : ClipRRect(
+            borderRadius: rounded,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: FutureBuilder(
+                future: Services.of(context).pictures.photo(id!),
+                builder: (context, photo) => photo.data == null
+                    ? fallback()
+                    : Image.memory(photo.data!, width: size, height: size, fit: BoxFit.cover, alignment: const Alignment(0, -0.7), gaplessPlayback: true, errorBuilder: (_, _, _) => fallback()),
+              ),
+            ),
+          );
+    if (muted) face = Opacity(opacity: 0.55, child: face);
+    if (ring) {
+      face = Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(color: Night.bg, borderRadius: BorderRadius.circular(radius + 2)),
+        child: face,
+      );
+    }
+    return face;
   }
 }
 
@@ -491,10 +711,10 @@ class _LineupsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final teams = summary?.lineups ?? const <_Lineup>[];
     if (teams.isEmpty) {
-      return Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Compositions indisponibles pour ce match.', style: type(15, color: Night.muted), textAlign: TextAlign.center)));
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Compositions indisponibles.', style: type(15, color: Night.muted), textAlign: TextAlign.center)));
     }
     return Column(children: [
-      for (final t in teams) Padding(padding: const EdgeInsets.only(bottom: 14), child: _TeamLineup(team: t)),
+      for (var i = 0; i < teams.length; i++) Padding(padding: EdgeInsets.only(bottom: i == teams.length - 1 ? 0 : 28), child: _TeamLineup(team: teams[i])),
     ]);
   }
 }
@@ -504,70 +724,99 @@ class _TeamLineup extends StatelessWidget {
   final _Lineup team;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(20)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          if (team.teamId != null) Crest(clubId: team.teamId!, name: team.teamName, size: 34) else const SizedBox(width: 34, height: 34),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(team.teamName, style: type(17, weight: 850)),
-            if (team.formation != null) Text('Formation ${team.formation}', style: type(12.5, color: Night.muted)),
-          ])),
-        ]),
-        const SizedBox(height: 14),
-        Text('Titulaires', style: type(12, color: Night.muted, weight: 800)),
-        const SizedBox(height: 8),
-        for (final p in team.startXI) _PlayerRow(slot: p),
-        if (team.substitutes.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Remplaçants', style: type(12, color: Night.muted, weight: 800)),
-          const SizedBox(height: 8),
-          for (final p in team.substitutes) _PlayerRow(slot: p, muted: true),
-        ],
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Container(
+      padding: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Night.line.withValues(alpha: 0.20)))),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('COMPOSITION', style: type(11.5, weight: 600, color: Night.muted, spacing: 1.5)),
+          const SizedBox(height: 4),
+          Text(team.teamName, style: type(24, weight: 900, height: 1.02, spacing: -0.7)),
+        ])),
+        if (team.formation != null && team.formation!.isNotEmpty) Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: Night.line.withValues(alpha: 0.30))),
+          child: Text(team.formation!, style: type(12, weight: 600, color: Night.muted)),
+        ),
       ]),
-    );
-  }
+    ),
+    const SizedBox(height: 16),
+    for (final p in team.startXI) _LineupPlayer(slot: p),
+    if (team.substitutes.isNotEmpty) ...[
+      const SizedBox(height: 16),
+      Text('BANC', style: type(11.5, weight: 600, color: Night.muted, spacing: 1.5)),
+      const SizedBox(height: 10),
+      for (final p in team.substitutes) _LineupPlayer(slot: p, muted: true),
+    ],
+  ]);
 }
 
-class _PlayerRow extends StatelessWidget {
-  const _PlayerRow({required this.slot, this.muted = false});
+Map<String, String> _positionLabels = const {
+  'gk': 'Gardien', 'g': 'Gardien', 'goalkeeper': 'Gardien',
+  'rb': 'Latéral droit', 'lb': 'Latéral gauche',
+  'cb': 'Défenseur central', 'rcb': 'Défenseur central', 'lcb': 'Défenseur central',
+  'rwb': 'Piston droit', 'lwb': 'Piston gauche', 'wb': 'Piston',
+  'cdm': 'Milieu défensif', 'dm': 'Milieu défensif', 'defensive midfield': 'Milieu défensif',
+  'cm': 'Milieu central', 'central midfield': 'Milieu central',
+  'cam': 'Milieu offensif', 'am': 'Milieu offensif', 'attacking midfield': 'Milieu offensif',
+  'rm': 'Milieu droit', 'lm': 'Milieu gauche',
+  'rw': 'Ailier droit', 'lw': 'Ailier gauche',
+  'st': 'Avant-centre', 'cf': 'Avant-centre', 'centre-forward': 'Avant-centre', 'striker': 'Avant-centre',
+  'fw': 'Attaquant', 'f': 'Attaquant', 'forward': 'Attaquant',
+  'df': 'Défenseur', 'd': 'Défenseur', 'defender': 'Défenseur',
+  'mf': 'Milieu', 'm': 'Milieu', 'midfield': 'Milieu', 'midfielder': 'Milieu',
+};
+
+String _positionLabel(String? pos) {
+  final raw = (pos ?? '').trim();
+  if (raw.isEmpty) return '';
+  final key = raw.toLowerCase().replaceAll('.', '');
+  return _positionLabels[key] ?? f.role(raw);
+}
+
+class _LineupPlayer extends StatelessWidget {
+  const _LineupPlayer({required this.slot, this.muted = false});
   final _Slot slot;
   final bool muted;
 
   @override
   Widget build(BuildContext context) {
-    final row = Container(
+    final pos = _positionLabel(slot.pos);
+    final sub = pos.isNotEmpty ? pos : (muted ? 'Remplaçant' : 'Titulaire');
+    final inner = Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(color: Night.bg.withValues(alpha: muted ? 0.25 : 0.45), borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Night.line.withValues(alpha: 0.10))),
       child: Row(children: [
-        SizedBox(
-          width: 28,
-          child: Text(slot.jersey?.isNotEmpty == true ? slot.jersey! : '—', style: type(12.5, weight: 800, color: Night.muted)),
-        ),
+        Stack(clipBehavior: Clip.none, children: [
+          _Face(id: slot.internalId, name: slot.name, size: 44, radius: 12, muted: muted),
+          if (slot.number != null && slot.number!.isNotEmpty)
+            Positioned(
+              right: -4,
+              bottom: -4,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(color: Night.bg, borderRadius: BorderRadius.circular(6), border: Border.all(color: Night.line.withValues(alpha: 0.30))),
+                child: Text(slot.number!, textAlign: TextAlign.center, style: type(10, weight: 900)),
+              ),
+            ),
+        ]),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(slot.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(16, weight: 900, height: 1.1, spacing: -0.2, color: muted ? Night.muted : Night.fg)),
+          const SizedBox(height: 2),
+          Text(sub, style: type(12, color: Night.muted)),
+        ])),
         if (slot.internalId != null) ...[
-          Avatar(face: (id: slot.internalId, name: slot.name), size: 30),
-          const SizedBox(width: 10),
-        ] else
-          const SizedBox(width: 40),
-        Expanded(child: Text(slot.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(14.5, weight: 750, color: muted ? Night.muted : Night.fg))),
-        if (slot.pos != null && slot.pos!.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(999)),
-            child: Text(slot.pos!, style: type(10.5, color: Night.muted, weight: 700)),
-          ),
-        if (slot.internalId != null) ...[
-          const SizedBox(width: 6),
-          const Icon(Icons.chevron_right_rounded, size: 18, color: Night.muted),
+          const SizedBox(width: 8),
+          Text('Voir', style: type(12, color: Night.muted)),
         ],
       ]),
     );
-    if (slot.internalId == null) return row;
-    return InkWell(borderRadius: BorderRadius.circular(14), onTap: () => context.push('/joueurs/${slot.internalId}'), child: row);
+    if (slot.internalId == null) return inner;
+    return InkWell(borderRadius: BorderRadius.circular(14), onTap: () => context.push('/joueurs/${slot.internalId}'), child: inner);
   }
 }
 
@@ -579,15 +828,15 @@ class _StatsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final stats = summary?.stats ?? const <_Stat>[];
     if (stats.isEmpty) {
-      return Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Statistiques indisponibles pour ce match.', style: type(15, color: Night.muted), textAlign: TextAlign.center)));
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Statistiques indisponibles.', style: type(15, color: Night.muted), textAlign: TextAlign.center)));
     }
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(20)),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.02)),
       child: Column(children: [
         for (var i = 0; i < stats.length; i++) ...[
           _StatRow(stat: stats[i]),
-          if (i != stats.length - 1) const SizedBox(height: 14),
+          if (i != stats.length - 1) const SizedBox(height: 22),
         ],
       ]),
     );
@@ -605,35 +854,84 @@ class _StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final home = _parse(stat.home);
-    final away = _parse(stat.away);
-    final total = home + away;
-    final homeRatio = total == 0 ? 0.5 : (home / total).clamp(0.0, 1.0);
-    final awayRatio = 1 - homeRatio;
-    final homeWins = home > away;
-    final awayWins = away > home;
-    return Column(children: [
-      Row(children: [
-        SizedBox(width: 44, child: Text(stat.home, style: type(14, weight: 800, color: homeWins ? Night.fg : Night.muted))),
-        Expanded(child: Text(stat.name, textAlign: TextAlign.center, style: type(13, color: Night.muted, weight: 600))),
-        SizedBox(width: 44, child: Text(stat.away, textAlign: TextAlign.right, style: type(14, weight: 800, color: awayWins ? Night.fg : Night.muted))),
-      ]),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(child: _bar(homeRatio, alignRight: true, active: homeWins)),
-        const SizedBox(width: 8),
-        Expanded(child: _bar(awayRatio, alignRight: false, active: awayWins)),
-      ]),
+    final h = _parse(stat.home), a = _parse(stat.away);
+    final total = h + a;
+    final hp = total == 0 ? 50.0 : (h / total * 100).clamp(0.0, 100.0);
+    final homeWins = h > a, awayWins = a > h;
+    final value = type(23, weight: 900, spacing: -0.7);
+    return Row(children: [
+      SizedBox(width: 58, child: Text(stat.home, textAlign: TextAlign.right, style: value.copyWith(color: homeWins ? Night.fg : Night.muted))),
+      const SizedBox(width: 14),
+      Expanded(child: Column(children: [
+        Text(_statLabel(stat).toUpperCase(), textAlign: TextAlign.center, style: type(11, weight: 600, color: Night.muted, spacing: 1.6)),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 10,
+            child: Row(children: [
+              if (hp > 0) Expanded(flex: math.max(1, (hp * 100).round()), child: Container(color: homeWins ? Night.fg : Night.fg.withValues(alpha: 0.35))),
+              if (hp < 100) Expanded(flex: math.max(1, ((100 - hp) * 100).round()), child: Container(color: awayWins ? Night.accent : Night.accent.withValues(alpha: 0.35))),
+            ]),
+          ),
+        ),
+      ])),
+      const SizedBox(width: 14),
+      SizedBox(width: 58, child: Text(stat.away, style: value.copyWith(color: awayWins ? Night.fg : Night.muted))),
     ]);
   }
+}
 
-  Widget _bar(double value, {required bool alignRight, required bool active}) => Container(
-    height: 7,
-    decoration: BoxDecoration(color: Night.bg.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(999)),
-    alignment: alignRight ? Alignment.centerRight : Alignment.centerLeft,
-    child: FractionallySizedBox(
-      widthFactor: value.clamp(0.0, 1.0),
-      child: Container(decoration: BoxDecoration(color: active ? Night.accent : Night.line.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(999))),
-    ),
-  );
+const _statLabels = <String, String>{
+  'appearances': 'Apparitions',
+  'foulscommitted': 'Fautes commises',
+  'fouls': 'Fautes',
+  'woncorners': 'Corners obtenus',
+  'corners': 'Corners',
+  'goalassists': 'Passes décisives',
+  'assists': 'Passes décisives',
+  'possessionpct': 'Possession',
+  'possession': 'Possession',
+  'shotassists': 'Passes clés',
+  'shotsontarget': 'Tirs cadrés',
+  'totalshots': 'Tirs',
+  'shots': 'Tirs',
+  'shotsblocked': 'Tirs contrés',
+  'totalgoals': 'Buts',
+  'goals': 'Buts',
+  'saves': 'Arrêts',
+  'yellowcards': 'Cartons jaunes',
+  'redcards': 'Cartons rouges',
+  'offsides': 'Hors-jeu',
+  'wontackles': 'Tacles réussis',
+  'tackles': 'Tacles',
+  'interceptions': 'Interceptions',
+  'accuratepasses': 'Passes réussies',
+  'totalpasses': 'Passes',
+  'passes': 'Passes',
+  'passpct': 'Précision des passes',
+  'passaccuracy': 'Précision des passes',
+  'crosses': 'Centres',
+  'duelswon': 'Duels gagnés',
+  'duels': 'Duels',
+  'aerialduelswon': 'Duels aériens gagnés',
+  'bigchancescreated': 'Grosses occasions créées',
+  'bigchancesmissed': 'Grosses occasions manquées',
+  'blocks': 'Contres défensifs',
+  'clearances': 'Dégagements',
+  'recoveries': 'Ballons récupérés',
+  'dribbleswon': 'Dribbles réussis',
+};
+
+String _normKey(String value) => value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+String _statLabel(_Stat stat) {
+  final key = _normKey(stat.key), name = _normKey(stat.name);
+  final mapped = _statLabels[key] ?? _statLabels[name];
+  if (mapped != null) return mapped;
+  final source = stat.name.trim().isNotEmpty && stat.name.trim() != stat.key.trim() ? stat.name.trim() : stat.key.trim();
+  if (source.isEmpty) return 'Statistique';
+  final spaced = source.replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}').replaceAll(RegExp(r'[_-]+'), ' ').trim();
+  if (spaced.isEmpty) return source;
+  return spaced[0].toUpperCase() + spaced.substring(1);
 }

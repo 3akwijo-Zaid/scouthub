@@ -29,6 +29,45 @@ public class LineupService {
     private static final Map<String, String> LEAGUES = Map.of(
             "GB1", "eng.1", "ES1", "esp.1", "IT1", "ita.1", "L1", "ger.1", "FR1", "fra.1");
     private static final java.util.Set<String> STOP = java.util.Set.of("fc", "cf", "sc", "ac", "ss", "rc", "us", "afc", "ssc", "sv");
+    private static final java.util.Map<String, String> STAT_LABELS = java.util.Map.ofEntries(
+            java.util.Map.entry("appearances", "Apparitions"),
+            java.util.Map.entry("foulscommitted", "Fautes commises"),
+            java.util.Map.entry("fouls", "Fautes"),
+            java.util.Map.entry("woncorners", "Corners obtenus"),
+            java.util.Map.entry("corners", "Corners"),
+            java.util.Map.entry("goalassists", "Passes décisives"),
+            java.util.Map.entry("assists", "Passes décisives"),
+            java.util.Map.entry("possessionpct", "Possession"),
+            java.util.Map.entry("possession", "Possession"),
+            java.util.Map.entry("shotassists", "Passes clés"),
+            java.util.Map.entry("shotsontarget", "Tirs cadrés"),
+            java.util.Map.entry("totalshots", "Tirs"),
+            java.util.Map.entry("shots", "Tirs"),
+            java.util.Map.entry("shotsblocked", "Tirs contrés"),
+            java.util.Map.entry("totalgoals", "Buts"),
+            java.util.Map.entry("goals", "Buts"),
+            java.util.Map.entry("saves", "Arrêts"),
+            java.util.Map.entry("yellowcards", "Cartons jaunes"),
+            java.util.Map.entry("redcards", "Cartons rouges"),
+            java.util.Map.entry("offsides", "Hors-jeu"),
+            java.util.Map.entry("wontackles", "Tacles réussis"),
+            java.util.Map.entry("tackles", "Tacles"),
+            java.util.Map.entry("interceptions", "Interceptions"),
+            java.util.Map.entry("accuratepasses", "Passes réussies"),
+            java.util.Map.entry("totalpasses", "Passes"),
+            java.util.Map.entry("passes", "Passes"),
+            java.util.Map.entry("passpct", "Précision des passes"),
+            java.util.Map.entry("passaccuracy", "Précision des passes"),
+            java.util.Map.entry("crosses", "Centres"),
+            java.util.Map.entry("duelswon", "Duels gagnés"),
+            java.util.Map.entry("duels", "Duels"),
+            java.util.Map.entry("aerialduelswon", "Duels aériens gagnés"),
+            java.util.Map.entry("bigchancescreated", "Grosses occasions créées"),
+            java.util.Map.entry("bigchancesmissed", "Grosses occasions manquées"),
+            java.util.Map.entry("blocks", "Contres défensifs"),
+            java.util.Map.entry("clearances", "Dégagements"),
+            java.util.Map.entry("recoveries", "Ballons récupérés"),
+            java.util.Map.entry("dribbleswon", "Dribbles réussis"));
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -45,9 +84,15 @@ public class LineupService {
                 Map.of("id", matchId), (rs, i) -> rs.getString(1)).stream().findFirst();
         if (cached.isPresent()) {
             JsonNode node = read(cached.get());
-            if (node.isObject() && node.has("lineups")) return node;
+            if (node.isObject() && node.has("lineups")) {
+                normalizeStats(node);
+                return node;
+            }
             // legacy cached array
-            return json.createObjectNode().set("lineups", node);
+            ObjectNode wrapped = json.createObjectNode();
+            wrapped.set("lineups", node);
+            normalizeStats(wrapped);
+            return wrapped;
         }
 
         MatchRow match = jdbc.query("""
@@ -384,12 +429,40 @@ public class LineupService {
         }
         for (var e : map.entrySet()) {
             ObjectNode row = out.addObject();
-            row.put("name", e.getValue()[3]);
+            row.put("name", statLabel(e.getKey(), e.getValue()[3]));
             row.put("key", e.getKey());
             row.put("home", e.getValue()[0]);
             row.put("away", e.getValue()[1]);
         }
         return out;
+    }
+
+    /** Turns the raw provider keys (possessionPct, foulsCommitted…) into the labels the site shows. */
+    private void normalizeStats(JsonNode payload) {
+        JsonNode stats = payload.path("stats");
+        if (!stats.isArray()) return;
+        for (JsonNode row : stats) {
+            if (row instanceof ObjectNode o) {
+                String key = o.path("key").asText(o.path("name").asText(""));
+                String name = o.path("name").asText("");
+                o.put("name", statLabel(key, name));
+            }
+        }
+    }
+
+    private String statLabel(String key, String name) {
+        String label = STAT_LABELS.get(statKey(key));
+        if (label == null) label = STAT_LABELS.get(statKey(name));
+        if (label != null) return label;
+        String source = name == null || name.isBlank() || name.equals(key) ? key : name;
+        if (source == null || source.isBlank()) return "Statistique";
+        String spaced = source.replaceAll("([a-z0-9])([A-Z])", "$1 $2").replaceAll("[_-]+", " ").trim();
+        if (spaced.isEmpty()) return source;
+        return spaced.substring(0, 1).toUpperCase(Locale.ROOT) + spaced.substring(1);
+    }
+
+    private String statKey(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 
     private int parseInt(String s) { try { return Integer.parseInt(s.trim()); } catch (Exception e) { return 0; } }

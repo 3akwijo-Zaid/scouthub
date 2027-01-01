@@ -24,14 +24,14 @@ void main() {
       b.server.answers['GET /dashboards/leagues/GB1'] = (200, league);
       b.server.answers['GET /dashboards/clubs/281'] = (200, clubFigures());
     });
-    double top(String name) => tester.getTopLeft(find.text(name)).dy;
-    expect(top('Manchester City'), lessThan(top('Arsenal')));
+    double top(int club) => tester.getTopLeft(find.byKey(ValueKey(club))).dy;
+    expect(top(281), lessThan(top(11)));
     await tester.tap(find.text('Les plus jeunes'));
     await tester.settle();
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Les plus chers'));
     await tester.settle();
-    await tester.tap(find.text('Manchester City'));
+    await tester.tap(find.byKey(const ValueKey(281)));
     await tester.settle();
     expect(find.text('Voir le onze'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -256,13 +256,13 @@ enum Priority {
 class MatchInfo {
   const MatchInfo({
     required this.id, required this.homeId, required this.home, required this.awayId, required this.away, required this.day,
-    this.homeGoals, this.awayGoals, this.kickoff, this.atHome = true, this.minute, this.league, this.mine = false, this.events = const [],
+    this.homeGoals, this.awayGoals, this.kickoff, this.atHome = true, this.minute, this.league, this.matchday, this.mine = false, this.events = const [],
   });
 
   factory MatchInfo.fromJson(Json j) => MatchInfo(
     id: _i(j['id'])!, homeId: _i(j['homeClubId'])!, home: j['home'] as String, awayId: _i(j['awayClubId'])!, away: j['away'] as String,
     day: DateTime.parse(j['day'] as String), homeGoals: _i(j['homeGoals']), awayGoals: _i(j['awayGoals']), kickoff: DateTime.tryParse(j['kickoff'] as String? ?? '')?.toLocal(),
-    atHome: j['atHome'] as bool? ?? true, minute: _i(j['minute']), league: j['league'] as String?, mine: j['mine'] as bool? ?? false,
+    atHome: j['atHome'] as bool? ?? true, minute: _i(j['minute']), league: j['league'] as String?, matchday: _i(j['matchday']), mine: j['mine'] as bool? ?? false,
     events: [for (final e in j['events'] as List? ?? const []) MatchEvent.fromJson(e as Json)],
   );
 
@@ -276,6 +276,7 @@ class MatchInfo {
   final bool atHome;
   final int? minute;
   final String? league;
+  final int? matchday;
 
   /// A team or a player the reader follows is in it.
   final bool mine;
