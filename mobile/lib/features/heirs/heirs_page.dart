@@ -511,7 +511,7 @@ class _RelayHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const Positioned(left: 22, top: 26, child: _SideLabel('LA STAR', color: Color(0xFFAEC7FF))),
+                            const Positioned(left: 22, top: 20, child: _SideLabel('LA STAR', color: Color(0xFFAEC7FF))),
                           ]),
                         ),
                       ),
@@ -533,14 +533,14 @@ class _RelayHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Positioned(right: 22, top: 26, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
+                            Positioned(right: 22, top: 20, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
                           ]),
                         ),
                       ),
                       const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _SplitDividerPainter()))),
                       if (starFront) ...[kidFigure, starFigure] else ...[starFigure, kidFigure],
                       Positioned(
-                        top: 28, left: 0, right: 0,
+                        top: 18, left: 0, right: 0,
                         child: IgnorePointer(
                           child: Center(
                             child: Container(
