@@ -952,7 +952,7 @@ class _TeamLineup extends StatelessWidget {
                   Text(f.club(team.teamName), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(25, width: 110).copyWith(height: 1.0)),
                 ])),
                 if (team.formation != null && team.formation!.isNotEmpty)
-                  Text(team.formation!, style: display(17, width: 104, color: accent).copyWith(spacing: 0.4)),
+                  Text(team.formation!, style: display(17, width: 104, color: accent).copyWith(letterSpacing: 0.4)),
               ]),
               const SizedBox(height: 16),
               for (final role in const ['GK', 'DEF', 'MID', 'ATT'])
