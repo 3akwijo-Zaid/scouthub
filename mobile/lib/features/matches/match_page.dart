@@ -6,7 +6,6 @@ import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/ball.dart';
 import '../../shared/cut_out.dart';
-import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
@@ -511,7 +510,7 @@ class _TeamLineup extends StatelessWidget {
       decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          if (team.teamId != null) Crest(clubId: team.teamId, name: team.teamName, size: 34) else const SizedBox(width: 34, height: 34),
+          if (team.teamId != null) Crest(clubId: team.teamId!, name: team.teamName, size: 34) else const SizedBox(width: 34, height: 34),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(team.teamName, style: type(17, weight: 850)),
@@ -600,7 +599,7 @@ class _StatRow extends StatelessWidget {
   final _Stat stat;
 
   double _parse(String v) {
-    final m = RegExp(r'[\d.]+').firstMatch(v.replace(',', '.'));
+    final m = RegExp(r'[\d.]+').firstMatch(v.replaceAll(',', '.'));
     return double.tryParse(m?.group(0) ?? '') ?? 0;
   }
 

@@ -1,10 +1,10 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/api_client.dart';
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/halftone.dart';
@@ -428,8 +428,8 @@ class _PercentileDuel extends StatelessWidget {
             double x(double v) => (v.clamp(0, 100) / 100) * c.maxWidth;
             return Stack(clipBehavior: Clip.none, children: [
               Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(99)))),
-              Positioned(left: x(a) - 5, top: 0, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: const Color(0xFF8FB0F5), shape: BoxShape.circle, border: Border.all(color: Night.bg, width: 1.5)))),
-              Positioned(left: x(b) - 5, top: 0, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: Night.accent, shape: BoxShape.circle, border: Border.all(color: Night.bg, width: 1.5)))),
+              Positioned(left: x(a) - 5.0, top: 0, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: const Color(0xFF8FB0F5), shape: BoxShape.circle, border: Border.all(color: Night.bg, width: 1.5)))),
+              Positioned(left: x(b) - 5.0, top: 0, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: Night.accent, shape: BoxShape.circle, border: Border.all(color: Night.bg, width: 1.5)))),
             ]);
           }),
         ),
