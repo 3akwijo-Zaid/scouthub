@@ -128,7 +128,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
               spot="bottom-0 right-[-1%] aspect-[3/4] h-[90%]"
               onToggle={() => setStarFront(false)} />
 
-            <div className="pointer-events-none absolute left-1/2 top-5 z-40 -translate-x-1/2">
+            <div className="pointer-events-none absolute left-1/2 top-5 z-10 -translate-x-1/2">
               <div className="grid place-items-center">
                 <div className="grid h-[4rem] w-[4rem] place-items-center rounded-full border border-white/15 bg-[#0B1322]/85 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md">
                   <div className="grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full bg-[linear-gradient(135deg,#7CF5AF,#22C55E)] text-[#072012]">
@@ -189,7 +189,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             spot="bottom-0 right-[7%] aspect-[3/4] h-[112%]"
             onToggle={() => setStarFront(false)} />
 
-          <div className="pointer-events-none absolute left-1/2 top-10 z-40 -translate-x-1/2">
+          <div className="pointer-events-none absolute left-1/2 top-10 z-10 -translate-x-1/2">
             <div className="grid place-items-center">
               <div className="grid h-24 w-24 place-items-center rounded-full border border-white/15 bg-[#0B1322]/85 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md">
                 <div className="grid h-[4.9rem] w-[4.9rem] place-items-center rounded-full bg-[linear-gradient(135deg,#7CF5AF,#22C55E)] text-[#072012] shadow-[0_10px_28px_rgba(34,197,94,0.35)]">
