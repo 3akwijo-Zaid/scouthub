@@ -54,7 +54,7 @@ function First({ first: f }: { first: FirstTime }) {
   return (
     <article className="group relative isolate flex h-[23rem] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-raised p-4 transition-colors duration-300 hover:bg-accent hover:text-bg">
       <span aria-hidden="true" className="absolute -right-2 -top-3 -z-10 font-display text-[9rem] font-black leading-none tracking-[-0.08em] text-fg/10 transition-colors duration-300 group-hover:text-bg/20">{f.age}</span>
-      <span aria-hidden="true" className="absolute inset-x-0 top-5 bottom-[4.2rem] -z-10 flex items-start justify-center px-3">
+      <span aria-hidden="true" className="absolute inset-x-0 top-5 bottom-[3.2rem] -z-10 flex items-start justify-center px-3">
         {photo !== 'ok' && <Shirt kit="empty-dark" className="mt-10 h-28 w-32 opacity-60" />}
         {photo !== 'none' && <img src={photoUrl(f.playerId)} alt="" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setPhoto('ok')} onError={() => setPhoto('none')}
           className={cx('max-h-full w-auto max-w-full object-contain object-top [mask-image:linear-gradient(to_bottom,black_78%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_78%,transparent_100%)] transition-[transform,opacity] duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]', photo !== 'ok' && 'opacity-0')} />}
