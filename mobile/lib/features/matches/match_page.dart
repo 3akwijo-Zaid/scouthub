@@ -591,7 +591,7 @@ class _ScorePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.03)),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: Colors.white.withValues(alpha: 0.03)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: type(10.5, weight: 600, color: Night.muted, spacing: 1.5)),
       const SizedBox(height: 8),
