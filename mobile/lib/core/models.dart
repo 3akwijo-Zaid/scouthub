@@ -89,7 +89,7 @@ class Twin {
 }
 
 class TwinResult {
-  const TwinResult({required this.target, required this.profile, required this.strengths, required this.peers, this.twins = const []});
+  const TwinResult({required this.target, required this.profile, required this.strengths, required this.peers, this.twins = const [], this.candidates = 0, this.poolSize = 0, this.setAside = 0});
 
   factory TwinResult.fromJson(Json j) => TwinResult(
     target: Player.fromJson(j['target'] as Json),
@@ -97,12 +97,18 @@ class TwinResult {
     strengths: [for (final s in j['strengths'] as List? ?? const []) s as String],
     peers: j['peers'] as String? ?? '',
     twins: [for (final t in j['twins'] as List? ?? const []) Twin.fromJson(t as Json)],
+    candidates: _i(j['candidates']) ?? 0,
+    poolSize: _i(j['poolSize']) ?? 0,
+    setAside: _i(j['setAside']) ?? 0,
   );
 
   final Player target;
   final List<Metric> profile;
   final List<String> strengths;
   final String peers;
+  final int candidates;
+  final int poolSize;
+  final int setAside;
 
   /// Everyone who passes the filters, best first.
   final List<Twin> twins;
