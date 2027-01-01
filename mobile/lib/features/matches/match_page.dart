@@ -838,11 +838,11 @@ class _Face extends StatelessWidget {
   }
 }
 
-const Map<String, ({Color bar, Color tint, Color border, Color text, String label})> _roleStyles = {
-  'GK': (bar: Color(0xFFFBBF24), tint: Color(0x26FBBF24), border: Color(0x66FBBF24), text: Color(0xFFFDE68A), label: 'Gardien'),
-  'DEF': (bar: Color(0xFF38BDF8), tint: Color(0x2638BDF8), border: Color(0x6638BDF8), text: Color(0xFFBAE6FD), label: 'Défenseurs'),
-  'MID': (bar: Color(0xFF34D399), tint: Color(0x2634D399), border: Color(0x6634D399), text: Color(0xFFA7F3D0), label: 'Milieux'),
-  'ATT': (bar: Color(0xFFFB7185), tint: Color(0x26FB7185), border: Color(0x66FB7185), text: Color(0xFFFDA4AF), label: 'Attaquants'),
+const Map<String, ({Color bar, Color text, String label})> _roleStyles = {
+  'GK': (bar: Color(0xFFFBBF24), text: Color(0xFFFDE68A), label: 'Gardien'),
+  'DEF': (bar: Color(0xFF38BDF8), text: Color(0xFFBAE6FD), label: 'Défenseurs'),
+  'MID': (bar: Color(0xFF34D399), text: Color(0xFFA7F3D0), label: 'Milieux'),
+  'ATT': (bar: Color(0xFFFB7185), text: Color(0xFFFDA4AF), label: 'Attaquants'),
 };
 
 String _roleKey(String? pos) {
@@ -939,11 +939,8 @@ class _TeamLineup extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(f.club(team.teamName), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(25, width: 110).copyWith(height: 1.0)),
                 ])),
-                if (team.formation != null && team.formation!.isNotEmpty) Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999), border: Border.all(color: accent.withValues(alpha: 0.45))),
-                  child: Text(team.formation!, style: type(11.5, weight: 900, color: accent, spacing: 0.4)),
-                ),
+                if (team.formation != null && team.formation!.isNotEmpty)
+                  Text(team.formation!, style: display(17, width: 104, color: accent).copyWith(spacing: 0.4)),
               ]),
               const SizedBox(height: 16),
               for (final role in const ['GK', 'DEF', 'MID', 'ATT'])
@@ -954,12 +951,10 @@ class _TeamLineup extends StatelessWidget {
                       Container(width: 6, height: 6, decoration: BoxDecoration(color: _roleStyles[role]!.bar, shape: BoxShape.circle)),
                       const SizedBox(width: 7),
                       Text(_roleStyles[role]!.label.toUpperCase(), style: type(10, weight: 900, color: Night.muted, spacing: 1.5)),
-                      const SizedBox(width: 7),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(999)),
-                        child: Text('${groups[role]!.length}', style: type(9, weight: 900, color: Night.muted)),
-                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Container(height: 1, color: Colors.white.withValues(alpha: 0.07))),
+                      const SizedBox(width: 8),
+                      Text('${groups[role]!.length}', style: type(10, weight: 900, color: Night.muted.withValues(alpha: 0.8))),
                     ]),
                   ),
                   for (final slot in groups[role]!) _LineupPlayer(slot: slot, marks: markers[_playerKey(slot)] ?? const []),
@@ -967,21 +962,13 @@ class _TeamLineup extends StatelessWidget {
               if (team.substitutes.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Row(children: [
-                  Container(
-                    width: 20,
-                    height: 20,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.06), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
-                    child: const Icon(Icons.add_rounded, size: 13, color: Night.muted),
-                  ),
+                  const Text('+', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Night.muted)),
                   const SizedBox(width: 7),
                   Text('BANC', style: type(10, weight: 900, color: Night.muted, spacing: 1.5)),
-                  const SizedBox(width: 7),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(999)),
-                    child: Text('${team.substitutes.length}', style: type(9, weight: 900, color: Night.muted)),
-                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Container(height: 1, color: Colors.white.withValues(alpha: 0.07))),
+                  const SizedBox(width: 8),
+                  Text('${team.substitutes.length}', style: type(10, weight: 900, color: Night.muted.withValues(alpha: 0.8))),
                 ]),
                 const SizedBox(height: 10),
                 for (final slot in team.substitutes) _LineupPlayer(slot: slot, marks: markers[_playerKey(slot)] ?? const [], muted: true),
@@ -994,40 +981,31 @@ class _TeamLineup extends StatelessWidget {
   }
 }
 
-const Map<String, String> _positionLabels = {
-  'gk': 'Gardien', 'g': 'Gardien', 'goalkeeper': 'Gardien',
-  'rb': 'Latéral droit', 'lb': 'Latéral gauche',
-  'cb': 'Défenseur central', 'rcb': 'Défenseur central', 'lcb': 'Défenseur central',
-  'cd-l': 'Défenseur central gauche', 'cd-r': 'Défenseur central droit', 'cd': 'Défenseur central',
-  'rwb': 'Piston droit', 'lwb': 'Piston gauche', 'wb': 'Piston',
-  'cdm': 'Milieu défensif', 'dm': 'Milieu défensif', 'defensive midfield': 'Milieu défensif',
-  'cm': 'Milieu central', 'central midfield': 'Milieu central', 'cm-l': 'Milieu gauche', 'cm-r': 'Milieu droit',
-  'cam': 'Milieu offensif', 'am': 'Milieu offensif', 'attacking midfield': 'Milieu offensif',
-  'am-l': 'Milieu offensif gauche', 'am-r': 'Milieu offensif droit',
-  'rm': 'Milieu droit', 'lm': 'Milieu gauche',
-  'rw': 'Ailier droit', 'lw': 'Ailier gauche',
-  'st': 'Avant-centre', 'cf': 'Avant-centre', 'centre-forward': 'Avant-centre', 'striker': 'Avant-centre',
-  'fw': 'Attaquant', 'f': 'Attaquant', 'forward': 'Attaquant',
-  'df': 'Défenseur', 'd': 'Défenseur', 'defender': 'Défenseur',
-  'mf': 'Milieu', 'm': 'Milieu', 'midfield': 'Milieu', 'midfielder': 'Milieu',
-  'sub': 'Remplaçant',
+const Map<String, String> _positionAcronyms = {
+  'g': 'G', 'gk': 'G', 'goalkeeper': 'G',
+  'rb': 'DD', 'lb': 'DG',
+  'cb': 'DC', 'rcb': 'DC', 'lcb': 'DC',
+  'cd-l': 'DCG', 'cd-r': 'DCD', 'cd': 'DC',
+  'rwb': 'PD', 'lwb': 'PG', 'wb': 'P',
+  'cdm': 'MDF', 'dm': 'MDF', 'defensive midfield': 'MDF',
+  'cm': 'MC', 'central midfield': 'MC', 'cm-l': 'MCG', 'cm-r': 'MCD',
+  'cam': 'MO', 'am': 'MO', 'attacking midfield': 'MO',
+  'am-l': 'MOG', 'am-r': 'MOD',
+  'rm': 'MD', 'lm': 'MG',
+  'rw': 'AD', 'lw': 'AG',
+  'st': 'AC', 'cf': 'AC', 'centre-forward': 'AC', 'striker': 'AC',
+  'fw': 'ATT', 'f': 'AC', 'forward': 'ATT',
+  'df': 'DEF', 'd': 'DEF', 'defender': 'DEF',
+  'mf': 'MIL', 'm': 'MIL', 'midfield': 'MIL', 'midfielder': 'MIL',
+  'sub': 'R',
 };
 
-String _positionLabel(String? pos) {
+String _positionAcronym(String? pos) {
   final raw = (pos ?? '').trim();
   if (raw.isEmpty) return '';
   final key = raw.toLowerCase().replaceAll('.', '');
-  return _positionLabels[key] ?? f.role(raw);
+  return _positionAcronyms[key] ?? raw.toUpperCase();
 }
-
-Widget _markPill({required Color color, required String label, required List<Widget> children}) => Semantics(
-  label: label,
-  child: Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999), border: Border.all(color: color.withValues(alpha: 0.42))),
-    child: Row(mainAxisSize: MainAxisSize.min, children: children),
-  ),
-);
 
 class _MarkChip extends StatelessWidget {
   const _MarkChip({required this.mark});
@@ -1036,33 +1014,42 @@ class _MarkChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final minute = _minuteLabel(mark.minute);
-    final text = Text(minute, style: type(10, weight: 900, color: Night.fg, height: 1));
-    Widget withGap(Widget icon, String label, Color color) => _markPill(
-      color: color,
+    final text = Text(minute, style: type(10, weight: 900, color: Night.fg.withValues(alpha: 0.9), height: 1));
+    Widget marker(Widget icon, String label, Color tint) => Semantics(
       label: label,
-      children: [icon, const SizedBox(width: 3), text],
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 16,
+          height: 16,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(4)),
+          child: icon,
+        ),
+        const SizedBox(width: 4),
+        text,
+      ]),
     );
-    if (mark.kind == 'goal') return withGap(const BallIcon(size: 13), 'But $minute', const Color(0xFF34D399));
-    if (mark.kind == 'own') return withGap(const BallIcon(size: 13), 'But contre son camp $minute', const Color(0xFFFB7185));
-    if (mark.kind == 'assist') return withGap(const ShoeIcon(size: 12, color: Color(0xFFBAE6FD)), 'Passe décisive $minute', const Color(0xFF38BDF8));
+    if (mark.kind == 'goal') return marker(const BallIcon(size: 11), 'But $minute', const Color(0xFF34D399).withValues(alpha: 0.26));
+    if (mark.kind == 'own') return marker(const BallIcon(size: 11), 'But contre son camp $minute', const Color(0xFFFB7185).withValues(alpha: 0.30));
+    if (mark.kind == 'assist') return marker(const ShoeIcon(size: 10, color: Color(0xFFBAE6FD)), 'Passe décisive $minute', const Color(0xFF38BDF8).withValues(alpha: 0.24));
     if (mark.kind == 'yellow') {
-      return withGap(
-        Container(width: 8, height: 12, decoration: BoxDecoration(color: const Color(0xFFFACC15), borderRadius: BorderRadius.circular(2), boxShadow: [BoxShadow(color: const Color(0xFFFACC15).withValues(alpha: 0.55), blurRadius: 7)])),
+      return marker(
+        Container(width: 6, height: 10, decoration: BoxDecoration(color: const Color(0xFFFACC15), borderRadius: BorderRadius.circular(1), boxShadow: [BoxShadow(color: const Color(0xFFFACC15).withValues(alpha: 0.55), blurRadius: 5)])),
         'Carton jaune $minute',
-        const Color(0xFFFACC15),
+        const Color(0xFFFACC15).withValues(alpha: 0.20),
       );
     }
     if (mark.kind == 'red') {
-      return withGap(
-        Container(width: 8, height: 12, decoration: BoxDecoration(color: const Color(0xFFF43F5E), borderRadius: BorderRadius.circular(2), boxShadow: [BoxShadow(color: const Color(0xFFF43F5E).withValues(alpha: 0.55), blurRadius: 7)])),
+      return marker(
+        Container(width: 6, height: 10, decoration: BoxDecoration(color: const Color(0xFFF43F5E), borderRadius: BorderRadius.circular(1), boxShadow: [BoxShadow(color: const Color(0xFFF43F5E).withValues(alpha: 0.55), blurRadius: 5)])),
         'Carton rouge $minute',
-        const Color(0xFFF43F5E),
+        const Color(0xFFF43F5E).withValues(alpha: 0.20),
       );
     }
     if (mark.kind == 'in') {
-      return withGap(const Icon(Icons.arrow_upward_rounded, size: 12, color: Color(0xFF34D399)), 'Entré à $minute', const Color(0xFF34D399));
+      return marker(const Icon(Icons.arrow_upward_rounded, size: 12, color: Color(0xFF34D399)), 'Entré à $minute', const Color(0xFF34D399).withValues(alpha: 0.22));
     }
-    return withGap(const Icon(Icons.arrow_downward_rounded, size: 12, color: Color(0xFFFB7185)), 'Sorti à $minute', const Color(0xFFFB7185));
+    return marker(const Icon(Icons.arrow_downward_rounded, size: 12, color: Color(0xFFFB7185)), 'Sorti à $minute', const Color(0xFFF43F5E).withValues(alpha: 0.20));
   }
 }
 
@@ -1076,7 +1063,7 @@ class _LineupPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final role = _roleKey(slot.pos);
     final style = _roleStyles[role]!;
-    final pos = _positionLabel(slot.pos);
+    final pos = _positionAcronym(slot.pos);
     final inner = Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
@@ -1122,13 +1109,9 @@ class _LineupPlayer extends StatelessWidget {
                 ]),
                 if (pos.isNotEmpty || marks.isNotEmpty) ...[
                   const SizedBox(height: 5),
-                  Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     if (pos.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(color: style.tint, borderRadius: BorderRadius.circular(999), border: Border.all(color: style.border)),
-                        child: Text(pos.toUpperCase(), style: type(8.5, weight: 900, color: style.text, spacing: 0.7)),
-                      ),
+                      Text(pos, style: type(10, weight: 900, color: style.text.withValues(alpha: muted ? 0.6 : 1), spacing: 1.1)),
                     for (final mark in marks) _MarkChip(mark: mark),
                   ]),
                 ],

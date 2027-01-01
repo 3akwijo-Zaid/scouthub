@@ -132,21 +132,26 @@ function localTimelineEvents(events: Match['events'], match: Match): MatchTimeli
   }))
 }
 
-const POSITION_LABELS: Record<string, string> = {
-  G: 'Gardien', GK: 'Gardien', GOALKEEPER: 'Gardien',
-  'CD-L': 'Défenseur central gauche', 'CD-R': 'Défenseur central droit', CB: 'Défenseur central', CD: 'Défenseur central',
-  LB: 'Latéral gauche', RB: 'Latéral droit', LWB: 'Piston gauche', RWB: 'Piston droit', WB: 'Piston',
-  DM: 'Milieu défensif', CDM: 'Milieu défensif', CM: 'Milieu central', 'CM-L': 'Milieu gauche', 'CM-R': 'Milieu droit',
-  AM: 'Milieu offensif', CAM: 'Milieu offensif', 'AM-L': 'Milieu offensif gauche', 'AM-R': 'Milieu offensif droit',
-  LM: 'Milieu gauche', RM: 'Milieu droit', M: 'Milieu', MF: 'Milieu',
-  F: 'Avant-centre', CF: 'Avant-centre', ST: 'Avant-centre', LW: 'Ailier gauche', RW: 'Ailier droit', W: 'Ailier',
-  SUB: 'Remplaçant',
+const POSITION_ACRONYMS: Record<string, string> = {
+  G: 'G', GK: 'G', GOALKEEPER: 'G',
+  'CD-L': 'DCG', 'CD-R': 'DCD', CB: 'DC', CD: 'DC', RCB: 'DC', LCB: 'DC',
+  LB: 'DG', RB: 'DD', LWB: 'PG', RWB: 'PD', WB: 'P',
+  DM: 'MDF', CDM: 'MDF', 'DEFENSIVE MIDFIELD': 'MDF',
+  CM: 'MC', 'CENTRAL MIDFIELD': 'MC', 'CM-L': 'MCG', 'CM-R': 'MCD',
+  AM: 'MO', CAM: 'MO', 'ATTACKING MIDFIELD': 'MO', 'AM-L': 'MOG', 'AM-R': 'MOD',
+  LM: 'MG', RM: 'MD',
+  F: 'AC', CF: 'AC', ST: 'AC', 'CENTRE-FORWARD': 'AC', STRIKER: 'AC',
+  LW: 'AG', RW: 'AD', W: 'A',
+  FW: 'ATT', FORWARD: 'ATT',
+  DF: 'DEF', DEFENDER: 'DEF',
+  MF: 'MIL', MIDFIELD: 'MIL', MIDFIELDER: 'MIL',
+  SUB: 'R',
 }
 
-function positionLabel(pos?: string) {
+function positionAcronym(pos?: string) {
   const raw = (pos ?? '').trim()
   if (!raw) return ''
-  return POSITION_LABELS[raw.toUpperCase()] ?? raw
+  return POSITION_ACRONYMS[raw.toUpperCase()] ?? raw.toUpperCase()
 }
 
 type RoleKey = 'GK' | 'DEF' | 'MID' | 'ATT'
@@ -159,33 +164,37 @@ function roleKey(pos?: string): RoleKey {
   return 'MID'
 }
 
-const ROLE_STYLES: Record<RoleKey, { bar: string; pill: string; dot: string; label: string }> = {
-  GK: { bar: 'bg-amber-400', pill: 'border-amber-300/35 bg-amber-400/10 text-amber-200', dot: 'bg-amber-400', label: 'Gardien' },
-  DEF: { bar: 'bg-sky-400', pill: 'border-sky-300/35 bg-sky-400/10 text-sky-200', dot: 'bg-sky-400', label: 'Défenseurs' },
-  MID: { bar: 'bg-emerald-400', pill: 'border-emerald-300/35 bg-emerald-400/10 text-emerald-200', dot: 'bg-emerald-400', label: 'Milieux' },
-  ATT: { bar: 'bg-rose-400', pill: 'border-rose-300/35 bg-rose-400/10 text-rose-200', dot: 'bg-rose-400', label: 'Attaquants' },
+const ROLE_STYLES: Record<RoleKey, { bar: string; text: string; dot: string; label: string }> = {
+  GK: { bar: 'bg-amber-400', text: 'text-amber-200', dot: 'bg-amber-400', label: 'Gardien' },
+  DEF: { bar: 'bg-sky-400', text: 'text-sky-200', dot: 'bg-sky-400', label: 'Défenseurs' },
+  MID: { bar: 'bg-emerald-400', text: 'text-emerald-200', dot: 'bg-emerald-400', label: 'Milieux' },
+  ATT: { bar: 'bg-rose-400', text: 'text-rose-200', dot: 'bg-rose-400', label: 'Attaquants' },
 }
 const ROLE_ORDER: RoleKey[] = ['GK', 'DEF', 'MID', 'ATT']
 
 function MarkChip({ mark }: { mark: PlayerMark }) {
   const minute = minuteLabel(mark.minute)
-  const base = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-black leading-none tabular-nums'
+  const base = 'inline-flex items-center gap-1 text-[10px] font-black leading-none tabular-nums text-fg/90'
+  const tile = (color: string, icon: React.ReactNode) => (
+    <span className="grid h-4 w-4 shrink-0 place-items-center rounded-[4px]" style={{ background: color }}>{icon}</span>
+  )
   if (mark.kind === 'goal' || mark.kind === 'own') {
-    return <span className={`${base} ${mark.kind === 'own' ? 'border-rose-400/40 bg-rose-400/15 text-rose-100' : 'border-emerald-400/40 bg-emerald-400/15 text-emerald-100'}`} title={`${mark.kind === 'own' ? 'But contre son camp' : 'But'} ${minute}`}><Ball size={12} />{minute}</span>
+    const own = mark.kind === 'own'
+    return <span className={base} title={`${own ? 'But contre son camp' : 'But'} ${minute}`}>{tile(own ? 'rgba(244,63,94,0.30)' : 'rgba(52,211,153,0.26)', <Ball size={11} />)}{minute}</span>
   }
   if (mark.kind === 'assist') {
-    return <span className={`${base} border-sky-400/40 bg-sky-400/15 text-sky-100`} title={`Passe décisive ${minute}`}><Shoe size={12} className="brightness-0 invert" />{minute}</span>
+    return <span className={base} title={`Passe décisive ${minute}`}>{tile('rgba(56,189,248,0.24)', <Shoe size={10} className="brightness-0 invert" />)}{minute}</span>
   }
   if (mark.kind === 'yellow') {
-    return <span className={`${base} border-amber-300/50 bg-amber-400/15 text-amber-100`} title={`Carton jaune ${minute}`}><span className="h-3 w-2 rounded-[2px] bg-amber-400 shadow-[0_0_8px_rgba(250,204,21,0.7)]" />{minute}</span>
+    return <span className={base} title={`Carton jaune ${minute}`}>{tile('rgba(250,204,21,0.20)', <span className="h-2.5 w-1.5 rounded-[1px] bg-amber-400 shadow-[0_0_6px_rgba(250,204,21,0.65)]" />)}{minute}</span>
   }
   if (mark.kind === 'red') {
-    return <span className={`${base} border-rose-400/50 bg-rose-500/15 text-rose-100`} title={`Carton rouge ${minute}`}><span className="h-3 w-2 rounded-[2px] bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.7)]" />{minute}</span>
+    return <span className={base} title={`Carton rouge ${minute}`}>{tile('rgba(244,63,94,0.20)', <span className="h-2.5 w-1.5 rounded-[1px] bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />)}{minute}</span>
   }
   if (mark.kind === 'in') {
-    return <span className={`${base} border-emerald-400/45 bg-emerald-400/10 text-emerald-200`} title={`Entré à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>{minute}</span>
+    return <span className={base} title={`Entré à ${minute}`}>{tile('rgba(52,211,153,0.22)', <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>)}{minute}</span>
   }
-  return <span className={`${base} border-rose-400/40 bg-rose-400/10 text-rose-200`} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
+  return <span className={base} title={`Sorti à ${minute}`}>{tile('rgba(244,63,94,0.20)', <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-rose-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>)}{minute}</span>
 }
 
 export function MatchPage() {
@@ -491,9 +500,9 @@ function Lineup({ lineup, match, lineups, events }: { lineup: MatchLineup; match
               <h3 className="truncate text-[clamp(1.5rem,3vw,2.1rem)] font-black leading-[0.95] tracking-[-0.04em] text-fg">{clubLabel(lineup.team.name)}</h3>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {lineup.formation && <span className="rounded-full border px-3 py-1 text-note font-black tracking-[0.08em]" style={{ borderColor: `${accent.a}66`, color: accent.a, background: `${accent.a}14` }}>{lineup.formation}</span>}
-            <span className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-muted">XI</span>
+          <div className="flex items-center gap-3">
+            {lineup.formation && <span className="font-display text-lg font-black tracking-[0.06em]" style={{ color: accent.a }}>{lineup.formation}</span>}
+            <span className="border-l border-white/15 pl-3 text-[10px] font-black uppercase tracking-[0.18em] text-muted">XI</span>
           </div>
         </div>
 
@@ -503,7 +512,8 @@ function Lineup({ lineup, match, lineups, events }: { lineup: MatchLineup; match
               <div className="mb-2 mt-3 flex items-center gap-2 first:mt-0">
                 <span className={`h-1.5 w-1.5 rounded-full ${ROLE_STYLES[role].dot}`} />
                 <span className="text-[10px] font-black uppercase tracking-[0.18em] text-muted">{ROLE_STYLES[role].label}</span>
-                <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-black text-muted">{players.length}</span>
+                <span className="ml-1 h-px flex-1 bg-white/[0.07]" />
+                <span className="text-[10px] font-black tabular-nums text-muted/80">{players.length}</span>
               </div>
               <ul className="grid gap-2">
                 {players.map((player, i) => <LineupPlayerRow key={player.internalId ?? player.id ?? `${player.name}-${i}`} player={player} marks={markers.get(playerKey(player)) ?? []} />)}
@@ -515,9 +525,10 @@ function Lineup({ lineup, match, lineups, events }: { lineup: MatchLineup; match
         {lineup.substitutes.length > 0 && (
           <div className="mt-6">
             <div className="mb-3 flex items-center gap-2">
-              <span className="grid h-5 w-5 place-items-center rounded-full border border-white/10 bg-white/[0.06] text-[10px] font-black text-muted">+</span>
+              <span className="text-[11px] font-black text-muted/70">+</span>
               <span className="text-[10px] font-black uppercase tracking-[0.18em] text-muted">Banc</span>
-              <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-black text-muted">{lineup.substitutes.length}</span>
+              <span className="ml-1 h-px flex-1 bg-white/[0.07]" />
+              <span className="text-[10px] font-black tabular-nums text-muted/80">{lineup.substitutes.length}</span>
             </div>
             <ul className="grid gap-2">
               {lineup.substitutes.map(({ player }, i) => <LineupPlayerRow key={player.internalId ?? player.id ?? `${player.name}-${i}`} player={player} marks={markers.get(playerKey(player)) ?? []} muted />)}
@@ -531,7 +542,7 @@ function Lineup({ lineup, match, lineups, events }: { lineup: MatchLineup; match
 
 function LineupPlayerRow({ player, marks, muted }: { player: LineupPlayer; marks: PlayerMark[]; muted?: boolean }) {
   const role = roleKey(player.pos)
-  const pos = positionLabel(player.pos)
+  const pos = positionAcronym(player.pos)
   const style = ROLE_STYLES[role]
   const inner = (
     <>
@@ -543,11 +554,11 @@ function LineupPlayerRow({ player, marks, muted }: { player: LineupPlayer; marks
         {player.number ? <span className="absolute -bottom-1.5 -right-1.5 grid h-6 min-w-6 place-items-center rounded-lg bg-bg px-1.5 text-[11px] font-black text-fg ring-1 ring-white/20">{player.number}</span> : null}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex min-w-0 items-baseline gap-2">
           <span className={`truncate text-[1.02rem] font-black leading-tight tracking-[-0.02em] sm:text-[1.12rem] ${muted ? 'text-muted' : 'text-fg'}`}>{player.name}</span>
-          {pos && <span className={`rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.1em] ${style.pill}`}>{pos}</span>}
+          {pos && <span className={`shrink-0 text-[10px] font-black uppercase tracking-[0.14em] ${style.text} ${muted ? 'opacity-60' : ''}`}>{pos}</span>}
         </div>
-        {marks.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{marks.map((mark, i) => <MarkChip key={i} mark={mark} />)}</div>}
+        {marks.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{marks.map((mark, i) => <MarkChip key={i} mark={mark} />)}</div>}
       </div>
       {player.internalId ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-muted transition group-hover:border-white/25 group-hover:bg-white/[0.1] group-hover:text-fg"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg></span> : null}
     </>
