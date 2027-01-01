@@ -511,16 +511,7 @@ class _RelayHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Positioned(left: 22, top: 24, child: _SideLabel('LA STAR', color: const Color(0xFFAEC7FF))),
-                            Positioned(
-                              left: 14, top: h * 0.28,
-                              child: ExcludeSemantics(
-                                child: SizedBox(
-                                  width: w * 0.42,
-                                  child: Text(star.name.toUpperCase(), maxLines: 2, style: type(24, weight: 860, width: 72, color: const Color(0x1FAEC7FF), height: 0.95, spacing: 0.4)),
-                                ),
-                              ),
-                            ),
+                            const Positioned(left: 22, top: 26, child: _SideLabel('LA STAR', color: Color(0xFFAEC7FF))),
                           ]),
                         ),
                       ),
@@ -542,16 +533,7 @@ class _RelayHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Positioned(right: 22, top: 24, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
-                            Positioned(
-                              right: 14, top: h * 0.28,
-                              child: ExcludeSemantics(
-                                child: SizedBox(
-                                  width: w * 0.40,
-                                  child: Text(kid.name.toUpperCase(), textAlign: TextAlign.right, maxLines: 2, style: type(24, weight: 860, width: 72, color: const Color(0x1F22C55E), height: 0.95, spacing: 0.4)),
-                                ),
-                              ),
-                            ),
+                            Positioned(right: 22, top: 26, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
                           ]),
                         ),
                       ),
