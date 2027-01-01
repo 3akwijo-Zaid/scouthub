@@ -75,16 +75,25 @@ export function buildZones(clusters: GalaxyCluster[], players: GalaxyPlayer[]): 
     if (members.length === 0) return []
     const means = Object.fromEntries(METRICS.map(({ key }) => [key, members.reduce((sum, p) => sum + ((p[key] ?? stats[key].mean) - stats[key].mean) / stats[key].sd, 0) / members.length])) as Means
     const base = STYLES.find((s) => s.when(means, c.dominantPosition))?.name ?? positionsLabel(c.dominantPosition ?? '') ?? `Groupe ${c.id + 1}`
-    const seen = used.get(base) ?? 0
-    used.set(base, seen + 1)
     const ranked = [...METRICS].sort((a, b) => means[b.key] - means[a.key]).map((m) => m.key)
     const strong = ranked.slice(0, 2).map((k) => inline(METRICS.find((m) => m.key === k)!.label)).join(' et ')
     // the signature is what makes the archetype: progression feeds the horizontal axis already
     const signature = ranked.find((k) => k !== 'progPassesP90' && k !== 'progCarriesP90') ?? ranked[0]
+    const qualifier = inline(METRICS.find((m) => m.key === signature)!.label)
+    let name = base
+    const seen = used.get(base) ?? 0
+    used.set(base, seen + 1)
+    if (seen > 0) {
+      name = `${base} · ${qualifier}`
+      // if qualifier also collides, fall back to a numbered variant without ugly plain "2"
+      const seenName = used.get(name) ?? 0
+      used.set(name, seenName + 1)
+      if (seenName > 0) name = `${base} · ${qualifier} ${seenName + 1}`
+    }
     const role = mostCommon(members.map((p) => p.subPosition ?? p.position))
     return [{
       id: c.id,
-      name: seen ? `${base} ${seen + 1}` : base,
+      name,
       text: `Surtout au poste « ${inline(roleLabel(role))} ». Au-dessus des autres en ${strong}.`,
       signature,
       x: median(members.map((p) => p.x)),
