@@ -35,12 +35,8 @@ class ClubElevenPage extends StatelessWidget {
         final payload = await api.kept<Json>('/matches/clubs/$id/latest-lineup');
         final lineups = (payload['lineups'] as List? ?? const []).cast<dynamic>();
         Map<String, dynamic>? mine;
-        for (final l in lineups) {
-          final m = (l as Map).cast<String, dynamic>();
-          // team id in payload is worldcup26 id; match by side using payload context not available here.
-          // fallback: choose lineup whose players have most internalIds in squad.
-        }
-        // pick side with most internalId matches in squad
+        // The payload's team ids are worldcup26 ids: pick the side whose players
+        // have the most internalIds in common with the squad.
         final squadIds = squad.map((p) => p.id).toSet();
         int bestScore = -1;
         for (final l in lineups) {
