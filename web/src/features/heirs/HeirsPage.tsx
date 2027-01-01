@@ -151,16 +151,18 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
               <WipeLines lines={kid.name.includes(' ') ? [kid.name.slice(0, kid.name.indexOf(' ')), kid.name.slice(kid.name.indexOf(' ') + 1)] : [kid.name]} />
             </h1>
             <p className="mt-3 text-[0.9rem] font-medium text-muted">{[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(' · ')}</p>
-            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
-              <Fact value={heir.player.age ?? 0} unit="ans" label="au moment de la comparaison" />
-              {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher que ${star.name.split(' ').pop()}`} />}
-            </dl>
-            <div className="mt-6 flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#0B1322]/78 p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.32)]">
-              <ShortlistButton player={kid} compact />
-              <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/15" />
-              <Button variant="ghost" size="sm" onClick={() => void share()} aria-label="Partager" className="font-bold text-fg/85">
-                <Icon name="share" className="h-4 w-4" /><span className="hidden min-[430px]:inline">Partager</span>
-              </Button>
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+              <dl className="flex flex-wrap gap-x-8 gap-y-4">
+                <Fact value={heir.player.age ?? 0} unit="ans" label="au moment de la comparaison" />
+                {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher que ${star.name.split(' ').pop()}`} />}
+              </dl>
+              <div className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#0B1322]/78 p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.32)]">
+                <ShortlistButton player={kid} compact />
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/15" />
+                <Button variant="ghost" size="sm" onClick={() => void share()} aria-label="Partager" className="font-bold text-fg/85">
+                  <Icon name="share" className="h-4 w-4" /><span className="hidden min-[430px]:inline">Partager</span>
+                </Button>
+              </div>
             </div>
           </div>
         </div>

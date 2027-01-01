@@ -613,19 +613,26 @@ class _RelayHero extends StatelessWidget {
             child: StretchTitle(line, size: 50, color: Night.fg, maxLines: 1, width: 100),
           ),
         const SizedBox(height: 20),
-        _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(' · ')),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          decoration: BoxDecoration(color: const Color(0xCC0B1322), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FollowButton(playerId: kid.id, name: kid.name),
-              Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white.withValues(alpha: 0.14)),
-              IconButton(tooltip: 'Partager', onPressed: onShare, icon: const Icon(Icons.ios_share_rounded, size: 20)),
-            ],
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(' · ')),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              decoration: BoxDecoration(color: const Color(0xCC0B1322), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FollowButton(playerId: kid.id, name: kid.name),
+                  Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white.withValues(alpha: 0.14)),
+                  IconButton(tooltip: 'Partager', onPressed: onShare, icon: const Icon(Icons.ios_share_rounded, size: 20)),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
     );
