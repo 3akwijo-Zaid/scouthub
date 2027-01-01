@@ -156,10 +156,9 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
               <p className="mt-2 max-w-[32rem] text-[0.82rem] font-medium text-muted sm:mt-3 sm:text-base">{[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 sm:mt-7 sm:gap-x-10 sm:gap-y-5">
-              <dl className="flex flex-wrap gap-x-7 gap-y-3 sm:gap-x-10 sm:gap-y-4">
+              <dl className="flex flex-wrap gap-x-8 gap-y-3 sm:gap-x-12">
                 <Fact value={heir.player.age ?? 0} unit="ans" label="au moment de la comparaison" />
-                <Fact value={heir.score} unit="%" label="de jeu en commun" />
-                {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher : ${money(heir.player.marketValue)} contre ${money(target.marketValue)}`} />}
+                {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher que ${star.name.split(' ').pop()}`} />}
               </dl>
               <div className="pointer-events-auto relative z-40 flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#0B1322]/78 p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.32)] backdrop-blur-md">
                 <ShortlistButton player={kid} compact />
@@ -233,9 +232,12 @@ function RelayFigure({ id, name, front, delay = false, onToggle, spot }: {
 
 function Fact({ value, unit, label }: { value: number; unit: string; label: string }) {
   return (
-    <div>
-      <dd className="font-display text-[clamp(2.2rem,5vw,4.4rem)] font-black leading-[0.9] tracking-[-0.05em]"><CountUp value={value} /> <span className="text-[0.45em]">{unit}</span></dd>
-      <dt className="mt-1 max-w-[26ch] text-note text-muted">{label}</dt>
+    <div className="min-w-0">
+      <dd className="font-display text-[clamp(2rem,4.8vw,3.8rem)] font-black leading-none tracking-[-0.05em]">
+        <CountUp value={value} />
+        <span className="ml-1.5 text-[0.42em] font-bold tracking-[-0.02em] text-fg/70">{unit}</span>
+      </dd>
+      <dt className="mt-2 max-w-[18ch] text-[0.72rem] leading-snug text-muted sm:text-note">{label}</dt>
     </div>
   )
 }

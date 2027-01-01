@@ -613,15 +613,7 @@ class _RelayHero extends StatelessWidget {
             child: StretchTitle(line, size: 50, color: Night.fg, maxLines: 1, width: 100),
           ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 22,
-          runSpacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(', ')),
-            _Fact(value: '${heir.score.round()}', unit: '%', label: 'de jeu en commun'),
-          ],
-        ),
+        _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(' · ')),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
