@@ -40,6 +40,9 @@ class PlayerServiceTest {
     @Mock
     private FairValueService fairValueService;
 
+    @Mock
+    private PlayerSeasonLookup seasonLookup;
+
     @InjectMocks
     private PlayerService service;
 
