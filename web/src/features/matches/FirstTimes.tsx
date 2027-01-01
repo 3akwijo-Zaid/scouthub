@@ -10,7 +10,7 @@ const WHAT = { GOAL: 'Premier but', DEBUT: 'Première apparition', FULL: 'Premie
 
 function shortName(name: string) {
   const parts = name.trim().split(/\s+/)
-  if (parts.length < 2 || name.length <= 18) return name
+  if (parts.length < 2 || name.length <= 14) return name
   return `${parts[0][0]}. ${parts.slice(1).join(' ')}`
 }
 
