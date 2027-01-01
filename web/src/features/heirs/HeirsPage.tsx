@@ -110,12 +110,12 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(160deg,#1A2E59_0%,#0A1020_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_28%_28%,rgba(120,160,255,0.34),transparent_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.18)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:34px_34px]" />
-            <span aria-hidden="true" className="absolute left-5 top-5 text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#A9C4FF]/75 sm:left-6 sm:top-7 sm:text-[0.68rem] sm:tracking-[0.28em]">La star</span>
+            <span aria-hidden="true" className="absolute left-5 top-6 text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#A9C4FF]/75 sm:left-6 sm:top-8 sm:text-[0.68rem] sm:tracking-[0.28em]">La star</span>
           </div>
           <div className="absolute inset-0" style={{ clipPath: 'polygon(58% 0, 100% 0, 100% 100%, 42% 100%)' }}>
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(200deg,#123A26_0%,#09131C_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_74%_26%,rgba(74,222,128,0.28),transparent_72%)]" />
-            <span aria-hidden="true" className="absolute right-5 top-5 text-[0.62rem] font-black uppercase tracking-[0.24em] text-accent/80 sm:right-6 sm:top-7 sm:text-[0.68rem] sm:tracking-[0.28em]">La relève</span>
+            <span aria-hidden="true" className="absolute right-5 top-6 text-[0.62rem] font-black uppercase tracking-[0.24em] text-accent/80 sm:right-6 sm:top-8 sm:text-[0.68rem] sm:tracking-[0.28em]">La relève</span>
           </div>
 
           {/* Clean diagonal split */}
@@ -129,7 +129,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             spot="bottom-0 right-[-2%] aspect-[3/4] h-[78%] sm:right-[7%] sm:h-[112%]"
             onToggle={() => setStarFront(false)} />
 
-          <div className="pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2 sm:top-8">
+          <div className="pointer-events-none absolute left-1/2 top-6 z-40 -translate-x-1/2 sm:top-10">
             <div className="grid place-items-center">
               <div className="grid h-[4.1rem] w-[4.1rem] place-items-center rounded-full border border-white/15 bg-[#0B1322]/85 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md sm:h-24 sm:w-24">
                 <div className="grid h-[3.35rem] w-[3.35rem] place-items-center rounded-full bg-[linear-gradient(135deg,#7CF5AF,#22C55E)] text-[#072012] shadow-[0_10px_28px_rgba(34,197,94,0.35)] sm:h-[4.9rem] sm:w-[4.9rem]">
@@ -150,12 +150,12 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
               <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.14em] text-fg/70 sm:text-[0.72rem] sm:tracking-[0.16em]">
                 <span className="h-1.5 w-1.5 rounded-full bg-accent" />La relève de {star.name}
               </p>
-              <h1 key={kid.id} className="is-in mt-3 text-[clamp(2.8rem,11vw,10.5rem)] font-black leading-[0.82] tracking-[-0.06em] text-fg sm:mt-4">
+              <h1 key={kid.id} className="is-in mt-4 text-[clamp(2.8rem,11vw,10.5rem)] font-black leading-[0.82] tracking-[-0.06em] text-fg sm:mt-5">
                 <WipeLines lines={kid.name.includes(' ') ? [kid.name.slice(0, kid.name.indexOf(' ')), kid.name.slice(kid.name.indexOf(' ') + 1)] : [kid.name]} />
               </h1>
-              <p className="mt-2 max-w-[32rem] text-[0.82rem] font-medium text-muted sm:mt-3 sm:text-base">{[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(' · ')}</p>
+              <p className="mt-3 max-w-[32rem] text-[0.82rem] font-medium text-muted sm:mt-4 sm:text-base">{[roleLabel(heir.player.subPosition ?? heir.player.position), heir.player.club].filter(Boolean).join(' · ')}</p>
             </div>
-            <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 sm:mt-7 sm:gap-x-10 sm:gap-y-5">
+            <div className="mt-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 sm:mt-9 sm:gap-x-10 sm:gap-y-6">
               <dl className="flex flex-wrap gap-x-8 gap-y-3 sm:gap-x-12">
                 <Fact value={heir.player.age ?? 0} unit="ans" label="au moment de la comparaison" />
                 {heir.player.marketValue != null && target.marketValue != null && target.marketValue / heir.player.marketValue >= 1.5 && <Fact value={target.marketValue / heir.player.marketValue} unit="fois" label={`moins cher que ${star.name.split(' ').pop()}`} />}

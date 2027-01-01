@@ -511,7 +511,7 @@ class _RelayHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const Positioned(left: 22, top: 20, child: _SideLabel('LA STAR', color: Color(0xFFAEC7FF))),
+                            const Positioned(left: 22, top: 28, child: _SideLabel('LA STAR', color: Color(0xFFAEC7FF))),
                           ]),
                         ),
                       ),
@@ -533,14 +533,14 @@ class _RelayHero extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Positioned(right: 22, top: 20, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
+                            Positioned(right: 22, top: 28, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
                           ]),
                         ),
                       ),
                       const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _SplitDividerPainter()))),
                       if (starFront) ...[kidFigure, starFigure] else ...[starFigure, kidFigure],
                       Positioned(
-                        top: 18, left: 0, right: 0,
+                        top: 28, left: 0, right: 0,
                         child: IgnorePointer(
                           child: Center(
                             child: Container(
@@ -605,16 +605,16 @@ class _RelayHero extends StatelessWidget {
           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
           child: Text('LA RELÈVE DE ${star.name.toUpperCase()}', style: type(9.5, weight: 900, color: Night.fg.withValues(alpha: 0.72), spacing: 1.4)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         for (final line in lines)
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: StretchTitle(line, size: 50, color: Night.fg, maxLines: 1, width: 100),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(' · ')),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(color: const Color(0xCC0B1322), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
