@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '@/lib/api'
 import type { Player } from '@/features/players/api'
 import { useStatsSeason } from '@/features/players/seasons'
 import { ageOf } from '@/features/players/stats'
@@ -27,7 +28,8 @@ export function SquadBoard({ items }: { items: WatchItem[] }) {
   const squad = useMemo(() => (club ? squadOf(players, club.key) : []), [players, club])
   const usual = useMemo(() => usualFormation(squad), [squad])
   const [turned, setTurned] = useState<string | null>(null)
-  const formation = turned ?? usual
+  const [real, setReal] = useState<{ clubId: number; formation: string; ids: number[] } | null>(null)
+  const formation = turned ?? (real && real.clubId === club?.id && FORMATIONS[real.formation] ? real.formation : usual)
   /** Who comes in, by the place he takes: the player he replaces, or the empty shirt. */
   const [swaps, setSwaps] = useState<Record<string, number>>({})
   const [spotted, setSpotted] = useState<string | null>(null)
@@ -35,12 +37,43 @@ export function SquadBoard({ items }: { items: WatchItem[] }) {
   const stage = useRef<StadiumHandle | null>(null)
 
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
+
+  useEffect(() => {
+    if (!club?.id) { setReal(null); return }
+    let alive = true
+    api.get<{ lineups?: { startXI?: { player?: { internalId?: number } }[]; formation?: string }[] }>(`/matches/clubs/${club.id}/latest-lineup`)
+      .then(({ data }) => {
+        if (!alive) return
+        const lineups = data.lineups ?? []
+        const squadIds = new Set(players.filter((p) => clubKey(p) === club.key).map((p) => p.id))
+        let best: { formation: string; ids: number[]; score: number } | null = null
+        for (const l of lineups) {
+          const ids = (l.startXI ?? []).map((s) => s.player?.internalId).filter((v): v is number => typeof v === 'number')
+          const score = ids.filter((id) => squadIds.has(id)).length
+          if (!best || score > best.score) best = { formation: l.formation || '', ids, score }
+        }
+        if (best && best.score >= 4 && FORMATIONS[best.formation]) setReal({ clubId: club.id!, formation: best.formation, ids: best.ids })
+        else setReal(null)
+      })
+      .catch(() => { if (alive) setReal(null) })
+    return () => { alive = false }
+  }, [club?.id, club?.key, players])
+
   const places = FORMATIONS[formation]
-  const team = useMemo(() => lineUp(places, squad).map((was, i) => {
+  const base = useMemo(() => {
+    const realLineup = real && real.clubId === club?.id && FORMATIONS[formation] && formation === real.formation ? real : null
+    if (realLineup) {
+      const starters = realLineup.ids.map((id) => byId.get(id)).filter((p): p is Player => !!p && clubKey(p) === club!.key)
+      return lineUpByRole(places, starters)
+    }
+    return lineUp(places, squad)
+  }, [places, squad, real, club, formation, byId])
+
+  const team = useMemo(() => base.map((was, i) => {
     const key = slot(was, i), player = byId.get(swaps[key]) ?? was
     const level = was ? levelOf(was, players) : null
     return { key, place: places[i], was, player, reasons: level?.reasons ?? [], rank: player ? levelOf(player, players).rank : null }
-  }), [places, squad, swaps, byId, players])
+  }), [places, base, swaps, byId, players])
   const weak = useMemo(() => team.filter((s) => !s.was || s.reasons.length > 0).sort((a, b) => Number(!!a.was) - Number(!!b.was) || b.reasons.length - a.reasons.length), [team])
   const seat = team.find((s) => s.key === spotted) ?? weak[0] ?? team[0]
 
@@ -108,7 +141,7 @@ export function SquadBoard({ items }: { items: WatchItem[] }) {
       <div className="relative z-10 -mt-6 grid items-start gap-x-12 gap-y-8 px-4 sm:px-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:px-10">
         <div>
           <FormationDial value={formation} onChange={turn} />
-          <p className="mt-2 max-w-[34ch] text-note text-muted">{formation === usual ? 'Formation et titulaires estimés' : 'Titulaires estimés'} d’après les minutes jouées{season && ` en ${season}`}. La lumière au sol : leur valeur face au championnat, à leur poste.</p>
+          <p className="mt-2 max-w-[34ch] text-note text-muted">{real && real.clubId === club?.id && formation === real.formation ? 'Dernier onze de départ connu' : formation === usual ? 'Formation et titulaires estimés' : 'Titulaires estimés'}{real && real.clubId === club?.id && formation === real.formation ? ' (dernier match).' : ` d’après les minutes jouées${season ? ` en ${season}` : ''}.`} La lumière au sol : leur valeur face au championnat, à leur poste.</p>
           {changed && <button type="button" className="sh-link mt-2 text-note" onClick={() => setSwaps({})}>Revenir au onze du club</button>}
         </div>
 
@@ -198,6 +231,37 @@ function Total({ label, value, format, change, better }: { label: string; value:
       <dt className="mt-1 text-note text-muted">{label}{change !== 0 && <strong className={cx('ml-1.5', better(change) ? 'text-up' : 'text-down')}>{change > 0 ? '+' : '−'}{format(Math.abs(change))}</strong>}</dt>
     </div>
   )
+}
+
+function normRole(v?: string | null) { return (v ?? '').trim().toLowerCase() }
+function roleMatch(player: Player, place: { role: string; accepts: string[] }) {
+  const sub = normRole(player.subPosition)
+  const pos = normRole(player.position)
+  const accepts = place.accepts.map(normRole)
+  if (sub && accepts.includes(sub)) return 3
+  if (sub && accepts.some((a) => sub.includes(a) || a.includes(sub))) return 2
+  if (pos && accepts.some((a) => pos.includes(a) || a.includes(pos))) return 1
+  const line = place.role.toLowerCase().includes('back') || place.role.toLowerCase().includes('defend') ? 'def' : place.role.toLowerCase().includes('mid') ? 'mid' : place.role.toLowerCase().includes('forward') || place.role.toLowerCase().includes('wing') || place.role.toLowerCase().includes('striker') ? 'att' : place.role.toLowerCase().includes('goal') ? 'gk' : ''
+  const pline = pos.includes('defend') || pos.includes('back') ? 'def' : pos.includes('mid') ? 'mid' : pos.includes('attack') || pos.includes('forward') || pos.includes('wing') || pos.includes('striker') ? 'att' : pos.includes('goal') ? 'gk' : ''
+  if (line && pline && line === pline) return 0.5
+  return 0
+}
+function lineUpByRole<T extends Player>(places: { role: string; accepts: string[] }[], starters: T[]): (T | undefined)[] {
+  const out: (T | undefined)[] = places.map(() => undefined)
+  const left = [...starters]
+  for (const threshold of [3, 2, 1, 0.5]) {
+    for (let i = 0; i < places.length; i++) {
+      if (out[i]) continue
+      let best = -1; let bestScore = 0
+      for (let j = 0; j < left.length; j++) {
+        const score = roleMatch(left[j], places[i])
+        if (score >= threshold && score > bestScore) { best = j; bestScore = score }
+      }
+      if (best >= 0) out[i] = left.splice(best, 1)[0]
+    }
+  }
+  for (let i = 0; i < out.length && left.length; i++) if (!out[i]) out[i] = left.shift()
+  return out
 }
 
 function totals(team: (Player | undefined)[]) {

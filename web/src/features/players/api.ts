@@ -8,6 +8,7 @@ export interface Player {
   name: string
   position?: string | null
   subPosition?: string | null
+  clubId?: number | null
   club?: string | null
   league?: string | null
   nationality?: string | null

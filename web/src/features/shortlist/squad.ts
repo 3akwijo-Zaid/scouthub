@@ -3,7 +3,7 @@ import { ageOf, percentile, selectPeers } from '@/features/players/stats'
 import { monthYear } from '@/lib/format'
 import { FORMATIONS, lineUp, type Candidate } from './formations'
 
-export interface ClubOption { key: string; name: string; league: string }
+export interface ClubOption { key: string; id: number | null; name: string; league: string }
 
 const MIN_SQUAD = 14
 const YEAR = 365 * 86_400_000
@@ -14,8 +14,10 @@ export const clubKey = (p: Pick<Player, 'club' | 'league'>) => `${p.league}|${p.
 export function clubsOf(players: Player[]): ClubOption[] {
   const sizes = new Map<string, number>()
   for (const p of players) if (p.club && p.league) sizes.set(clubKey(p), (sizes.get(clubKey(p)) ?? 0) + 1)
+  const ids = new Map<string, number>()
+  for (const p of players) if (p.club && p.league && p.clubId) ids.set(clubKey(p), p.clubId)
   return [...sizes].filter(([, n]) => n >= MIN_SQUAD)
-    .map(([key]) => ({ key, league: key.slice(0, key.indexOf('|')), name: key.slice(key.indexOf('|') + 1) }))
+    .map(([key]) => ({ key, id: ids.get(key) ?? null, league: key.slice(0, key.indexOf('|')), name: key.slice(key.indexOf('|') + 1) }))
     .sort((a, b) => a.league.localeCompare(b.league) || a.name.localeCompare(b.name, 'fr'))
 }
 

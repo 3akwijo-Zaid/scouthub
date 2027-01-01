@@ -57,6 +57,12 @@ public class MatchController {
         return lineups.lineups(id);
     }
 
+    @GetMapping("/matches/clubs/{clubId}/latest-lineup")
+    @Operation(summary = "Dernière composition connue pour un club")
+    public JsonNode latestClubLineup(@PathVariable long clubId) {
+        return lineups.latestForClub(clubId);
+    }
+
     @GetMapping("/matches/first-times")
     @Operation(summary = "Jeunes joueurs : premiers matchs, premiers matchs complets et premiers buts")
     public List<FirstTime> firstTimes(@RequestParam(defaultValue = "30") int days,

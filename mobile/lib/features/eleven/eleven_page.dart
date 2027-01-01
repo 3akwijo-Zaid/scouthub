@@ -15,10 +15,12 @@ import 'formations.dart';
 /// The followed players as a team, made by hand: carried from the touchline to the grass, swapped, sent back.
 /// With [squad], the players of a real [club], the most used first: a team to look at and to change, not kept.
 class ElevenPage extends StatefulWidget {
-  const ElevenPage({super.key, this.club, this.squad});
+  const ElevenPage({super.key, this.club, this.squad, this.initialFormation, this.initialTeam});
 
   final String? club;
   final List<Player>? squad;
+  final String? initialFormation;
+  final List<int?>? initialTeam;
 
   @override
   State<ElevenPage> createState() => _ElevenPageState();
@@ -43,8 +45,12 @@ class _ElevenPageState extends State<ElevenPage> {
     _ready = true;
     if (widget.squad != null) {
       _squad = {for (final p in widget.squad!) p.id: p};
-      _formation = usualFormation(widget.squad!);
-      _team = firstEleven(_slots, widget.squad!);
+      final realFormation = widget.initialFormation != null && formations.containsKey(widget.initialFormation) ? widget.initialFormation! : null;
+      final realTeam = widget.initialTeam != null && widget.initialTeam!.length == 11 ? widget.initialTeam! : null;
+      _formation = realFormation ?? usualFormation(widget.squad!);
+      _team = realTeam ?? firstEleven(_slots, widget.squad!);
+      // if real team provided but formation didn't match known keys, fall back safely
+      if (_team.length != 11) _team = firstEleven(_slots, widget.squad!);
       _wheel = PageController(initialPage: _names.indexOf(_formation), viewportFraction: 0.42);
       return;
     }

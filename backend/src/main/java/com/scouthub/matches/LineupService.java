@@ -104,6 +104,24 @@ public class LineupService {
         throw new DashboardNotFoundException("Match introuvable sur worldcup26.ir pour " + home + " - " + away + ".");
     }
 
+    public JsonNode latestForClub(long clubId) {
+        Long matchId = jdbc.query("""
+                select m.id
+                from matches m
+                where (m.home_club_id = :id or m.away_club_id = :id)
+                  and m.home_goals is not null
+                order by m.day desc, m.id desc
+                limit 1
+                """, Map.of("id", clubId), rs -> rs.next() ? rs.getLong("id") : null);
+        if (matchId == null) throw new DashboardNotFoundException("Aucun match terminé pour ce club.");
+        JsonNode payload = lineups(matchId);
+        if (payload instanceof ObjectNode o) {
+            o.put("matchId", matchId);
+            o.put("clubId", clubId);
+        }
+        return payload;
+    }
+
     private ArrayNode toLineups(JsonNode rosters) {
         ArrayNode out = json.createArrayNode();
         if (!rosters.isArray()) return out;

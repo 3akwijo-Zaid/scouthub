@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/api_client.dart';
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/services.dart';
 import '../../shared/widgets.dart';
 import '../eleven/eleven_page.dart';
+
+class _ElevenData {
+  const _ElevenData({required this.squad, this.formation, this.teamIds});
+  final List<Player> squad;
+  final String? formation;
+  final List<int?>? teamIds;
+}
 
 /// The real squad of a club, on the pitch.
 class ClubElevenPage extends StatelessWidget {
@@ -15,20 +23,60 @@ class ClubElevenPage extends StatelessWidget {
   final String name;
 
   @override
-  Widget build(BuildContext context) => Loader<List<Player>>(
+  Widget build(BuildContext context) => Loader<_ElevenData>(
     load: () async {
-      final page = await Services.of(context).api.kept<Json>('/players', query: {'clubId': id, 'page': 0, 'size': 100, 'sort': 'minutes', 'direction': 'desc'});
-      return squadOf([for (final p in page['content'] as List) p as Json]);
+      final api = Services.of(context).api;
+      final page = await api.kept<Json>('/players', query: {'clubId': id, 'page': 0, 'size': 100, 'sort': 'minutes', 'direction': 'desc'});
+      final squad = squadOf([for (final p in page['content'] as List) p as Json]);
+      String? formation;
+      List<int?>? teamIds;
+      try {
+        final payload = await api.kept<Json>('/matches/clubs/$id/latest-lineup');
+        final lineups = (payload['lineups'] as List? ?? const []).cast<dynamic>();
+        Map<String, dynamic>? mine;
+        for (final l in lineups) {
+          final m = (l as Map).cast<String, dynamic>();
+          final team = (m['team'] as Map?)?.cast<String, dynamic>() ?? const {};
+          // team id in payload is worldcup26 id; match by side using payload context not available here.
+          // fallback: choose lineup whose players have most internalIds in squad.
+        }
+        // pick side with most internalId matches in squad
+        final squadIds = squad.map((p) => p.id).toSet();
+        int bestScore = -1;
+        for (final l in lineups) {
+          final m = (l as Map).cast<String, dynamic>();
+          final start = (m['startXI'] as List? ?? const []);
+          int score = 0;
+          for (final s in start) {
+            final pid = (((s as Map)['player'] as Map?)?['internalId'] as num?)?.toInt();
+            if (pid != null && squadIds.contains(pid)) score++;
+          }
+          if (score > bestScore) { bestScore = score; mine = m; }
+        }
+        if (mine != null && bestScore >= 4) {
+          formation = mine['formation'] as String?;
+          final start = (mine['startXI'] as List? ?? const []);
+          final ids = <int?>[];
+          for (final s in start) {
+            final pid = (((s as Map)['player'] as Map?)?['internalId'] as num?)?.toInt();
+            ids.add(pid != null && squadIds.contains(pid) ? pid : null);
+          }
+          if (ids.length == 11) teamIds = ids;
+        }
+      } on ApiError {
+        // fallback to heuristic
+      }
+      return _ElevenData(squad: squad, formation: formation, teamIds: teamIds);
     },
-    builder: (context, squad, _) => squad.length < 11
+    builder: (context, data, _) => data.squad.length < 11
         ? Scaffold(
             body: Empty(
               title: 'Pas assez de joueurs',
-              text: 'La base n’a que ${f.plural(squad.length, 'joueur')} pour ce club.',
+              text: 'La base n’a que ${f.plural(data.squad.length, 'joueur')} pour ce club.',
               action: FilledButton(onPressed: () => context.canPop() ? context.pop() : context.go('/onze'), child: const Text('Revenir')),
             ),
           )
-        : ElevenPage(key: ValueKey(id), club: name, squad: squad),
+        : ElevenPage(key: ValueKey(id), club: name, squad: data.squad, initialFormation: data.formation, initialTeam: data.teamIds),
   );
 }
 
@@ -39,4 +87,3 @@ List<Player> squadOf(List<Json> found) {
   final sorted = [...found]..sort((a, b) => played(b).compareTo(played(a)));
   return [for (final p in sorted) Player.fromJson(p)];
 }
-
