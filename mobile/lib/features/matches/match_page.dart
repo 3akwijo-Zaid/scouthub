@@ -164,6 +164,16 @@ class _BodyState extends State<_Body> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              tooltip: 'Retour',
+              onPressed: () => context.canPop() ? context.pop() : context.go('/matchs'),
+              icon: const Icon(Icons.arrow_back_rounded, color: Night.fg),
+            ),
+          ),
           Text('${f.league(m.league ?? '')}${m.day.year > 2000 ? ' · ${f.nearDay(m.day)}' : ''}${m.kickoff != null ? ' à ${f.hour(m.kickoff!)}' : ''}', style: type(13, color: Night.muted)),
           const SizedBox(height: 14),
           Row(crossAxisAlignment: CrossAxisAlignment.center, children: [

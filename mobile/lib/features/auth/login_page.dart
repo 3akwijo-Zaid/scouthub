@@ -5,7 +5,6 @@ import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
 import 'google.dart';
-import 'pitch.dart';
 
 /// Log in or open an account. The address of the server can be changed here: the API runs on a laptop.
 class LoginPage extends StatefulWidget {
@@ -88,100 +87,94 @@ class _LoginPageState extends State<LoginPage> {
     final notice = Services.of(context).session.notice;
     return Scaffold(
       body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              BallPitch(height: 268 + MediaQuery.paddingOf(context).top, builder: _overPitch),
-              Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
-            child: Form(
-              key: _form,
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_error ?? notice case final String message)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(color: const Color(0xFF331C2A), borderRadius: BorderRadius.circular(14)),
-                            child: Text(message, style: type(15, color: Night.down, height: 1.4)),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: _form,
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Container(width: 44, height: 44, decoration: BoxDecoration(color: Night.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.sports_soccer_rounded, color: Night.accent)),
+                        const SizedBox(width: 12),
+                        Text('ScoutHub', style: display(28)),
+                      ]),
+                      const SizedBox(height: 28),
+                      Text(_new ? 'Créer un compte' : 'Bon retour.', style: display(34, width: 110)),
+                      const SizedBox(height: 8),
+                      Text(_new ? 'Rejoins ton espace scouting.' : 'Connecte-toi pour retrouver tes joueurs et tes matchs.', style: type(15, color: Night.muted, height: 1.45)),
+                      const SizedBox(height: 28),
+                      if (_error ?? notice case final String message)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(color: const Color(0xFF331C2A), borderRadius: BorderRadius.circular(14)),
+                              child: Text(message, style: type(15, color: Night.down, height: 1.4)),
+                            ),
                           ),
                         ),
-                      ),
-                    if (_new) ...[
+                      if (_new) ...[
+                        TextFormField(
+                          controller: _name, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.name],
+                          decoration: const InputDecoration(labelText: 'Nom complet'),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       TextFormField(
-                        controller: _name, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.name],
-                        decoration: const InputDecoration(labelText: 'Nom complet'),
+                        controller: _email, keyboardType: TextInputType.emailAddress, autocorrect: false, textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.email],
+                        decoration: const InputDecoration(labelText: 'E-mail'),
+                        validator: (v) => (v ?? '').contains('@') ? null : 'Saisissez votre adresse e-mail.',
                       ),
                       const SizedBox(height: 14),
-                    ],
-                    TextFormField(
-                      controller: _email, keyboardType: TextInputType.emailAddress, autocorrect: false, textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'E-mail'),
-                      validator: (v) => (v ?? '').contains('@') ? null : 'Saisissez votre adresse e-mail.',
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _password, obscureText: _hidden, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => _submit(),
-                      autofillHints: [_new ? AutofillHints.newPassword : AutofillHints.password],
-                      decoration: InputDecoration(
-                        labelText: 'Mot de passe',
-                        suffixIcon: IconButton(
-                          tooltip: _hidden ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
-                          onPressed: () => setState(() => _hidden = !_hidden),
-                          icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Night.muted),
+                      TextFormField(
+                        controller: _password, obscureText: _hidden, textInputAction: TextInputAction.done, onFieldSubmitted: (_) => _submit(),
+                        autofillHints: [_new ? AutofillHints.newPassword : AutofillHints.password],
+                        decoration: InputDecoration(
+                          labelText: 'Mot de passe',
+                          suffixIcon: IconButton(
+                            tooltip: _hidden ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
+                            onPressed: () => setState(() => _hidden = !_hidden),
+                            icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Night.muted),
+                          ),
                         ),
+                        validator: (v) => (v ?? '').isEmpty ? 'Saisissez votre mot de passe.' : _new && v!.length < 8 ? '8 caractères minimum.' : null,
                       ),
-                      validator: (v) => (v ?? '').isEmpty ? 'Saisissez votre mot de passe.' : _new && v!.length < 8 ? '8 caractères minimum.' : null,
-                    ),
-                    const SizedBox(height: 20),
-                    FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Un instant…' : _new ? 'Créer mon compte' : 'Se connecter')),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1F1F1F)),
-                      onPressed: _busy ? null : _google,
-                      child: const Text('Continuer avec Google'),
-                    ),
-                    const SizedBox(height: 10),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _new = !_new;
-                        _error = null;
-                      }),
-                      child: Text(_new ? 'J’ai déjà un compte' : 'Créer un compte'),
-                    ),
-                    const ServerTile(),
-                  ],
+                      const SizedBox(height: 20),
+                      FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Un instant…' : _new ? 'Créer mon compte' : 'Se connecter')),
+                      const SizedBox(height: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1F1F1F)),
+                        onPressed: _busy ? null : _google,
+                        child: const Text('Continuer avec Google'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _new = !_new;
+                          _error = null;
+                        }),
+                        child: Text(_new ? 'J’ai déjà un compte' : 'Créer un compte'),
+                      ),
+                      const SizedBox(height: 8),
+                      const ServerTile(),
+                    ],
+                  ),
                 ),
               ),
             ),
-              ),
-            ],
           ),
         ),
       ),
     );
   }
-
-  Widget _overPitch(BuildContext context, int goals) => Padding(
-    padding: EdgeInsets.fromLTRB(22, MediaQuery.paddingOf(context).top + 10, 22, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(children: [const ShirtIcon(on: true, size: 30), const SizedBox(width: 10), Text('ScoutHub', style: display(21))]),
-        const Spacer(),
-        const StretchTitle('Le ballon', size: 46),
-        StretchTitle(goals == 0 ? 'est à vous.' : 'est au fond.', size: 46, color: Night.accent, width: 82),
-        const SizedBox(height: 8),
-        Text(goals == 0 ? 'Lancez-le avec le doigt, puis entrez.' : goals == 1 ? 'Un but. Entrez, vos joueurs vous attendent.' : '$goals buts. Entrez, vos joueurs vous attendent.', style: type(15, color: Night.muted)),
-      ],
-    ),
-  );
 }
 
 /// Address of the server, and a way to change it.
