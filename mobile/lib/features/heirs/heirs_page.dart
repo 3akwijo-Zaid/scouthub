@@ -513,11 +513,11 @@ class _RelayHero extends StatelessWidget {
                             ),
                             Positioned(left: 22, top: 24, child: _SideLabel('LA STAR', color: const Color(0xFFAEC7FF))),
                             Positioned(
-                              left: 14, bottom: h * 0.20,
+                              left: 14, top: h * 0.28,
                               child: ExcludeSemantics(
                                 child: SizedBox(
-                                  width: w * 0.46,
-                                  child: Text(star.name.toUpperCase(), maxLines: 2, style: type(28, weight: 860, width: 72, color: const Color(0x2AAEC7FF), height: 0.95, spacing: 0.4)),
+                                  width: w * 0.42,
+                                  child: Text(star.name.toUpperCase(), maxLines: 2, style: type(24, weight: 860, width: 72, color: const Color(0x1FAEC7FF), height: 0.95, spacing: 0.4)),
                                 ),
                               ),
                             ),
@@ -544,11 +544,11 @@ class _RelayHero extends StatelessWidget {
                             ),
                             Positioned(right: 22, top: 24, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
                             Positioned(
-                              right: 14, bottom: h * 0.20,
+                              right: 14, top: h * 0.28,
                               child: ExcludeSemantics(
                                 child: SizedBox(
-                                  width: w * 0.42,
-                                  child: Text(kid.name.toUpperCase(), textAlign: TextAlign.right, maxLines: 2, style: type(28, weight: 860, width: 72, color: const Color(0x2A22C55E), height: 0.95, spacing: 0.4)),
+                                  width: w * 0.40,
+                                  child: Text(kid.name.toUpperCase(), textAlign: TextAlign.right, maxLines: 2, style: type(24, weight: 860, width: 72, color: const Color(0x1F22C55E), height: 0.95, spacing: 0.4)),
                                 ),
                               ),
                             ),
