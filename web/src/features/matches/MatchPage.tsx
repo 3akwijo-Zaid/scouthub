@@ -189,9 +189,9 @@ function MarkChip({ mark }: { mark: PlayerMark }) {
     return <span className={`${base} text-zinc-300`} title={`Carton rouge ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />{minute}</span>
   }
   if (mark.kind === 'in') {
-    return <span className={`${base} text-white`} title={`Entré à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-white" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>{minute}</span>
+    return <span className={`${base} text-amber-200`} title={`Entré à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>{minute}</span>
   }
-  return <span className={`${base} text-zinc-400`} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
+  return <span className={`${base} text-rose-200`} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-rose-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
 }
 
 export function MatchPage() {

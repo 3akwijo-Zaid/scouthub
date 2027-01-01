@@ -1039,8 +1039,8 @@ class _MarkChip extends StatelessWidget {
         const Color(0xFFD4D4D8),
       );
     }
-    if (mark.kind == 'in') return marker(const Icon(Icons.arrow_upward_rounded, size: 14, color: Color(0xFFFFFFFF)), 'Entré à $minute', const Color(0xFFFFFFFF));
-    return marker(const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFFA1A1AA)), 'Sorti à $minute', const Color(0xFFA1A1AA));
+    if (mark.kind == 'in') return marker(const Icon(Icons.arrow_upward_rounded, size: 14, color: Color(0xFFFACC15)), 'Entré à $minute', const Color(0xFFFEF08A));
+    return marker(const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFFFB7185)), 'Sorti à $minute', const Color(0xFFFDA4AF));
   }
 }
 
