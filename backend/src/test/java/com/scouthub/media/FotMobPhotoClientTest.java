@@ -13,6 +13,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,14 +29,16 @@ class FotMobPhotoClientTest {
     private final List<String> received = new CopyOnWriteArrayList<>();
     private int status = 200;
     private String body = "{}";
+    private final Map<String, String> bodies = new ConcurrentHashMap<>();
 
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/suggest", ex -> {
-            received.add(ex.getRequestHeaders().getFirst("User-Agent") + " "
-                    + URLDecoder.decode(ex.getRequestURI().getRawQuery(), StandardCharsets.UTF_8));
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            String query = URLDecoder.decode(ex.getRequestURI().getRawQuery(), StandardCharsets.UTF_8);
+            received.add(ex.getRequestHeaders().getFirst("User-Agent") + " " + query);
+            String term = query.startsWith("term=") ? query.substring(5) : query;
+            byte[] bytes = bodies.getOrDefault(term, body).getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().add("Content-Type", "application/json");
             ex.sendResponseHeaders(status, bytes.length);
             ex.getResponseBody().write(bytes);
@@ -102,6 +105,20 @@ class FotMobPhotoClientTest {
                 new PlayerPhotoRepository.PlayerRef(1L, "Daley Blind", "Girona FC"))));
     }
 
+
+    @Test
+    void findsPlayersKnownByTheirFirstNameAlone() throws Exception {
+        bodies.put("Gabriel Magalhães", "{\"squadMemberSuggest\":[]}");
+        bodies.put("magalhaes", "{\"squadMemberSuggest\":[]}");
+        bodies.put("gabriel", """
+                {"squadMemberSuggest":[{"options":[
+                  {"text":"Gabriel|795179","score":301081.0,"payload":{"id":"795179","isCoach":false,"teamName":"Arsenal"}},
+                  {"text":"Gabriel Jesus|576165","score":300945.0,"payload":{"id":"576165","isCoach":false,"teamName":"Arsenal"}}]}]}""");
+
+        assertEquals(795179L, client.findPhoto(new PlayerPhotoRepository.PlayerRef(12166359703L, "Gabriel Magalhães", "Arsenal FC")));
+        assertEquals(List.of("ScoutHub/test term=Gabriel Magalhães", "ScoutHub/test term=magalhaes", "ScoutHub/test term=gabriel"), received);
+    }
+
     @Test
     void matchesCivilNamesNicknamesAndMononymsWhenTheClubConfirms() throws Exception {
         ObjectMapper json = new ObjectMapper();
@@ -149,6 +166,12 @@ class FotMobPhotoClientTest {
                 {"squadMemberSuggest":[{"options":[
                   {"text":"Jann-Fiete Arp|844432","score":300007.0,"payload":{"id":"844432","isCoach":false,"teamName":"OB"}}]}]}""");
         assertEquals(844432L, FotMobPhotoClient.bestMatch(arp, "Fiete Arp", "Holstein Kiel"));
+
+        var gabriel = json.readTree("""
+                {"squadMemberSuggest":[{"options":[
+                  {"text":"Gabriel|795179","score":301081.0,"payload":{"id":"795179","isCoach":false,"teamName":"Arsenal"}},
+                  {"text":"Gabriel Jesus|576165","score":300945.0,"payload":{"id":"576165","isCoach":false,"teamName":"Arsenal"}}]}]}""");
+        assertEquals(795179L, FotMobPhotoClient.bestMatch(gabriel, "Gabriel Magalhães", "Arsenal FC"));
     }
 
     @Test

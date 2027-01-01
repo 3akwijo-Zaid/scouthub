@@ -73,8 +73,18 @@ public class FotMobPhotoClient {
         // Try the surname alone before giving up, so those players still get a headshot.
         List<String> tokens = tokens(normalize(player.name()));
         if (tokens.size() > 1) {
-            String surname = tokens.get(tokens.size() - 1);
-            return bestMatch(search(surname), player.name(), player.club());
+            String surname = tokens.getLast();
+            Long bySurname = bestMatch(search(surname), player.name(), player.club());
+            if (bySurname != null) {
+                return bySurname;
+            }
+            // Some footballers are known by their first name on FotMob: "Gabriel Magalhães" is
+            // simply "Gabriel", "Rodrigo Hernández" is "Rodri". Search the given name too and
+            // only accept a mononym from the same club.
+            String given = tokens.getFirst();
+            if (!given.equals(surname)) {
+                return bestMatch(search(given), player.name(), player.club());
+            }
         }
         return null;
     }
@@ -165,6 +175,15 @@ public class FotMobPhotoClient {
         if (!shortened.isEmpty()) {
             return choose(shortened, club);
         }
+
+        // FotMob uses the first name alone: "Gabriel Magalhães" / "Gabriel", "Rodrigo Hernández" / "Rodri".
+        List<Candidate> givenMononym = candidates.stream().filter(c -> {
+            String candidateName = normalize(c.name);
+            return mononymName(candidateName, wanted) && sameClub(c.team, club);
+        }).toList();
+        if (!givenMononym.isEmpty()) {
+            return choose(givenMononym, club);
+        }
         return null;
     }
 
@@ -200,6 +219,12 @@ public class FotMobPhotoClient {
             }
         }
         return index == w.size();
+    }
+
+    private static boolean mononymName(String candidate, String wanted) {
+        List<String> c = tokens(candidate);
+        List<String> w = tokens(wanted);
+        return c.size() == 1 && w.size() >= 2 && c.getFirst().equals(w.getFirst());
     }
 
     private static boolean shortenedName(String candidate, String wanted) {
