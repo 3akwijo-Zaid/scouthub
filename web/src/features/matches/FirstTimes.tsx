@@ -8,6 +8,12 @@ import { Ball } from './NewsIcon'
 
 const WHAT = { GOAL: 'Premier but', DEBUT: 'Première apparition', FULL: 'Premier match entier' } as const
 
+function shortName(name: string) {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length < 2 || name.length <= 18) return name
+  return `${parts[0][0]}. ${parts.slice(1).join(' ')}`
+}
+
 /** Young players on the day something happened to them for the first time. Shows nothing when there is no news. */
 export function FirstTimes({ limit = 12, className }: { limit?: number; className?: string }) {
   const [firsts, setFirsts] = useState<FirstTime[]>([])
@@ -56,7 +62,7 @@ function First({ first: f }: { first: FirstTime }) {
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-36 bg-raised transition-colors duration-300 group-hover:bg-accent" />
       <p className="flex items-center gap-2 font-bold text-accent group-hover:text-bg">{goal && <Ball size={20} className="transition-transform duration-700 group-hover:rotate-[360deg]" />}{WHAT[f.kind]}</p>
       <h3 className="mt-1 text-xl font-black leading-tight tracking-[-0.03em]">
-        <Link to={`/players/${f.playerId}`} className="after:absolute after:inset-0 after:content-['']">{f.playerName}</Link>
+        <Link to={`/players/${f.playerId}`} className="after:absolute after:inset-0 after:content-['']">{shortName(f.playerName)}</Link>
       </h3>
       <p className="mt-1 text-note leading-snug opacity-80">{f.age} ans. Contre {opponent(f.match)}, {dayName(new Date(`${f.match.day}T12:00`))}, {f.minutes} min.</p>
       <span className="absolute right-3 top-3"><ShortlistButton player={{ id: f.playerId, name: f.playerName }} compact /></span>
