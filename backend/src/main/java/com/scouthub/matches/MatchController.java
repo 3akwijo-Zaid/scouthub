@@ -4,6 +4,7 @@ import com.scouthub.matches.dto.MatchDtos.FirstTime;
 import com.scouthub.matches.dto.MatchDtos.FollowedClub;
 import com.scouthub.matches.dto.MatchDtos.Match;
 import com.scouthub.matches.dto.MatchDtos.PlayerMatch;
+import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -26,9 +27,11 @@ import java.util.List;
 public class MatchController {
 
     private final MatchService service;
+    private final LineupService lineups;
 
-    public MatchController(MatchService service) {
+    public MatchController(MatchService service, LineupService lineups) {
         this.service = service;
+        this.lineups = lineups;
     }
 
     @GetMapping("/matches")
@@ -40,6 +43,18 @@ public class MatchController {
                                @RequestParam(defaultValue = "false") boolean mine,
                                Authentication auth) {
         return service.matches(auth.getName(), from, to, league, clubId, mine);
+    }
+
+    @GetMapping("/matches/{id}")
+    @Operation(summary = "Un match, avec ses buts et ses cartons")
+    public Match match(@PathVariable long id, Authentication auth) {
+        return service.match(auth.getName(), id);
+    }
+
+    @GetMapping("/matches/{id}/lineups")
+    @Operation(summary = "Compositions du match (API-Football, mises en cache)")
+    public JsonNode lineups(@PathVariable long id) {
+        return lineups.lineups(id);
     }
 
     @GetMapping("/matches/first-times")

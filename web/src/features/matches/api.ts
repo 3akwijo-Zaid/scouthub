@@ -37,7 +37,25 @@ export interface FirstTime {
   match: MatchInfo
 }
 
+export interface LineupPlayer { id?: number; internalId?: number; name: string; number?: number; pos?: string; grid?: string | null; minutes?: number; goals?: number; assists?: number }
+export interface MatchLineup {
+  team: { id?: number; name: string; logo?: string }
+  formation?: string
+  homeAway?: string
+  startXI: { player: LineupPlayer }[]
+  substitutes: { player: LineupPlayer }[]
+  coach?: { id?: number; name?: string }
+}
+export interface MatchStat { key: string; name: string; home: string; away: string }
+export interface MatchTimelineEvent { clock: string; kind: string; side: 'home' | 'away' | ''; text?: string; scoringPlay?: boolean; yellowCard?: boolean; redCard?: boolean; ownGoal?: boolean; substitution?: boolean; player?: string; playerId?: number; playerIn?: string; playerInId?: number; playerOut?: string; playerOutId?: number; homeScore?: number; awayScore?: number }
+export interface MatchSummaryPayload { source?: string; lineups: MatchLineup[]; stats?: MatchStat[]; events?: MatchTimelineEvent[]; venue?: { name: string; city?: string }; attendance?: number }
+
 export const getMatches = async (from: string, to: string) => (await api.get<Match[]>('/matches', { params: { from, to } })).data
+export const getMatch = async (id: number) => (await api.get<Match>(`/matches/${id}`)).data
+export const getMatchSummary = async (id: number) => {
+  const { data } = await api.get<MatchSummaryPayload | MatchLineup[]>(`/matches/${id}/lineups`)
+  return Array.isArray(data) ? { lineups: data } : data
+}
 export const getPlayerMatches = async (id: number) => (await api.get<PlayerMatch[]>(`/matches/players/${id}`)).data
 export const getFirstTimes = async (days = 30, limit = 24) => (await api.get<FirstTime[]>('/matches/first-times', { params: { days, limit } })).data
 

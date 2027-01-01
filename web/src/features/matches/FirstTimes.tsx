@@ -21,7 +21,7 @@ export function FirstTimes({ limit = 12, className }: { limit?: number; classNam
     <section aria-labelledby="premieres" className={className}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         <h2 id="premieres" className="text-[clamp(1.75rem,4vw,3.25rem)] font-black leading-none tracking-[-0.04em]">Vous les aurez vus <span className="text-accent">débuter</span></h2>
-        <p className="text-note text-muted">20 ans au plus. Dans les cinq grands championnats, depuis août 2025.</p>
+        <p className="text-note text-muted">20 ans au plus. Dans les cinq grands championnats.</p>
       </div>
       <ul className="-mx-4 mt-6 flex snap-x gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
         {firsts.map((f) => <li key={`${f.playerId}-${f.match.id}`} className="w-[15.5rem] shrink-0 snap-start"><First first={f} /></li>)}

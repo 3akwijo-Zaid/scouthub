@@ -50,12 +50,16 @@
 .sh-story button[aria-current] i, .sh-story button:hover i { background: rgb(var(--sh-fg)); }
 .sh-story-goal { position: relative; margin-bottom: 0.3rem; }
 .sh-story-goal b { position: absolute; left: 1.05rem; top: -0.5rem; font-size: 0.75rem; }
+.sh-story-assist { position: relative; margin-bottom: 0.3rem; }
+.sh-story-assist b { position: absolute; left: 1.05rem; top: -0.5rem; font-size: 0.75rem; }
 .sh-story-step { position: absolute; bottom: calc(100% + 0.4rem); left: 50%; white-space: nowrap; font-size: 0.8125rem; font-weight: 700; color: rgb(var(--sh-accent)); transform: translateX(-50%); }
 .sh-story li:nth-child(-n + 4) .sh-story-step { left: 0; transform: none; }
 .sh-story li:nth-last-child(-n + 4) .sh-story-step { left: auto; right: 0; transform: none; }
 .sh-story-step.is-high { bottom: calc(100% + 1.9rem); }
 .sh-story-step::after { content: ''; position: absolute; left: 50%; top: 100%; height: 0.8rem; border-left: 1px solid rgb(var(--sh-accent) / 0.6); }
 .sh-story-step.is-high::after { height: 2.3rem; }
+.sh-story-step[aria-label='']::after,
+.sh-story-step:empty::after { display: none; }
 .sh-story li:nth-child(-n + 4) .sh-story-step::after { left: 0.45rem; }
 .sh-story li:nth-last-child(-n + 4) .sh-story-step::after { left: auto; right: 0.45rem; }
 @media (prefers-reduced-motion: reduce) { .sh-story i { transform: none; animation: none !important; } }

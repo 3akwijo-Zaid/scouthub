@@ -121,11 +121,11 @@ function Row({ match: m }: { match: Match }) {
   const time = m.kickoff ? new Date(m.kickoff).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'À fixer'
   return (
     <li className="py-3">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
+      <Link to={`/matchs/${m.id}`} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-lg sm:gap-6" aria-label={`${clubLabel(m.home)} contre ${clubLabel(m.away)}`}>
         {side(true)}
         <strong className={cx('min-w-[4.5rem] whitespace-nowrap text-center font-display font-black tracking-[-0.03em]', over ? 'text-3xl' : m.kickoff ? 'text-xl text-accent' : 'text-note font-semibold tracking-normal text-muted')}>{over ? `${num(m.homeGoals)}–${num(m.awayGoals)}` : time}</strong>
         {side(false)}
-      </div>
+      </Link>
       {m.events.length > 0 && (
         <div className="mt-2 grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] gap-3 text-note text-muted sm:gap-6">
           <Events list={events(m.homeClubId)} home /><span className="grid justify-center pt-0.5"><Ball size={16} className="opacity-70" /></span><Events list={events(m.awayClubId)} />

@@ -14,6 +14,7 @@ import 'features/galaxy/galaxy_page.dart';
 import 'features/glossary/glossary_page.dart';
 import 'features/heirs/heirs_page.dart';
 import 'features/matches/matches_page.dart';
+import 'features/matches/match_page.dart';
 import 'features/matches/moments.dart';
 import 'features/mission/mission_page.dart';
 import 'features/observations/notebook_page.dart';
@@ -116,6 +117,11 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
         pageBuilder: (_, state) => _stripes(state, Ground(child: ClubElevenPage(id: int.parse(state.pathParameters['id']!), name: state.uri.queryParameters['nom'] ?? 'Le onze'))),
       ),
       GoRoute(path: '/glossaire', pageBuilder: (_, state) => _stripes(state, const Ground(child: GlossaryPage()))),
+      GoRoute(
+        path: '/matchs/:id',
+        redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/matchs' : null,
+        pageBuilder: (_, state) => _stripes(state, Ground(child: MatchPage(id: int.parse(state.pathParameters['id']!)))),
+      ),
       GoRoute(
         path: '/joueurs/:id/remplacer',
         redirect: (_, state) => int.tryParse(state.pathParameters['id']!) == null ? '/joueurs' : null,

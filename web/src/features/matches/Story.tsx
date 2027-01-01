@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { num, plural } from '@/lib/format'
 import { Crest, cx, Section, useSeen } from '@/ui'
 import { getPlayerMatches, type PlayerMatch } from './api'
-import { Ball } from './NewsIcon'
+import { Ball, Shoe } from './NewsIcon'
 import { dayName, opponent } from './words'
 
 const FULL = 85
@@ -13,12 +13,11 @@ interface Step { at: number; label: string }
 /** The first times worth a mark on the line. */
 function steps(list: PlayerMatch[], young: boolean): Step[] {
   if (!young) return []
-  const found: [number, string][] = [
-    [0, 'Première apparition'], [list.findIndex((m) => m.goals > 0), 'Premier but'], [list.findIndex((m) => m.assists > 0), 'Première passe décisive'],
-    [list.findIndex((m) => m.minutes >= FULL), 'Premier match entier'],
-  ]
+  // Milestone positions only (labels intentionally omitted)
   const at = new Map<number, string>()
-  for (const [i, label] of found) if (i >= 0) at.set(i, at.has(i) ? `${at.get(i)}, ${label.toLowerCase()}` : label)
+  const goalIdx = list.findIndex((m) => m.goals > 0); if (goalIdx >= 0) at.set(goalIdx, '')
+  const assistIdx = list.findIndex((m) => m.assists > 0); if (assistIdx >= 0) at.set(assistIdx, '')
+  const fullIdx = list.findIndex((m) => m.minutes >= FULL); if (fullIdx >= 0) at.set(fullIdx, '')
   return [...at].map(([i, label]) => ({ at: i, label })).sort((a, b) => a.at - b.at)
 }
 
@@ -83,6 +82,7 @@ export function Story({ player, age }: { player: { id: number; name: string }; a
                   aria-label={`${dayName(new Date(`${x.match.day}T12:00`))}, contre ${opponent(x.match)} : ${x.minutes} minutes${x.goals ? `, ${plural(x.goals, 'but')}` : ''}${step ? `. ${step.label}` : ''}`}>
                   {step && <span className={cx('sh-story-step', high && 'is-high')}>{step.label.split(',')[0]}</span>}
                   {x.goals > 0 && <span className="sh-story-goal"><Ball size={20} />{x.goals > 1 && <b>{x.goals}</b>}</span>}
+                  {x.assists > 0 && <span className="sh-story-assist"><Shoe size={20} />{x.assists > 1 && <b>{x.assists}</b>}</span>}
                   <i style={{ height: `${Math.max(4, Math.min(100, (x.minutes / 95) * 100))}%`, '--i': i } as CSSProperties} className={cx(step && 'is-step')} />
                 </button>
               </li>

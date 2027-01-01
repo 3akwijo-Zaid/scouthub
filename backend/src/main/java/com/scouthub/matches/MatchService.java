@@ -63,6 +63,11 @@ public class MatchService {
     }
 
     @Transactional(readOnly = true)
+    public Match match(String email, long id) {
+        return repository.match(user(email), id).orElseThrow(() -> new DashboardNotFoundException("Match " + id + " introuvable."));
+    }
+
+    @Transactional(readOnly = true)
     public List<FirstTime> firstTimes(String email, int days, int limit) {
         if (days < 1 || days > 120 || limit < 1 || limit > 100) {
             throw new DashboardQueryException("days doit être entre 1 et 120, limit entre 1 et 100.");

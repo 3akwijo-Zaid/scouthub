@@ -311,7 +311,10 @@ class MatchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = match, over = m.played, gap = over ? (m.homeGoals! - m.awayGoals!).sign : 0;
-    return Container(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.push('/matchs/${m.id}'),
+      child: Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Night.line.withValues(alpha: 0.18)))),
       child: Column(
@@ -343,6 +346,7 @@ class MatchRow extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }

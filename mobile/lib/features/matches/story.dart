@@ -12,7 +12,7 @@ import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
 
-const _young = 21, _full = 85;
+const _young = 21;
 
 /// One sentence: where he started and where he is.
 String headline(List<PlayerMatch> list, {required bool young}) {
@@ -27,17 +27,8 @@ String headline(List<PlayerMatch> list, {required bool young}) {
 }
 
 /// The first times worth a word: which match, and what.
-Map<int, String> firstTimes(List<PlayerMatch> list) {
-  final found = {
-    'Premier but': list.indexWhere((m) => m.goals > 0), 'Première passe décisive': list.indexWhere((m) => m.assists > 0), 'Premier match entier': list.indexWhere((m) => m.minutes >= _full),
-    'Première apparition': 0,
-  };
-  final out = <int, String>{};
-  for (final MapEntry(key: label, value: at) in found.entries) {
-    if (at >= 0) out.putIfAbsent(at, () => label);
-  }
-  return out;
-}
+/// Milestone labels (Premier apparition, Premier but, etc.) are intentionally omitted.
+Map<int, String> firstTimes(List<PlayerMatch> list) => {};
 
 /// Match after match: how long he played, when he scored. The finger goes back in time. For a beginner, these are the only
 /// figures there are, and the best ones.
@@ -153,11 +144,7 @@ class _BarsPainter extends CustomPainter {
     canvas.drawLine(Offset(0, floor), Offset(size.width, floor), Paint()..color = Night.line.withValues(alpha: 0.4)..strokeWidth = 1.5);
     for (final (i, m) in list.indexed) {
       final x = step * (i + 0.5), own = Curves.easeOutCubic.transform((t * 1.8 - i / list.length * 0.8).clamp(0, 1));
-      if (i > 0 && list[i - 1].season != m.season) {
-        for (var y = head; y < floor; y += 9) {
-          canvas.drawLine(Offset(x - step / 2, y), Offset(x - step / 2, y + 4), Paint()..color = Night.line.withValues(alpha: 0.45));
-        }
-      }
+      /// Milestone labels removed — connecting lines omitted
       final tall = max(4.0, (floor - head) * min(1, m.minutes / 95) * own);
       final colour = i == at ? Night.fg : marks.contains(i) || m.goals > 0 ? Night.accent : Night.paper;
       canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x - wide / 2, floor - tall, wide, tall), topLeft: Radius.circular(wide * 0.35), topRight: Radius.circular(wide * 0.35)), Paint()..color = colour);

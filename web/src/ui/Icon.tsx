@@ -20,6 +20,7 @@ const PATHS = {
   book: 'M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 23H19v-5',
   command: 'M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v6M12 7.5v.5',
+  shoe: 'M2.5 14h15l1-1v-2.5L16 8l-5.5 1.5L8.5 6H5L2.5 10v4ZM5.5 16l-1 2M9.5 16v2M13.5 16l1 2M17 15.5l.5 1.5',
 } as const
 
 export type IconName = keyof typeof PATHS

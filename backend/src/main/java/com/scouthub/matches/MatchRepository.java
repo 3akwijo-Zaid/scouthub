@@ -51,6 +51,59 @@ public class MatchRepository {
 
     // ── calendar ─────────────────────────────────────────────────────────
 
+    /** One match, with its goals and cards. */
+    /** Players who appeared in the match (local data, no formation). */
+    public List<java.util.Map<String, Object>> matchPlayers(long matchId) {
+        return jdbc.query("""
+                select pm.club_id, pm.player_id, p.name, pm.minutes, pm.goals, pm.assists
+                from player_matches pm
+                join players p on p.id = pm.player_id
+                where pm.match_id = :id
+                order by pm.club_id, pm.minutes desc, pm.goals desc, p.name
+                """, java.util.Map.of("id", matchId), (rs, i) -> {
+            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("clubId", rs.getLong("club_id"));
+            m.put("playerId", rs.getLong("player_id"));
+            m.put("name", rs.getString("name"));
+            m.put("minutes", rs.getInt("minutes"));
+            m.put("goals", rs.getInt("goals"));
+            m.put("assists", rs.getInt("assists"));
+            return m;
+        });
+    }
+
+    public Optional<Match> match(UUID user, long id) {
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("user", user).addValue("id", id);
+        List<Event> events = jdbc.query("""
+                select e.kind, e.player_id, p.name, %s as age, e.club_id, e.minute,
+                       exists (select 1 from watchlist w where w.user_id = :user and w.player_id = e.player_id) as mine
+                from match_events e
+                join players p on p.id = e.player_id
+                where e.match_id = :id
+                order by e.minute, e.ref
+                """.formatted(AGE), params, (rs, i) -> new Event(rs.getString("kind"),
+                rs.getLong("player_id"), rs.getString("name"), integer(rs, "age"), rs.getLong("club_id"),
+                rs.getInt("minute"), rs.getBoolean("mine")));
+        return jdbc.query("""
+                with clubs_of_mine as (
+                    select club_id from club_follows where user_id = :user
+                    union
+                    select p.club_id from watchlist w join players p on p.id = w.player_id
+                    where w.user_id = :user and w.status <> 'DISMISSED' and p.club_id is not null
+                )
+                select m.*, h.name as home, v.name as away,
+                       (m.home_club_id in (select club_id from clubs_of_mine)
+                        or m.away_club_id in (select club_id from clubs_of_mine)) as mine
+                from matches m
+                join clubs h on h.id = m.home_club_id
+                join clubs v on v.id = m.away_club_id
+                where m.id = :id
+                """, params, (rs, i) -> new Match(rs.getLong("id"), rs.getString("season"), rs.getString("league"),
+                integer(rs, "matchday"), rs.getObject("day", LocalDate.class), time(rs, "kickoff"),
+                rs.getLong("home_club_id"), rs.getString("home"), rs.getLong("away_club_id"), rs.getString("away"),
+                integer(rs, "home_goals"), integer(rs, "away_goals"), rs.getBoolean("mine"), events)).stream().findFirst();
+    }
+
     /** Matches between two days, both included. {@code league} and {@code clubId} are optional. */
     public List<Match> matches(UUID user, LocalDate from, LocalDate to, String league, Long clubId, boolean mineOnly) {
         MapSqlParameterSource params = new MapSqlParameterSource().addValue("user", user).addValue("from", from)
