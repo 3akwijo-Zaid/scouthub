@@ -6,7 +6,7 @@ import { cx } from './cx'
 /** Pictures come from GET /media (redirects, see docs/web-design.md); no picture = the fallback stays. */
 const MEDIA = '/api/media'
 /** Bump when the photo provider changes: browsers cache the 302 redirect, so this busts old URLs. */
-const PHOTO_REVISION = 2
+const PHOTO_REVISION = 3
 
 /** Bump when players change club in bulk: browsers may still hold the crest of the old one. */
 const CREST_REVISION = 2
