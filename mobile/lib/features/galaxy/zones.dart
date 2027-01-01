@@ -63,8 +63,8 @@ String? _style(double Function(String key) m, String? position) {
     _ when m('progPassesP90') >= 0.75 => 'Relanceurs',
     _ when m('progCarriesP90') >= 1 => 'Porteurs de balle',
     _ when m('xgP90') >= 0.5 && m('interceptionsP90') <= -0.8 => 'Attaquants mobiles',
-    _ when m('progPassesP90') <= -0.6 && m('progCarriesP90') <= -0.8 => 'Défenseurs de surface',
-    _ when m('tacklesP90') <= -0.3 && m('dribblesP90') <= -0.6 => 'Défenseurs posés',
+    _ when m('progPassesP90') <= -0.6 && m('progCarriesP90') <= -0.8 => 'Gardiens de surface',
+    _ when m('tacklesP90') <= -0.3 && m('dribblesP90') <= -0.6 => 'Défenseurs positionnels',
     _ when position == 'Defender' && m('tacklesP90') <= 0.2 && m('interceptionsP90') <= 0 && m('progPassesP90') <= -0.3 => 'Verrous',
     _ when position == 'Midfield' && allSmall() => 'Équilibristes',
     _ => null,
@@ -82,25 +82,64 @@ List<Zone> _zones(List<Star> stars, List<({int id, String? position})> groups) {
       }(),
   ];
   const progression = {'progPassesP90', 'progCarriesP90'};
-  final used = <String, int>{}, zones = <Zone>[];
+  const byMetric = {
+    'goalsP90': 'Buteurs',
+    'assistsP90': 'Créateurs',
+    'xgP90': 'Renards des surfaces',
+    'progPassesP90': 'Relanceurs',
+    'progCarriesP90': 'Porteurs de balle',
+    'tacklesP90': 'Récupérateurs',
+    'interceptionsP90': 'Intercepteurs',
+    'dribblesP90': 'Dribbleurs',
+  };
+  const byMetricDef = {
+    'goalsP90': 'Arrières buteurs',
+    'assistsP90': 'Arrières créateurs',
+    'xgP90': 'Arrières offensifs',
+    'progPassesP90': 'Relanceurs arrière',
+    'progCarriesP90': 'Porteurs depuis l’arrière',
+    'tacklesP90': 'Stoppeurs',
+    'interceptionsP90': 'Anticipateurs',
+    'dribblesP90': 'Arrières dribbleurs',
+  };
+
+  final used = <String>{};
+  final zones = <Zone>[];
   for (final g in groups) {
     final members = [for (final s in stars) if (s.zone == g.id) s];
     if (members.isEmpty) continue;
     // a missing figure counts as the average, like on the site
     double z(Star s, int i) { final v = s.figures[i]; return v == null ? 0.0 : (v - all[i].mean) / all[i].spread; }
     final averages = {for (final (i, key) in Star.figureKeys.indexed) key: mean(members.map((s) => z(s, i)))};
-    final base = _style((key) => averages[key]!, g.position) ??
-        const {'Attack': 'Attaquants', 'Midfield': 'Milieux', 'Defender': 'Défenseurs'}[g.position] ??
-        'Groupe ${g.id + 1}';
-    final seen = used.update(base, (n) => n + 1, ifAbsent: () => 1);
-    double median(List<double> v) => (v..sort())[v.length ~/ 2];
-    final x = median([for (final s in members) s.x]), y = median([for (final s in members) s.y]);
-    final middle = members.reduce((a, b) => _far(a, x, y) <= _far(b, x, y) ? a : b);
-    // what makes the archetype: progression feeds the horizontal axis of the matrix already
+
     final ranked = [for (final (i, key) in Star.figureKeys.indexed) (i, key)]
       ..sort((a, b) => averages[b.$2]!.compareTo(averages[a.$2]!) != 0 ? averages[b.$2]!.compareTo(averages[a.$2]!) : a.$1.compareTo(b.$1));
     final signature = ranked.map((r) => r.$2).firstWhere((k) => !progression.contains(k), orElse: () => ranked.first.$2);
-    zones.add(Zone(id: g.id, name: seen > 1 ? '$base $seen' : base, position: g.position, signature: signature, cx: x, cy: y, middle: middle));
+
+    String pick(String key) => (g.position == 'Defender' ? byMetricDef[key] : byMetric[key]) ?? byMetric[key] ?? 'Groupe ${g.id + 1}';
+    final styleName = _style((key) => averages[key]!, g.position);
+    final candidates = <String>[
+      if (styleName != null) styleName,
+      pick(signature),
+      ...ranked.map((r) => pick(r.$2)),
+    ];
+
+    var name = 'Groupe ${g.id + 1}';
+    for (final cand in candidates) {
+      if (!used.contains(cand)) { name = cand; break; }
+    }
+    if (used.contains(name)) {
+      for (final cand in candidates) {
+        final alt = '$cand ${g.id + 1}';
+        if (!used.contains(alt)) { name = alt; break; }
+      }
+    }
+    used.add(name);
+
+    double median(List<double> v) => (v..sort())[v.length ~/ 2];
+    final x = median([for (final s in members) s.x]), y = median([for (final s in members) s.y]);
+    final middle = members.reduce((a, b) => _far(a, x, y) <= _far(b, x, y) ? a : b);
+    zones.add(Zone(id: g.id, name: name, position: g.position, signature: signature, cx: x, cy: y, middle: middle));
   }
   return zones;
 }

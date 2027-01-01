@@ -48,8 +48,8 @@ const STYLES: { name: string; when: (m: Means, position?: string | null) => bool
   { name: 'Relanceurs', when: (m) => m.progPassesP90 >= 0.75 },
   { name: 'Porteurs de balle', when: (m) => m.progCarriesP90 >= 1 },
   { name: 'Attaquants mobiles', when: (m) => m.xgP90 >= 0.5 && m.interceptionsP90 <= -0.8 },
-  { name: 'Défenseurs de surface', when: (m) => m.progPassesP90 <= -0.6 && m.progCarriesP90 <= -0.8 },
-  { name: 'Défenseurs posés', when: (m) => m.tacklesP90 <= -0.3 && m.dribblesP90 <= -0.6 },
+  { name: 'Gardiens de surface', when: (m) => m.progPassesP90 <= -0.6 && m.progCarriesP90 <= -0.8 },
+  { name: 'Défenseurs positionnels', when: (m) => m.tacklesP90 <= -0.3 && m.dribblesP90 <= -0.6 },
   {
     name: 'Verrous',
     when: (m, position) => position === 'Defender' && m.tacklesP90 <= 0.2 && m.interceptionsP90 <= 0 && m.progPassesP90 <= -0.3,
