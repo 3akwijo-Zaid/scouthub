@@ -10,6 +10,7 @@ import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
+import 'offline.dart';
 
 class _Summary {
   const _Summary({this.lineups = const [], this.stats = const [], this.events = const [], this.venueName, this.venueCity, this.attendance});
@@ -106,13 +107,21 @@ class MatchPage extends StatefulWidget {
 class _MatchPageState extends State<MatchPage> {
   Future<_Data> _load() async {
     final api = Services.of(context).api;
-    final match = MatchInfo.fromJson(await api.kept<Json>('/matches/${widget.id}'));
+    MatchInfo match;
+    try {
+      match = MatchInfo.fromJson(await api.kept<Json>('/matches/${widget.id}'));
+    } on ApiError {
+      final cached = await OfflineMatches.matchDetail(widget.id);
+      if (cached == null) rethrow;
+      match = MatchInfo.fromJson(cached);
+    }
     _Summary? summary;
     try {
       final raw = await api.kept<dynamic>('/matches/${widget.id}/lineups');
       if (raw is Map) summary = _Summary.fromJson(raw.cast<String, dynamic>());
-    } on ApiError {
-      summary = null;
+    } catch (_) {
+      final cached = await OfflineMatches.lineup(widget.id);
+      if (cached != null) summary = _Summary.fromJson(cached);
     }
     return _Data(match, summary);
   }

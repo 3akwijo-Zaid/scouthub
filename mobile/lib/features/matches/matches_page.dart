@@ -15,6 +15,7 @@ import '../../shared/theme.dart';
 import '../../shared/tilt.dart';
 import '../../shared/widgets.dart';
 import 'followed_clubs.dart';
+import 'offline.dart';
 import 'words.dart';
 
 typedef _Data = ({List<MatchInfo> matches, List<FirstTime> firsts, List<FollowedClub> clubs});
@@ -46,7 +47,12 @@ class _MatchesPageState extends State<MatchesPage> {
 
     String iso(DateTime d) => d.toIso8601String().substring(0, 10);
     final firsts = extra(api.kept<List<dynamic>>('/matches/first-times', query: {'days': 30, 'limit': 12})), clubs = extra(api.kept<List<dynamic>>('/followed-clubs'));
-    final matches = await api.kept<List<dynamic>>('/matches', query: {'from': iso(_days.first), 'to': iso(_days.last)});
+    List<dynamic> matches;
+    try {
+      matches = await api.kept<List<dynamic>>('/matches', query: {'from': iso(_days.first), 'to': iso(_days.last)});
+    } catch (_) {
+      matches = await OfflineMatches.matchesList();
+    }
     return (
       matches: [for (final m in matches) MatchInfo.fromJson(m as Json)],
       firsts: [for (final t in await firsts) FirstTime.fromJson(t as Json)],

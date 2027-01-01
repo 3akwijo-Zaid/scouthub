@@ -31,6 +31,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/offline/
   fonts:
     # one file per script: variable weight (100-900) and width (62-125)
     - family: Archivo
