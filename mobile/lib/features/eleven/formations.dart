@@ -31,10 +31,49 @@ const _lines = {
   'Goalkeeper': 'Goalkeeper',
   'Left-Back': 'Defender', 'Centre-Back': 'Defender', 'Right-Back': 'Defender',
   'Defensive Midfield': 'Midfield', 'Central Midfield': 'Midfield', 'Attacking Midfield': 'Midfield', 'Left Midfield': 'Midfield', 'Right Midfield': 'Midfield',
-  'Left Winger': 'Attack', 'Right Winger': 'Attack', 'Centre-Forward': 'Attack',
+  'Left Winger': 'Attack', 'Right Winger': 'Attack', 'Centre-Forward': 'Attack', 'Second Striker': 'Attack',
 };
 
-/// A first team: everyone at his own role, then in his own line. The finger decides the rest.
+String _normRole(String? v) => (v ?? '').trim().toLowerCase();
+
+bool _sameRole(String? a, String b) {
+  final x = _normRole(a), y = _normRole(b);
+  if (x.isEmpty) return false;
+  if (x == y) return true;
+  const aliases = {
+    'centre forward': {'centre-forward', 'striker', 'second striker'},
+    'center forward': {'centre-forward', 'striker', 'second striker'},
+    'striker': {'centre-forward', 'centre forward', 'second striker'},
+    'second striker': {'centre-forward', 'centre forward', 'striker', 'attacking midfield'},
+    'left winger': {'left midfield', 'left wing'},
+    'right winger': {'right midfield', 'right wing'},
+    'left midfield': {'left winger', 'left wing', 'left-back'},
+    'right midfield': {'right winger', 'right wing', 'right-back'},
+    'attacking midfield': {'central midfield', 'second striker'},
+    'defensive midfield': {'central midfield'},
+    'central midfield': {'defensive midfield', 'attacking midfield'},
+    'left-back': {'left back', 'left midfield', 'left wing-back'},
+    'right-back': {'right back', 'right midfield', 'right wing-back'},
+    'centre-back': {'centre back', 'center back'},
+    'goalkeeper': {'keeper'},
+  };
+  return aliases[x]?.contains(y) == true || aliases[y]?.contains(x) == true;
+}
+
+bool _lineMatch(String? position, String slotRole) {
+  final p = _normRole(position);
+  final line = _lines[slotRole];
+  if (p.isEmpty || line == null) return false;
+  if (p == line.toLowerCase()) return true;
+  // common data values
+  if (line == 'Defender') return p.contains('defend') || p.contains('back');
+  if (line == 'Midfield') return p.contains('midfield');
+  if (line == 'Attack') return p.contains('attack') || p.contains('forward') || p.contains('wing') || p.contains('striker');
+  if (line == 'Goalkeeper') return p.contains('goal');
+  return false;
+}
+
+/// A first team: everyone at his own role, then close role, then in his own line.
 List<int?> firstEleven(List<Slot> slots, List<Player> squad) {
   final team = List<int?>.filled(slots.length, null), left = [...squad];
   void fill(bool Function(Slot slot, Player p) fits) {
@@ -45,8 +84,10 @@ List<int?> firstEleven(List<Slot> slots, List<Player> squad) {
     }
   }
 
-  fill((slot, p) => p.subPosition == slot.role);
-  fill((slot, p) => p.position == _lines[slot.role]);
+  fill((slot, p) => _sameRole(p.subPosition, slot.role) && _normRole(p.subPosition) == _normRole(slot.role));
+  fill((slot, p) => _sameRole(p.subPosition, slot.role));
+  fill((slot, p) => _lineMatch(p.position, slot.role) && _lineMatch(p.subPosition, slot.role));
+  fill((slot, p) => _lineMatch(p.position, slot.role));
   return team;
 }
 

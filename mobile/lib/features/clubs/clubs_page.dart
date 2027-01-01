@@ -8,6 +8,7 @@ import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
+import '../../shared/halftone.dart';
 import '../../shared/tilt.dart';
 import '../../shared/widgets.dart';
 
@@ -103,10 +104,16 @@ class _ClubsPageState extends State<ClubsPage> {
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, children: [for (final l in _Lens.values) PickChip(label: l.label, selected: l == _lens, onTap: () => _pick(() => _lens = l))]),
-        const SizedBox(height: 12),
-        for (final club in clubs) _name(club, most <= 0 ? 0 : sqrt(_lens.of(club) / most)),
         const SizedBox(height: 14),
-        Text('Le chiffre à droite : ${_lens.unit}.', style: type(13, color: Night.muted)),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: clubs.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 0.88),
+          itemBuilder: (context, i) => _name(clubs[i], most <= 0 ? 0 : sqrt(_lens.of(clubs[i]) / most)),
+        ),
+        const SizedBox(height: 14),
+        Text('Le chiffre sous le logo : ${_lens.unit}.', style: type(13, color: Night.muted)),
       ],
     );
   }
@@ -117,28 +124,16 @@ class _ClubsPageState extends State<ClubsPage> {
     label: '${club.name}, ${_lens.write(club)} ${_lens == _Lens.value ? '' : _lens.unit}',
     excludeSemantics: true,
     child: InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(18),
       onTap: () => context.push('/clubs/${club.id}?nom=${Uri.encodeQueryComponent(club.name)}'),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 46),
-        child: Row(
-          children: [
-            Expanded(
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: share),
-                duration: calm(context) ? Duration.zero : const Duration(milliseconds: 620),
-                curve: Curves.easeOutBack,
-                builder: (_, v, _) => FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(club.name, maxLines: 1, style: display(17 + 27 * v.clamp(0, 1.1), width: 68 + 40 * v.clamp(0, 1), color: Color.lerp(Night.muted, Night.fg, (v * 1.3).clamp(0, 1))!)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(_lens.write(club), style: type(15, weight: 720, color: share > 0.99 ? Night.accent : Night.muted)),
-          ],
-        ),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: Night.raised.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(18), border: Border.all(color: share > 0.99 ? Night.accent.withValues(alpha: 0.35) : Night.line.withValues(alpha: 0.12))),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Crest(clubId: club.id, name: club.name, size: 48),
+          const SizedBox(height: 8),
+          Text(_lens.write(club), style: type(12, weight: 800, color: share > 0.99 ? Night.accent : Night.muted)),
+        ]),
       ),
     ),
   );
