@@ -44,7 +44,6 @@ class _TwinPageState extends State<TwinPage> {
     final query = <String, Object?>{
       'limit': 10,
       'excludeOwnClub': filters.excludeOwnClub,
-      if (filters.position != null) 'position': filters.position,
       if (filters.maxAge != null) 'maxAge': filters.maxAge,
       if (filters.maxValue != null) 'maxValue': filters.maxValue,
     };
@@ -136,16 +135,14 @@ class _State {
 }
 
 class _Filters {
-  const _Filters({this.position, this.maxAge, this.maxValue, this.excludeOwnClub = false});
-  final String? position;
+  const _Filters({this.maxAge, this.maxValue, this.excludeOwnClub = false});
   final int? maxAge;
   final int? maxValue;
   final bool excludeOwnClub;
 
-  _Filters copy({String? position, int? maxAge, int? maxValue, bool? excludeOwnClub, bool clearPosition = false, bool clearAge = false, bool clearValue = false}) => _Filters(
-    position: clearPosition ? null : (position ?? this.position),
-    maxAge: clearAge ? null : (maxAge ?? this.maxAge),
-    maxValue: clearValue ? null : (maxValue ?? this.maxValue),
+  _Filters copy({int? maxAge, int? maxValue, bool? excludeOwnClub}) => _Filters(
+    maxAge: maxAge ?? this.maxAge,
+    maxValue: maxValue ?? this.maxValue,
     excludeOwnClub: excludeOwnClub ?? this.excludeOwnClub,
   );
 }
@@ -155,14 +152,15 @@ extension on _TwinPageState {
     final fl = state.filters;
     Widget chip(String label, bool on, VoidCallback tap) => PickChip(label: label, selected: on, onTap: tap);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final e in const <(String, String?)>[('Son poste', null), ('Tous postes', 'any'), ('Attaquants', 'Attack'), ('Milieux', 'Midfield'), ('Défenseurs', 'Defender')])
-          chip(e.$1, fl.position == e.$2, () => _reload(fl.copy(position: e.$2, clearPosition: e.$2 == null))),
-        chip('Hors club', fl.excludeOwnClub, () => _reload(fl.copy(excludeOwnClub: !fl.excludeOwnClub))),
-        chip('U23 · ≤20M€', fl.maxAge == 23 && fl.maxValue == 20000000, () => _reload(fl.copy(maxAge: 23, maxValue: 20000000))),
-        chip('U25 · ≤40M€', fl.maxAge == 25 && fl.maxValue == 40000000, () => _reload(fl.copy(maxAge: 25, maxValue: 40000000))),
-        chip('Sans limite', fl.maxAge == null && fl.maxValue == null && fl.position == null && !fl.excludeOwnClub, () => _reload(const _Filters())),
-      ]),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          chip('Hors club', fl.excludeOwnClub, () => _reload(fl.copy(excludeOwnClub: !fl.excludeOwnClub))),
+          chip('U23 · ≤20M€', fl.maxAge == 23 && fl.maxValue == 20000000, () => _reload(fl.copy(maxAge: 23, maxValue: 20000000))),
+          chip('U25 · ≤40M€', fl.maxAge == 25 && fl.maxValue == 40000000, () => _reload(fl.copy(maxAge: 25, maxValue: 40000000))),
+          chip('Sans limite', fl.maxAge == null && fl.maxValue == null && !fl.excludeOwnClub, () => _reload(const _Filters())),
+        ]),
+      ),
     ]);
   }
 }
