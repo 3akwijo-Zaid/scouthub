@@ -157,9 +157,15 @@ class _MomentsPageState extends State<MomentsPage> with SingleTickerProviderStat
   }
 
   void _open() {
-    final router = GoRouter.of(context), id = _now.playerId;
+    final router = GoRouter.of(context);
+    final matchId = _now.match?.id;
+    final playerId = _now.playerId;
     Navigator.of(context).pop();
-    router.push('/joueurs/$id');
+    if (matchId != null) {
+      router.push('/matchs/$matchId');
+    } else if (playerId != null) {
+      router.push('/joueurs/$playerId');
+    }
   }
 
   @override
@@ -284,7 +290,7 @@ class _MomentsPageState extends State<MomentsPage> with SingleTickerProviderStat
           ),
         ],
         const SizedBox(height: 20),
-        FilledButton(onPressed: _open, child: const Text('Voir sa fiche')),
+        FilledButton(onPressed: _open, child: Text(_now.match != null ? 'Voir le match' : 'Voir sa fiche')),
       ],
     );
   }

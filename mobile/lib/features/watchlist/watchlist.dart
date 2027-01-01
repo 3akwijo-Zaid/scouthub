@@ -2,12 +2,15 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/api_client.dart';
 import '../../core/models.dart';
+import '../../shared/notifications.dart';
+import '../../core/format.dart' as f;
 
 /// Players the user follows, and his alerts. Shared by every page that shows a "follow" button.
 class Watchlist extends ChangeNotifier {
-  Watchlist(this._api);
+  Watchlist(this._api, [this._notifications]);
 
   final ApiClient _api;
+  final Notifications? _notifications;
 
   List<WatchItem>? items;
   List<AlertItem> alerts = const [];
@@ -22,6 +25,37 @@ class Watchlist extends ChangeNotifier {
     _read(results[0] as List);
     alerts = [for (final a in (results[1] as Json)['content'] as List) AlertItem.fromJson(a as Json)];
     notifyListeners();
+    await _pushNotifications();
+  }
+
+  Future<void> _pushNotifications() async {
+    final n = _notifications;
+    if (n == null) return;
+    final unreadAlerts = alerts.where((a) => !a.read).toList();
+    await n.notifyNewAlerts([for (final a in unreadAlerts) {
+      'id': a.id,
+      'title': a.playerName ?? f.club(a.club) ?? 'ScoutHub',
+      'body': _alertBody(a),
+      'payload': a.match?.id?.toString() ?? a.playerId?.toString() ?? '',
+    }]);
+  }
+
+  String _alertBody(AlertItem a) {
+    if (a.match != null) {
+      final m = a.match!;
+      final opp = m.opponent;
+      return switch (a.kind) {
+        'GOAL' => 'But contre $opp${m.minute != null ? ' (${m.minute}')' : ''}',
+        'YELLOW' => 'Carton jaune contre $opp${m.minute != null ? ' (${m.minute}')' : ''}',
+        'RED' => 'Carton rouge contre $opp${m.minute != null ? ' (${m.minute}')' : ''}',
+        _ => 'Nouveau match / alerte',
+      };
+    }
+    return switch (a.kind) {
+      'VALUE_UP' => 'Valeur en hausse${a.changePct != null ? ' (${f.signed(a.changePct!)})' : ''}',
+      'VALUE_DOWN' => 'Valeur en baisse${a.changePct != null ? ' (${f.signed(a.changePct!)})' : ''}',
+      _ => 'Nouvelle alerte',
+    };
   }
 
   void _read(List<dynamic> answer) {
