@@ -452,189 +452,203 @@ class _RelayHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final height = (width * 1.32).clamp(520.0, 620.0);
     final kid = heir.player;
+    final visualHeight = (width * 0.95).clamp(340.0, 420.0);
+    final words = kid.name.split(' ');
+    final lines = words.length > 1 ? [words.first, words.sublist(1).join(' ')] : [kid.name];
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: SizedBox(
-        height: height,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(34),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.30), blurRadius: 34, offset: const Offset(0, 16))],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(34),
-            child: ColoredBox(
-              color: const Color(0xFF090F1C),
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final w = box.maxWidth, h = box.maxHeight;
-                  final starFigure = _RelayFigure(
-                    key: const ValueKey('star-figure'),
-                    id: star.id,
-                    name: star.name,
-                    front: starFront,
-                    width: h * 0.72 * 0.76,
-                    height: h * 0.72,
-                    left: w * 0.02,
-                    onTap: onStarFront,
-                  );
-                  final kidFigure = _RelayFigure(
-                    key: const ValueKey('kid-figure'),
-                    id: kid.id,
-                    name: kid.name,
-                    front: !starFront,
-                    width: h * 0.86 * 0.76,
-                    height: h * 0.86,
-                    right: w * 0.00,
-                    onTap: onKidFront,
-                  );
-                  return Stack(
-                    clipBehavior: Clip.hardEdge,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 14))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: ColoredBox(
+            color: const Color(0xFF090F1C),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: visualHeight,
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final w = box.maxWidth, h = box.maxHeight;
+                      final starFigure = _RelayFigure(
+                        key: const ValueKey('star-figure'),
+                        id: star.id,
+                        name: star.name,
+                        front: starFront,
+                        width: h * 0.82 * 0.76,
+                        height: h * 0.82,
+                        left: w * 0.00,
+                        onTap: onStarFront,
+                      );
+                      final kidFigure = _RelayFigure(
+                        key: const ValueKey('kid-figure'),
+                        id: kid.id,
+                        name: kid.name,
+                        front: !starFront,
+                        width: h * 0.90 * 0.76,
+                        height: h * 0.90,
+                        right: w * 0.00,
+                        onTap: onKidFront,
+                      );
+                      return Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned.fill(
+                            child: ClipPath(
+                              clipper: const _SplitClipper(left: true),
+                              child: const Stack(children: [
+                                Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1A2E5A), Color(0xFF090F1C)]),
+                                    ),
+                                  ),
+                                ),
+                                Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: RadialGradient(center: Alignment(-0.35, -0.35), radius: 0.95, colors: [Color(0x553F6FD8), Color(0x003F6FD8)]),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(left: 20, top: 20, child: _SideLabel('LA STAR', color: Color(0xFFAEC7FF))),
+                              ]),
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: ClipPath(
+                              clipper: const _SplitClipper(left: false),
+                              child: Stack(children: [
+                                const Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF123A26), Color(0xFF090F1C)]),
+                                    ),
+                                  ),
+                                ),
+                                const Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: RadialGradient(center: Alignment(0.35, -0.35), radius: 0.95, colors: [Color(0x4422C55E), Color(0x0022C55E)]),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(right: 20, top: 20, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
+                              ]),
+                            ),
+                          ),
+                          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _SplitDividerPainter()))),
+                          if (starFront) ...[kidFigure, starFigure] else ...[starFigure, kidFigure],
+                          Positioned(
+                            top: 20, left: 0, right: 0,
+                            child: IgnorePointer(
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xD90B1322),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
+                                      ),
+                                      child: Container(
+                                        width: 58, height: 58,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7CF5AF), Color(0xFF22C55E)]),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text.rich(
+                                          TextSpan(children: [
+                                            TextSpan(text: '${heir.score.round()}', style: display(24, color: const Color(0xFF072012), width: 100)),
+                                            TextSpan(text: ' %', style: type(10, weight: 800, color: const Color(0xFF072012))),
+                                          ]),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text('JEU EN COMMUN', style: type(8.5, weight: 800, color: Night.fg.withValues(alpha: 0.60), spacing: 1.8)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const Positioned(
+                            left: 0, right: 0, bottom: 0, height: 90,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00090F1C), Color(0xFF090F1C)]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Positioned.fill(
-                        child: ClipPath(
-                          clipper: const _SplitClipper(left: true),
-                          child: Stack(children: [
-                            const Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1A2E5A), Color(0xFF090F1C)]),
-                                ),
-                              ),
-                            ),
-                            const Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: RadialGradient(center: Alignment(-0.35, -0.35), radius: 0.95, colors: [Color(0x553F6FD8), Color(0x003F6FD8)]),
-                                ),
-                              ),
-                            ),
-                            const Positioned(left: 22, top: 28, child: _SideLabel('LA STAR', color: Color(0xFFAEC7FF))),
-                          ]),
-                        ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
+                        child: Text('LA RELÈVE DE ${star.name.toUpperCase()}', style: type(9.5, weight: 900, color: Night.fg.withValues(alpha: 0.72), spacing: 1.4)),
                       ),
-                      Positioned.fill(
-                        child: ClipPath(
-                          clipper: const _SplitClipper(left: false),
-                          child: Stack(children: [
-                            const Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF123A26), Color(0xFF090F1C)]),
-                                ),
-                              ),
-                            ),
-                            Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: RadialGradient(center: const Alignment(0.35, -0.35), radius: 0.95, colors: [Color(0x4422C55E), Color(0x0022C55E)]),
-                                ),
-                              ),
-                            ),
-                            Positioned(right: 22, top: 28, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
-                          ]),
+                      const SizedBox(height: 16),
+                      for (final line in lines)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: StretchTitle(line, size: 44, color: Night.fg, maxLines: 1, width: 100),
                         ),
+                      const SizedBox(height: 12),
+                      Text(
+                        [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(' · '),
+                        style: type(14, color: Night.muted, weight: 500),
                       ),
-                      const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _SplitDividerPainter()))),
-                      if (starFront) ...[kidFigure, starFigure] else ...[starFigure, kidFigure],
-                      Positioned(
-                        top: 28, left: 0, right: 0,
-                        child: IgnorePointer(
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xCC0B1322),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))],
-                              ),
-                              child: Container(
-                                width: 72, height: 72,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7CF5AF), Color(0xFF22C55E)]),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text.rich(
-                                  TextSpan(children: [
-                                    TextSpan(text: '${heir.score.round()}', style: display(28, color: const Color(0xFF072012), width: 100)),
-                                    TextSpan(text: ' %', style: type(12, weight: 800, color: const Color(0xFF072012))),
-                                  ]),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
+                      const SizedBox(height: 24),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(child: _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: 'Au moment de la comparaison')),
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                            decoration: BoxDecoration(color: const Color(0xCC0B1322), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FollowButton(playerId: kid.id, name: kid.name),
+                                Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white.withValues(alpha: 0.14)),
+                                IconButton(tooltip: 'Partager', onPressed: onShare, icon: const Icon(Icons.ios_share_rounded, size: 20)),
+                              ],
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                      const Positioned(
-                        left: 0, right: 0, bottom: 0, height: 260,
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00090F1C), Color(0xA6090F1C), Color(0xF5090F1C)]),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(left: 22, right: 22, bottom: 24, child: _heroFoot(star, heir)),
                     ],
-                  );
-                },
-              ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _heroFoot(Player star, Twin heir) {
-    final kid = heir.player;
-    final words = kid.name.split(' ');
-    final lines = words.length > 1 ? [words.first, words.sublist(1).join(' ')] : [kid.name];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
-          child: Text('LA RELÈVE DE ${star.name.toUpperCase()}', style: type(9.5, weight: 900, color: Night.fg.withValues(alpha: 0.72), spacing: 1.4)),
-        ),
-        const SizedBox(height: 16),
-        for (final line in lines)
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: StretchTitle(line, size: 50, color: Night.fg, maxLines: 1, width: 100),
-          ),
-        const SizedBox(height: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(' · ')),
-            ),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              decoration: BoxDecoration(color: const Color(0xCC0B1322), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FollowButton(playerId: kid.id, name: kid.name),
-                  Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white.withValues(alpha: 0.14)),
-                  IconButton(tooltip: 'Partager', onPressed: onShare, icon: const Icon(Icons.ios_share_rounded, size: 20)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
