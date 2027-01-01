@@ -501,7 +501,7 @@ class _TimelineCard extends StatelessWidget {
                     ? 'Changement'
                     : e.kind;
     final Color border;
-    final List<Color>? gradient;
+    List<Color>? gradient;
     Color? color;
     if (e.redCard) {
       border = const Color(0xFFEF323C).withValues(alpha: 0.40);
