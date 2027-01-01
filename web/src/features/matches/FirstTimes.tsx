@@ -48,10 +48,10 @@ function First({ first: f }: { first: FirstTime }) {
   return (
     <article className="group relative isolate flex h-[21rem] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-raised p-4 transition-colors duration-300 hover:bg-accent hover:text-bg">
       <span aria-hidden="true" className="absolute -right-2 -top-3 -z-10 font-display text-[9rem] font-black leading-none tracking-[-0.08em] text-fg/10 transition-colors duration-300 group-hover:text-bg/20">{f.age}</span>
-      <span aria-hidden="true" className="absolute inset-x-0 top-3 bottom-[7.4rem] -z-10 grid place-items-center">
-        {photo !== 'ok' && <Shirt kit="empty-dark" className="h-28 w-32 opacity-60" />}
+      <span aria-hidden="true" className="absolute inset-x-0 top-2 bottom-[6.2rem] -z-10 grid place-items-start justify-items-center pt-2">
+        {photo !== 'ok' && <Shirt kit="empty-dark" className="mt-8 h-28 w-32 opacity-60" />}
         {photo !== 'none' && <img src={photoUrl(f.playerId)} alt="" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setPhoto('ok')} onError={() => setPhoto('none')}
-          className={cx('h-full w-full object-contain object-center transition-[transform,opacity] duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]', photo !== 'ok' && 'opacity-0')} />}
+          className={cx('h-full w-full object-contain object-top transition-[transform,opacity] duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]', photo !== 'ok' && 'opacity-0')} />}
       </span>
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-36 bg-raised transition-colors duration-300 group-hover:bg-accent" />
       <p className="flex items-center gap-2 font-bold text-accent group-hover:text-bg">{goal && <Ball size={20} className="transition-transform duration-700 group-hover:rotate-[360deg]" />}{WHAT[f.kind]}</p>
