@@ -29,10 +29,12 @@ public class PlayerService {
 
     private final PlayerRepository repository;
     private final FairValueService fairValueService;
+    private final PlayerSeasonLookup seasonLookup;
 
-    public PlayerService(PlayerRepository repository, FairValueService fairValueService) {
+    public PlayerService(PlayerRepository repository, FairValueService fairValueService, PlayerSeasonLookup seasonLookup) {
         this.repository = repository;
         this.fairValueService = fairValueService;
+        this.seasonLookup = seasonLookup;
     }
 
     @Transactional(readOnly = true)
@@ -95,28 +97,53 @@ public class PlayerService {
         Player player = repository.findById(id)
                 .orElseThrow(() -> new PlayerNotFoundException(id));
         Map<Long, ValueAssessment> assessments = fairValueService.assess(List.of(player));
-        return toDto(player, assessments.get(player.getId()));
+        Map<Long, PlayerSeasonLookup.SeasonClub> seasons = seasonLookup.latestByPlayerIds(List.of(id));
+        return toDto(player, assessments.get(player.getId()), seasons.get(id));
     }
 
     private List<PlayerDto> toDtos(List<Player> players) {
         Map<Long, ValueAssessment> assessments = fairValueService.assess(players);
+        List<Long> ids = players.stream().map(Player::getId).toList();
+        Map<Long, PlayerSeasonLookup.SeasonClub> seasons = seasonLookup.latestByPlayerIds(ids);
         return players.stream()
-                .map(player -> toDto(player, assessments.get(player.getId())))
+                .map(player -> toDto(player, assessments.get(player.getId()), seasons.get(player.getId())))
                 .toList();
     }
 
     static PlayerDto toDto(Player p) {
-        return toDto(p, null);
+        return toDto(p, null, null);
     }
 
     static PlayerDto toDto(Player p, ValueAssessment assessment) {
+        return toDto(p, assessment, null);
+    }
+
+    static PlayerDto toDto(Player p, ValueAssessment assessment, PlayerSeasonLookup.SeasonClub season) {
         Club club = p.getClub();
+        Long clubId = club == null ? null : club.getId();
+        String clubName = club == null ? null : club.getName();
+        String league = p.getLeague() != null ? p.getLeague() : (club == null ? null : club.getLeague());
+
+        // Point to latest season: if player has season history, trust latest season over stale players.club/league.
+        if (season != null) {
+            if (season.isCurrentSeason()) {
+                clubId = season.clubId();
+                clubName = season.clubName();
+                league = season.league();
+            } else {
+                // Has season history but not in global latest season => left top-5 / not tracked this season.
+                clubId = null;
+                clubName = null;
+                league = season.league(); // keep last known league context (may be null)
+            }
+        }
+
         return new PlayerDto(
                 p.getId(),
                 p.getName(),
                 p.getPosition(),
-                club == null ? null : club.getName(),
-                p.getLeague() != null ? p.getLeague() : (club == null ? null : club.getLeague()),
+                clubName,
+                league,
                 p.getNationality(),
                 age(p.getBirthDate() != null || p.getBirthYear() == null
                         ? p.getBirthDate() : LocalDate.of(p.getBirthYear(), 7, 1)),
@@ -128,7 +155,7 @@ public class PlayerService {
                 p.getHeightCm(),
                 p.getBirthDate(),
                 p.getCountryOfBirth(),
-                club == null ? null : club.getId(),
+                clubId,
                 p.getContractExpiration(),
                 p.getMinutes(),
                 p.getGoalsP90(),
