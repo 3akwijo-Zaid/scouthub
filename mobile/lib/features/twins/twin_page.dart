@@ -180,7 +180,6 @@ class _TwinRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
       child: Panel(
         color: selected ? Night.raised : Night.mist,
-        border: selected ? Border.all(color: Night.accent.withValues(alpha: 0.35)) : null,
         padding: const EdgeInsets.all(12),
         onTap: onTap,
         child: Row(children: [
@@ -353,4 +352,88 @@ class _Row extends StatelessWidget {
     alignment: align == TextAlign.left ? Alignment.centerLeft : Alignment.centerRight,
     child: Text(f.decimal(value, 2), style: type(lerpDouble(16, 27, share)!, weight: lerpDouble(520, 860, share)!, width: lerpDouble(80, 114, share)!)),
   ));
+}
+
+/// Generic duel used by season duel page.
+class Duel extends StatefulWidget {
+  const Duel({super.key, required this.left, required this.right, required this.gaps, required this.header, required this.actions, this.strengths = const []});
+
+  final Player left, right;
+  final List<Gap> gaps;
+  final List<String> strengths;
+  final Widget header;
+  final List<Widget> actions;
+
+  @override
+  State<Duel> createState() => _DuelState();
+}
+
+class _DuelState extends State<Duel> with SingleTickerProviderStateMixin {
+  static const _edge = 0.06;
+  late final _line = AnimationController(vsync: this, value: 1 - _edge, lowerBound: _edge, upperBound: 1 - _edge, duration: const Duration(milliseconds: 1100));
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (calm(context)) { _line.value = 0.5; } else { _line.animateTo(0.5, curve: Curves.easeInOutCubicEmphasized); }
+    });
+  }
+
+  @override
+  void dispose() { _line.dispose(); super.dispose(); }
+
+  void _move(double by) {
+    final before = _line.value;
+    _line.value = before + by;
+    if ((before < 0.5) != (_line.value < 0.5)) HapticFeedback.selectionClick();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final his = widget.left, twin = widget.right;
+    return Stack(children: [
+      ListView(padding: EdgeInsets.only(bottom: 110 + MediaQuery.paddingOf(context).bottom), children: [
+        SizedBox(height: (MediaQuery.sizeOf(context).height * 0.54).clamp(320, 560), child: LayoutBuilder(builder: (context, box) => AnimatedBuilder(
+          animation: _line,
+          child: Poster(face: (id: his.id, name: his.name), gap: 7),
+          builder: (context, front) {
+            final at = _line.value, x = box.maxWidth * at;
+            return GestureDetector(behavior: HitTestBehavior.opaque, onHorizontalDragUpdate: (e) => _move(e.delta.dx / box.maxWidth), child: Stack(fit: StackFit.expand, children: [
+              Poster(key: const ValueKey('twin'), face: (id: twin.id, name: twin.name), paper: Night.accent, gap: 7),
+              ClipRect(key: const ValueKey('him'), clipper: _Before(at), child: front),
+              Positioned(left: x - 2, top: 0, bottom: 0, width: 4, child: const ColoredBox(color: Night.fg)),
+              const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0.5, 0.88])))),
+              Positioned(left: x - 26, top: box.maxHeight * 0.46, width: 52, height: 52, child: const DecoratedBox(decoration: BoxDecoration(color: Night.fg, shape: BoxShape.circle), child: Icon(Icons.compare_arrows_rounded, color: Night.bg, size: 28))),
+              Positioned(left: 18, right: 18, bottom: 4, child: IgnorePointer(child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(child: _name(his, at, TextAlign.left)),
+                const SizedBox(width: 14),
+                Expanded(child: _name(twin, 1 - at, TextAlign.right)),
+              ]))),
+            ]));
+          },
+        ))),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const OfflineNote(),
+          widget.header,
+          const SectionTitle('Chiffre contre chiffre', note: 'Par 90 minutes. Déplacez la ligne entre les deux visages.'),
+          for (final (i, g) in widget.gaps.indexed)
+            Rise(order: i.clamp(0, 6), child: _Row(line: _line, label: g.label, mine: g.mine, his: g.his, strong: widget.strengths.contains(g.key), names: (his.name, twin.name))),
+        ])),
+      ]),
+      Positioned(top: 0, left: 8, child: SafeArea(child: IconButton(tooltip: 'Retour', onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded, color: Night.fg), style: IconButton.styleFrom(backgroundColor: Night.bg, fixedSize: const Size(48, 48))))),
+      Positioned(left: 0, right: 0, bottom: 0, child: DecoratedBox(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1120), Night.bg], stops: [0, 0.55])), child: SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(18, 26, 18, 12), child: Row(children: [for (final (i, action) in widget.actions.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: action)]]))))),
+    ]);
+  }
+
+  Widget _name(Player p, double share, TextAlign align) => Column(
+    crossAxisAlignment: align == TextAlign.left ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(p.name, textAlign: align, maxLines: 3, overflow: TextOverflow.ellipsis, style: display(25, width: lerpDouble(64, 112, share)!)),
+      const SizedBox(height: 6),
+      Text([?p.club, if (p.marketValue != null) f.money(p.marketValue)].join(', '), textAlign: align, maxLines: 2, overflow: TextOverflow.ellipsis, style: type(13.5, color: Night.muted, height: 1.3)),
+    ],
+  );
 }

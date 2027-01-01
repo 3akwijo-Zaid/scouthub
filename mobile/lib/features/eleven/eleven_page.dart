@@ -279,7 +279,7 @@ class _ElevenPageState extends State<ElevenPage> {
         dragAnchorStrategy: (_, _, _) => const Offset(64, 118),
         feedback: Services(
           api: Services.of(context).api, session: Services.of(context).session, outbox: Services.of(context).outbox, watchlist: Services.of(context).watchlist,
-          requests: Services.of(context).requests, pictures: Services.of(context).pictures, tilt: Services.of(context).tilt,
+          requests: Services.of(context).requests, pictures: Services.of(context).pictures, tilt: Services.of(context).tilt, notifications: Services.of(context).notifications,
           child: CutOut(face: face, size: 128),
         ),
         childWhenDragging: Opacity(opacity: 0.25, child: rest),

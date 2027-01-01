@@ -15,6 +15,7 @@ import 'package:scouthub_mobile/core/session.dart';
 import 'package:scouthub_mobile/features/requests/requests.dart';
 import 'package:scouthub_mobile/features/watchlist/watchlist.dart';
 import 'package:scouthub_mobile/shared/halftone.dart';
+import 'package:scouthub_mobile/shared/notifications.dart';
 import 'package:scouthub_mobile/shared/services.dart';
 import 'package:scouthub_mobile/shared/tilt.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -96,7 +97,7 @@ const savedSession = '{"token":"t","expiresAt":"2099-01-01T00:00:00Z","user":{"e
 
 /// Everything main.dart builds, on the fake server.
 class Bench {
-  Bench._(this.server, this.api, this.vault, this.session, this.outbox, this.watchlist, this.folder);
+  Bench._(this.server, this.api, this.vault, this.session, this.outbox, this.watchlist, this.folder, this.preferences);
 
   static Future<Bench> create({bool loggedIn = true, Map<String, Object> preferences = const {}}) async {
     SharedPreferences.setMockInitialValues(preferences);
@@ -105,7 +106,7 @@ class Bench {
     final api = ApiClient(stored, dio: Dio()..httpClientAdapter = server, pocket: Pocket(folder)), vault = MemoryVault(loggedIn ? savedSession : null);
     final session = Session(api, vault);
     await session.restore();
-    return Bench._(server, api, vault, session, Outbox(api, stored, () async => folder), Watchlist(api), folder);
+    return Bench._(server, api, vault, session, Outbox(api, stored, () async => folder), Watchlist(api), folder, stored);
   }
 
   final FakeServer server;
@@ -115,13 +116,15 @@ class Bench {
   final Outbox outbox;
   final Watchlist watchlist;
   final Directory folder;
+  final SharedPreferences preferences;
   final tilt = StillTilt();
   late final pictures = Pictures(api);
   late final requests = Requests(api);
+  late final notifications = Notifications(preferences);
 
   Widget app({String start = '/'}) => ScoutHubApp(
     start: start,
-    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, requests: requests, pictures: pictures, tilt: tilt, child: child),
+    services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, requests: requests, pictures: pictures, tilt: tilt, notifications: notifications, child: child),
   );
 }
 
