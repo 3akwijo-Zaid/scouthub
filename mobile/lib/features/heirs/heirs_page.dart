@@ -788,6 +788,16 @@ class _RelayFigure extends StatelessWidget {
           ]),
           child: img,
         );
+        img = ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) => const RadialGradient(
+            center: Alignment(0, -0.08),
+            radius: 0.95,
+            colors: [Colors.white, Colors.white, Color(0xE6FFFFFF), Colors.transparent],
+            stops: [0.0, 0.62, 0.82, 1.0],
+          ).createShader(rect),
+          child: img,
+        );
         return img;
       },
     );

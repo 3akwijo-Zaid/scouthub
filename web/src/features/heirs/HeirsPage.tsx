@@ -234,7 +234,7 @@ function RelayFigure({ id, name, front, delay = false, onToggle, spot }: {
         {!photo && <span aria-hidden="true" className="font-display text-[clamp(3rem,9vw,6rem)] font-black text-line/25 [font-stretch:62%]">{initials(name)}</span>}
         {photo && <img src={photoUrl(id, true)} alt="" draggable={false} decoding="async" referrerPolicy="no-referrer"
           onError={() => setFailed(id)}
-          className="absolute inset-0 h-full w-full object-contain object-bottom [filter:brightness(1.06)_contrast(1.1)_saturate(1.08)_drop-shadow(0_20px_36px_rgb(0_0_0/.55))] transition-transform duration-500 group-hover:scale-[1.03]" />}
+          className="absolute inset-0 h-full w-full object-contain object-bottom [filter:brightness(1.06)_contrast(1.1)_saturate(1.08)_drop-shadow(0_20px_36px_rgb(0_0_0/.55))] [mask-image:radial-gradient(ellipse_78%_88%_at_50%_42%,black_58%,rgba(0,0,0,0.88)_74%,transparent_100%)] [-webkit-mask-image:radial-gradient(ellipse_78%_88%_at_50%_42%,black_58%,rgba(0,0,0,0.88)_74%,transparent_100%)] transition-transform duration-500 group-hover:scale-[1.03]" />}
       </span>
       <span aria-hidden="true" className={cx('absolute -bottom-1 left-1/2 h-7 w-[62%] -translate-x-1/2 rounded-[50%] bg-black/55 blur-lg transition-opacity duration-500', front ? 'opacity-100' : 'opacity-60')} />
     </button>
