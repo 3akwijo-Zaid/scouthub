@@ -149,3 +149,55 @@ class _BallPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BallPainter old) => false;
 }
+
+/// A small football boot icon (for assists), drawn in code.
+void drawShoe(Canvas canvas, Offset at, double size, {Color color = const Color(0xFFEEF2F8)}) {
+  final s = size / 24;
+  canvas.save();
+  canvas.translate(at.dx - size / 2, at.dy - size / 2);
+  final paint = Paint()..color = color..style = PaintingStyle.fill;
+  final path = Path()
+    ..moveTo(3 * s, 16 * s)
+    ..cubicTo(3 * s, 14.5 * s, 4 * s, 13.5 * s, 6 * s, 13 * s)
+    ..lineTo(10.5 * s, 11.5 * s)
+    ..lineTo(13 * s, 7.5 * s)
+    ..cubicTo(13.5 * s, 6.8 * s, 14.5 * s, 6.5 * s, 15.2 * s, 7 * s)
+    ..lineTo(18.5 * s, 9.5 * s)
+    ..cubicTo(20.5 * s, 11 * s, 21.5 * s, 12.5 * s, 21 * s, 14.5 * s)
+    ..lineTo(20.5 * s, 16.5 * s)
+    ..cubicTo(20.2 * s, 17.5 * s, 19.2 * s, 18 * s, 18 * s, 18 * s)
+    ..lineTo(5 * s, 18 * s)
+    ..cubicTo(3.8 * s, 18 * s, 3 * s, 17.2 * s, 3 * s, 16 * s)
+    ..close();
+  canvas.drawPath(path, paint);
+  // sole
+  final sole = Paint()..color = color.withValues(alpha: 0.55)..style = PaintingStyle.stroke..strokeWidth = 1.2 * s;
+  canvas.drawLine(Offset(4 * s, 18.2 * s), Offset(20.2 * s, 18.2 * s), sole);
+  // studs
+  final stud = Paint()..color = color.withValues(alpha: 0.75)..style = PaintingStyle.fill;
+  for (final x in [7.0, 11.0, 15.0, 18.5]) {
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x * s, 18.2 * s, 1.6 * s, 1.8 * s), Radius.circular(0.5 * s)), stud);
+  }
+  // laces
+  final lace = Paint()..color = const Color(0xFF10172C).withValues(alpha: 0.35)..style = PaintingStyle.stroke..strokeWidth = 0.9 * s;
+  canvas.drawLine(Offset(12.2 * s, 9.2 * s), Offset(14.2 * s, 10.2 * s), lace);
+  canvas.drawLine(Offset(11.4 * s, 10.8 * s), Offset(13.4 * s, 11.8 * s), lace);
+  canvas.restore();
+}
+
+class ShoeIcon extends StatelessWidget {
+  const ShoeIcon({super.key, this.size = 18, this.color = const Color(0xFFEEF2F8)});
+  final double size;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(child: CustomPaint(size: Size.square(size), painter: _ShoePainter(color)));
+}
+
+class _ShoePainter extends CustomPainter {
+  const _ShoePainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) => drawShoe(canvas, size.center(Offset.zero), size.shortestSide, color: color);
+  @override
+  bool shouldRepaint(_ShoePainter old) => old.color != color;
+}

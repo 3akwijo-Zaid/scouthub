@@ -148,7 +148,12 @@ class _BarsPainter extends CustomPainter {
       final tall = max(4.0, (floor - head) * min(1, m.minutes / 95) * own);
       final colour = i == at ? Night.fg : marks.contains(i) || m.goals > 0 ? Night.accent : Night.paper;
       canvas.drawRRect(RRect.fromRectAndCorners(Rect.fromLTWH(x - wide / 2, floor - tall, wide, tall), topLeft: Radius.circular(wide * 0.35), topRight: Radius.circular(wide * 0.35)), Paint()..color = colour);
-      if (m.goals > 0) drawBall(canvas, Offset(x, floor - tall - 11), min(9.0, step * 0.55 + 2) * own, ballAtRest);
+      final iconR = min(9.0, step * 0.55 + 2) * own;
+      if (m.goals > 0) drawBall(canvas, Offset(x, floor - tall - 11), iconR, ballAtRest);
+      if (m.assists > 0) {
+        final y = floor - tall - 11 - (m.goals > 0 ? iconR * 2 + 4 : 0);
+        drawShoe(canvas, Offset(x, y), iconR * 2.2, color: const Color(0xFFEEF2F8));
+      }
     }
   }
 
