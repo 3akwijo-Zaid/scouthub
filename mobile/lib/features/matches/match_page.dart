@@ -417,16 +417,12 @@ class _ResumeTab extends StatelessWidget {
       const SizedBox(height: 28),
       const _SectionTitle('Infos match'),
       for (var i = 0; i < infos.length; i++) Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Container(
-          padding: const EdgeInsets.only(bottom: 10, top: 2),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Night.line.withValues(alpha: 0.15)))),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Text(infos[i].$1, style: type(14, color: Night.muted)),
-            const SizedBox(width: 16),
-            Expanded(child: Text(infos[i].$2, textAlign: TextAlign.right, style: type(14, weight: 600))),
-          ]),
-        ),
+        padding: EdgeInsets.only(bottom: i == infos.length - 1 ? 0 : 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text(infos[i].$1, style: type(14, color: Night.muted)),
+          const SizedBox(width: 16),
+          Expanded(child: Text(infos[i].$2, textAlign: TextAlign.right, style: type(14, weight: 600))),
+        ]),
       ),
     ]);
   }
@@ -727,7 +723,6 @@ class _TeamLineup extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Container(
       padding: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Night.line.withValues(alpha: 0.20)))),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('COMPOSITION', style: type(11.5, weight: 600, color: Night.muted, spacing: 1.5)),
