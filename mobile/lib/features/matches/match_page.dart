@@ -265,9 +265,11 @@ class _MatchPageState extends State<MatchPage> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    bottom: false,
-    child: Loader<_Data>(load: _load, builder: (context, data, reload) => _Body(data: data, reload: reload)),
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      bottom: false,
+      child: Loader<_Data>(load: _load, builder: (context, data, reload) => _Body(data: data, reload: reload)),
+    ),
   );
 }
 
