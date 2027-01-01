@@ -482,139 +482,160 @@ class _RelayHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width - 24;
-    final height = (width * 1.28).clamp(470.0, 560.0);
+    final width = MediaQuery.sizeOf(context).width;
+    final height = (width * 1.34).clamp(520.0, 620.0);
     final kid = heir.player;
-    return SizedBox(
-      height: height,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: SizedBox(
+        height: height,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Night.bg, border: Border.all(color: Night.line.withValues(alpha: 0.25))),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final w = box.maxWidth, h = box.maxHeight;
-              final starFigure = _RelayFigure(
-                key: const ValueKey('star-figure'),
-                id: star.id,
-                name: star.name,
-                front: starFront,
-                width: h * 0.68 * 3 / 4,
-                height: h * 0.68,
-                left: w * 0.04,
-                onTap: onStarFront,
-              );
-              final kidFigure = _RelayFigure(
-                key: const ValueKey('kid-figure'),
-                id: kid.id,
-                name: kid.name,
-                front: !starFront,
-                width: h * 0.82 * 3 / 4,
-                height: h * 0.82,
-                right: w * 0.02,
-                onTap: onKidFront,
-              );
-              return Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  // Left: the star's poster.
-                  Positioned.fill(
-                    child: ClipPath(
-                      clipper: const _TornClipper(left: true),
-                      child: Stack(
-                        children: [
-                          const Positioned.fill(
-                            child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(34),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 34, offset: const Offset(0, 16))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(34),
+            child: ColoredBox(
+              color: const Color(0xFF0A101D),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final w = box.maxWidth, h = box.maxHeight;
+                  final starFigure = _RelayFigure(
+                    key: const ValueKey('star-figure'),
+                    id: star.id,
+                    name: star.name,
+                    front: starFront,
+                    width: h * 0.72 * 0.76,
+                    height: h * 0.72,
+                    left: w * 0.03,
+                    onTap: onStarFront,
+                  );
+                  final kidFigure = _RelayFigure(
+                    key: const ValueKey('kid-figure'),
+                    id: kid.id,
+                    name: kid.name,
+                    front: !starFront,
+                    width: h * 0.86 * 0.76,
+                    height: h * 0.86,
+                    right: w * 0.01,
+                    onTap: onKidFront,
+                  );
+                  return Stack(
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      Positioned.fill(
+                        child: ClipPath(
+                          clipper: const _TornClipper(left: true),
+                          child: Stack(children: [
+                            const Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [Color(0xFF1A2C52), Color(0xFF0A101D)],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(center: Alignment(-0.35, -0.35), radius: 1.0, colors: [Color(0x664E6DB2), Color(0x004E6DB2)]),
+                                ),
+                              ),
+                            ),
+                            Positioned(left: 22, top: 24, child: _SideLabel('LA STAR', color: const Color(0xFF93B3FF))),
+                            Positioned(
+                              left: 10, bottom: h * 0.19,
+                              child: ExcludeSemantics(
+                                child: Text(star.name, maxLines: 1, softWrap: false, style: type(40, weight: 860, width: 64, color: const Color(0x3D8FAEFF), height: 0.9)),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: ClipPath(
+                          clipper: const _TornClipper(left: false),
+                          child: Stack(children: [
+                            const Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topRight,
+                                    end: Alignment.bottomLeft,
+                                    colors: [Color(0xFF103621), Color(0xFF0A101D)],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(center: const Alignment(0.35, -0.35), radius: 1.0, colors: [Night.accent.withValues(alpha: 0.32), const Color(0x0022C55E)]),
+                                ),
+                              ),
+                            ),
+                            Positioned(right: 22, top: 24, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
+                            Positioned(
+                              right: 8, bottom: h * 0.19,
+                              child: ExcludeSemantics(
+                                child: Text(kid.name, maxLines: 1, softWrap: false, textDirection: TextDirection.rtl, style: type(40, weight: 860, width: 64, color: Night.accent.withValues(alpha: 0.28), height: 0.9)),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                      const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _TearPainter()))),
+                      if (starFront) ...[kidFigure, starFigure] else ...[starFigure, kidFigure],
+                      Positioned(
+                        top: h * 0.06, left: 0, right: 0,
+                        child: IgnorePointer(
+                          child: Center(
+                            child: Container(
+                              width: 74, height: 74,
                               decoration: BoxDecoration(
-                                gradient: RadialGradient(center: Alignment(-0.56, -0.4), radius: 0.95, colors: [Color(0x474E6DB2), Color(0x004E6DB2)]),
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6EF2A2), Color(0xFF22C55E)]),
+                                boxShadow: [BoxShadow(color: Night.accent.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 10))],
+                                border: Border.all(color: const Color(0xFF0A101D), width: 3),
+                              ),
+                              alignment: Alignment.center,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Text.rich(
+                                    TextSpan(children: [
+                                      TextSpan(text: '${heir.score.round()}', style: display(28, color: const Color(0xFF072012), width: 100)),
+                                      TextSpan(text: ' %', style: type(12, weight: 800, color: const Color(0xFF072012))),
+                                    ]),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                          Positioned(
-                            left: 18, top: 20,
-                            child: Text('LA STAR', style: type(10.5, weight: 900, color: const Color(0x996F9DFF), spacing: 2.2)),
-                          ),
-                          Positioned(
-                            left: 4, bottom: h * 0.16,
-                            child: ExcludeSemantics(
-                              child: Text(star.name, maxLines: 1, softWrap: false, style: type(42, weight: 860, width: 68, color: const Color(0x4D6F9DFF), height: 0.88)),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                  // Right: the heir's poster.
-                  Positioned.fill(
-                    child: ClipPath(
-                      clipper: const _TornClipper(left: false),
-                      child: Stack(
-                        children: [
-                          const Positioned.fill(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: RadialGradient(center: Alignment(0.56, -0.4), radius: 0.95, colors: [Color(0x4722C55E), Color(0x0022C55E)]),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            right: 18, top: 20,
-                            child: Text('LA RELÈVE', style: type(10.5, weight: 900, color: Night.accent.withValues(alpha: 0.7), spacing: 2.2)),
-                          ),
-                          Positioned(
-                            right: 4, bottom: h * 0.16,
-                            child: ExcludeSemantics(
-                              child: Text(kid.name, maxLines: 1, softWrap: false, textDirection: TextDirection.rtl, style: type(42, weight: 860, width: 68, color: Night.accent.withValues(alpha: 0.3), height: 0.88)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _TearPainter()))),
-                  // Figures: the front one gets the z-index.
-                  if (starFront) ...[kidFigure, starFigure] else ...[starFigure, kidFigure],
-                  // Shared-score badge.
-                  Positioned(
-                    top: h * 0.07, left: 0, right: 0,
-                    child: IgnorePointer(
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 66, height: 66, alignment: Alignment.center,
+                      Positioned(
+                        left: 0, right: 0, bottom: 0, height: 240,
+                        child: const IgnorePointer(
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Night.accent,
-                              shape: BoxShape.circle,
-                              boxShadow: [BoxShadow(color: Night.accent.withValues(alpha: 0.4), blurRadius: 30, offset: const Offset(0, 10))],
-                              border: Border.all(color: Night.bg.withValues(alpha: 0.4), width: 1),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text.rich(
-                                TextSpan(children: [
-                                  TextSpan(text: '${heir.score.round()}', style: display(27, color: Night.bg, width: 100)),
-                                  TextSpan(text: ' %', style: type(11, weight: 800, color: Night.bg)),
-                                ]),
-                              ),
+                              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000A101D), Color(0xB30A101D), Color(0xF20A101D)]),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                  // Bottom fog so the names stay readable.
-                  Positioned(
-                    left: 0, right: 0, bottom: 0, height: 200,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Night.bg.withValues(alpha: 0), Night.bg.withValues(alpha: 0.9)])),
-                      ),
-                    ),
-                  ),
-                  Positioned(left: 20, right: 20, bottom: 26, child: _heroFoot(star, heir)),
-                ],
-              );
-            },
+                      Positioned(left: 22, right: 22, bottom: 24, child: _heroFoot(star, heir)),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -629,35 +650,37 @@ class _RelayHero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('La relève de ${star.name}', style: type(16.5, weight: 600, color: Night.fg.withValues(alpha: 0.9))),
+        Text('La relève de ${star.name}', style: type(15, weight: 600, color: Night.fg.withValues(alpha: 0.86))),
+        const SizedBox(height: 6),
         for (final line in lines)
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: StretchTitle(line, size: 45, color: Night.accent, maxLines: 1, width: 100),
+            child: StretchTitle(line, size: 48, color: const Color(0xFF62E89A), maxLines: 1, width: 100),
           ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Wrap(
           spacing: 22,
           runSpacing: 10,
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
             _Fact(value: '${kid.age ?? 0}', unit: 'ans', label: [f.role(kid.role), ?kid.club].where((s) => s.isNotEmpty).join(', ')),
+            _Fact(value: '${heir.score.round()}', unit: '%', label: 'de jeu en commun'),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.all(5),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(
-            color: Night.bg.withValues(alpha: 0.72),
+            color: const Color(0xCC0A101D),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Night.line.withValues(alpha: 0.3)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               FollowButton(playerId: kid.id, name: kid.name),
-              Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 6), color: Night.line.withValues(alpha: 0.4)),
+              Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white.withValues(alpha: 0.14)),
               IconButton(
                 tooltip: 'Partager',
                 onPressed: onShare,
@@ -669,6 +692,22 @@ class _RelayHero extends StatelessWidget {
       ],
     );
   }
+}
+
+class _SideLabel extends StatelessWidget {
+  const _SideLabel(this.text, {required this.color});
+  final String text;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: color.withValues(alpha: 0.18)),
+    ),
+    child: Text(text, style: type(10, weight: 900, color: color, spacing: 2.0)),
+  );
 }
 
 class _Fact extends StatelessWidget {
@@ -689,7 +728,7 @@ class _Fact extends StatelessWidget {
       ),
       const SizedBox(height: 2),
       ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 210),
+        constraints: const BoxConstraints(maxWidth: 180),
         child: Text(label, style: type(12.5, color: Night.muted, height: 1.3)),
       ),
     ],
@@ -727,16 +766,30 @@ class _RelayFigure extends StatelessWidget {
     Widget figure = FutureBuilder<Uint8List?>(
       future: pictures.photo(id),
       initialData: pictures.ready(id),
-      builder: (_, photo) => photo.data == null
-          ? letters
-          : Image.memory(
-              photo.data!,
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-              gaplessPlayback: true,
-              excludeFromSemantics: true,
-              errorBuilder: (_, _, _) => letters,
-            ),
+      builder: (_, photo) {
+        if (photo.data == null) return letters;
+        Widget img = Image.memory(
+          photo.data!,
+          fit: BoxFit.contain,
+          alignment: Alignment.bottomCenter,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.high,
+          isAntiAlias: true,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => letters,
+        );
+        // Lift low-quality source photos a bit: smoother scaling + brighter/cleaner light.
+        img = ColorFiltered(
+          colorFilter: const ColorFilter.matrix(<double>[
+            1.08, 0, 0, 0, 10,
+            0, 1.08, 0, 0, 10,
+            0, 0, 1.08, 0, 10,
+            0, 0, 0, 1, 0,
+          ]),
+          child: img,
+        );
+        return img;
+      },
     );
     if (!front) {
       figure = Opacity(
