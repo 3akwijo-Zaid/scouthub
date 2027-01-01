@@ -76,7 +76,7 @@ export function Facts({ items, className }: { items: { label: string; value: Rea
       {items.map((f) => (
         <div key={f.label} className="min-w-0">
           <dt className="sh-label">{f.label}</dt>
-          <dd className="mt-0.5 break-words font-medium">
+          <dd className="mt-0.5 break-words text-[15px] font-semibold text-fg">
             {f.value === null || f.value === undefined || f.value === '' ? <span className="font-normal text-muted">Non renseigné</span> : f.value}
           </dd>
         </div>
