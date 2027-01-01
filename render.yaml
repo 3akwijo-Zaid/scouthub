@@ -1,0 +1,71 @@
+databases:
+  - name: scouthub-db
+    plan: free
+    databaseName: scouthub
+    user: scouthub
+
+services:
+  - type: web
+    name: scouthub-backend
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/actuator/health
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false # set to: jdbc:postgresql://<HOST>:5432/<DB> (from Render Postgres)
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: scouthub-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: scouthub-db
+          property: password
+      - key: SPRING_DATA_REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRY_MS
+        value: "86400000"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://scouthub-web.onrender.com
+      - key: ADMIN_EMAIL
+        value: admin@scouthub.local
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ML_SERVICE_URL
+        value: https://scouthub-ml.onrender.com
+      - key: ML_VALUE_ENABLED
+        value: "false"
+
+  - type: web
+    name: scouthub-ml
+    runtime: docker
+    plan: free
+    rootDir: ml
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: POSTGRES_URL
+        fromDatabase:
+          name: scouthub-db
+          property: connectionString
+      - key: OLLAMA_URL
+        value: ""
+      - key: PITCHAPI_KEY
+        sync: false
+
+  - type: web
+    name: scouthub-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://scouthub-backend.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
