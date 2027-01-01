@@ -111,13 +111,11 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_28%_28%,rgba(120,160,255,0.34),transparent_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.18)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:34px_34px]" />
             <span aria-hidden="true" className="absolute left-6 top-7 text-[0.68rem] font-black uppercase tracking-[0.28em] text-[#A9C4FF]/75">La star</span>
-            <span aria-hidden="true" className="absolute left-5 top-[28%] max-w-[40%] font-display text-[clamp(2rem,4.8vw,4.2rem)] font-black leading-[0.9] tracking-[-0.05em] text-[#9FB9FF]/12 [font-stretch:72%]">{star.name}</span>
           </div>
           <div className="absolute inset-0" style={{ clipPath: 'polygon(58% 0, 100% 0, 100% 100%, 42% 100%)' }}>
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(200deg,#123A26_0%,#09131C_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_74%_26%,rgba(74,222,128,0.28),transparent_72%)]" />
             <span aria-hidden="true" className="absolute right-6 top-7 text-[0.68rem] font-black uppercase tracking-[0.28em] text-accent/80">La relève</span>
-            <span aria-hidden="true" className="absolute right-5 top-[28%] max-w-[38%] text-right font-display text-[clamp(2rem,4.8vw,4.2rem)] font-black leading-[0.9] tracking-[-0.05em] text-accent/10 [font-stretch:72%]">{kid.name}</span>
           </div>
 
           {/* Clean diagonal split */}
