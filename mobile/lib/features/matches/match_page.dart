@@ -839,10 +839,10 @@ class _Face extends StatelessWidget {
 }
 
 const Map<String, ({Color bar, Color text, String label})> _roleStyles = {
-  'GK': (bar: Color(0xFFFCD34D), text: Color(0xFFFEF3C7), label: 'Gardien'),
-  'DEF': (bar: Color(0xFFA78BFA), text: Color(0xFFDDD6FE), label: 'Défenseurs'),
-  'MID': (bar: Color(0xFFF472B6), text: Color(0xFFFBCFE8), label: 'Milieux'),
-  'ATT': (bar: Color(0xFFFB923C), text: Color(0xFFFFEDD5), label: 'Attaquants'),
+  'GK': (bar: Color(0xFFFFFFFF), text: Color(0xFFFFFFFF), label: 'Gardien'),
+  'DEF': (bar: Color(0xFFD4D4D8), text: Color(0xFFE4E4E7), label: 'Défenseurs'),
+  'MID': (bar: Color(0xFFA1A1AA), text: Color(0xFFD4D4D8), label: 'Milieux'),
+  'ATT': (bar: Color(0xFF71717A), text: Color(0xFFD4D4D8), label: 'Attaquants'),
 };
 
 String _roleKey(String? pos) {
@@ -883,8 +883,8 @@ class _TeamLineup extends StatelessWidget {
   Widget build(BuildContext context) {
     final side = _teamSide(team, match);
     final teamId = side == 'home' ? match.homeId : side == 'away' ? match.awayId : team.teamId;
-    final accent = side == 'home' ? const Color(0xFFFF8A4C) : const Color(0xFFB388FF);
-    final accent2 = side == 'home' ? const Color(0xFFFFC46B) : const Color(0xFFF0ABFC);
+    final accent = side == 'home' ? const Color(0xFFFFFFFF) : const Color(0xFFD4D4D8);
+    final accent2 = side == 'home' ? const Color(0xFFD4D4D8) : const Color(0xFFA1A1AA);
     final markers = _lineupMarks(team, match, teams, events);
     final groups = <String, List<_Slot>>{};
     for (final slot in team.startXI) {
@@ -1022,25 +1022,25 @@ class _MarkChip extends StatelessWidget {
         Text(minute, style: type(10, weight: 900, color: color, height: 1)),
       ]),
     );
-    if (mark.kind == 'goal') return marker(const BallIcon(size: 13), 'But $minute', const Color(0xFFFDE68A));
-    if (mark.kind == 'own') return marker(const BallIcon(size: 13), 'But contre son camp $minute', const Color(0xFFFDA4AF));
-    if (mark.kind == 'assist') return marker(const ShoeIcon(size: 12, color: Color(0xFFDDD6FE)), 'Passe décisive $minute', const Color(0xFFDDD6FE));
+    if (mark.kind == 'goal') return marker(const BallIcon(size: 13), 'But $minute', const Color(0xFFFFFFFF));
+    if (mark.kind == 'own') return marker(const BallIcon(size: 13), 'But contre son camp $minute', const Color(0xFFA1A1AA));
+    if (mark.kind == 'assist') return marker(const ShoeIcon(size: 12, color: Color(0xFFD4D4D8)), 'Passe décisive $minute', const Color(0xFFD4D4D8));
     if (mark.kind == 'yellow') {
       return marker(
         Container(width: 6, height: 10, decoration: BoxDecoration(color: const Color(0xFFFACC15), borderRadius: BorderRadius.circular(1), boxShadow: [BoxShadow(color: const Color(0xFFFACC15).withValues(alpha: 0.55), blurRadius: 5)])),
         'Carton jaune $minute',
-        const Color(0xFFFEF08A),
+        const Color(0xFFFAFAFA),
       );
     }
     if (mark.kind == 'red') {
       return marker(
         Container(width: 6, height: 10, decoration: BoxDecoration(color: const Color(0xFFF43F5E), borderRadius: BorderRadius.circular(1), boxShadow: [BoxShadow(color: const Color(0xFFF43F5E).withValues(alpha: 0.55), blurRadius: 5)])),
         'Carton rouge $minute',
-        const Color(0xFFFDA4AF),
+        const Color(0xFFD4D4D8),
       );
     }
-    if (mark.kind == 'in') return marker(const Icon(Icons.arrow_upward_rounded, size: 14, color: Color(0xFFFDBA74)), 'Entré à $minute', const Color(0xFFFED7AA));
-    return marker(const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFFFB7185)), 'Sorti à $minute', const Color(0xFFFDA4AF));
+    if (mark.kind == 'in') return marker(const Icon(Icons.arrow_upward_rounded, size: 14, color: Color(0xFFFFFFFF)), 'Entré à $minute', const Color(0xFFFFFFFF));
+    return marker(const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFFA1A1AA)), 'Sorti à $minute', const Color(0xFFA1A1AA));
   }
 }
 
