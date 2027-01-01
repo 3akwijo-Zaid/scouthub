@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/core/format.dart' as f;
 import 'package:scouthub_mobile/core/models.dart';
+import 'package:scouthub_mobile/features/auth/pitch.dart';
 import 'package:scouthub_mobile/features/matches/matches_page.dart';
 import 'package:scouthub_mobile/features/matches/moments.dart';
 import 'package:scouthub_mobile/features/matches/net.dart';
