@@ -75,8 +75,8 @@ export function Facts({ items, className }: { items: { label: string; value: Rea
     <dl className={cx('grid grid-cols-2 gap-x-8 gap-y-7 sm:grid-cols-3', className)}>
       {items.map((f) => (
         <div key={f.label} className="min-w-0">
-          <dt className="sh-label flex items-center gap-2"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />{f.label}</dt>
-          <dd className="mt-2 break-words pl-3.5 text-xl font-medium tracking-[-0.01em] text-fg">
+          <dt className="sh-label">{f.label}</dt>
+          <dd className="mt-2 break-words text-xl font-medium tracking-[-0.01em] text-fg">
             {f.value === null || f.value === undefined || f.value === '' ? <span className="font-normal text-muted">Non renseigné</span> : f.value}
           </dd>
         </div>
