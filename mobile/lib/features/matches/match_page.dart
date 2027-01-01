@@ -6,6 +6,7 @@ import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/ball.dart';
 import '../../shared/cut_out.dart';
+import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
