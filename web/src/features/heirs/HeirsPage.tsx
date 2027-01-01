@@ -110,12 +110,12 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(160deg,#1A2E59_0%,#0A1020_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_28%_28%,rgba(120,160,255,0.34),transparent_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.18)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:34px_34px]" />
-            <span aria-hidden="true" className="absolute left-5 top-6 text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#A9C4FF]/75 sm:left-6 sm:top-7 sm:text-[0.68rem] sm:tracking-[0.28em]">La star</span>
+            <span aria-hidden="true" className="absolute left-5 top-5 text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#A9C4FF]/75 sm:left-6 sm:top-7 sm:text-[0.68rem] sm:tracking-[0.28em]">La star</span>
           </div>
           <div className="absolute inset-0" style={{ clipPath: 'polygon(58% 0, 100% 0, 100% 100%, 42% 100%)' }}>
             <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(200deg,#123A26_0%,#09131C_72%)]" />
             <span aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_55%_at_74%_26%,rgba(74,222,128,0.28),transparent_72%)]" />
-            <span aria-hidden="true" className="absolute right-5 top-6 text-[0.62rem] font-black uppercase tracking-[0.24em] text-accent/80 sm:right-6 sm:top-7 sm:text-[0.68rem] sm:tracking-[0.28em]">La relève</span>
+            <span aria-hidden="true" className="absolute right-5 top-5 text-[0.62rem] font-black uppercase tracking-[0.24em] text-accent/80 sm:right-6 sm:top-7 sm:text-[0.68rem] sm:tracking-[0.28em]">La relève</span>
           </div>
 
           {/* Clean diagonal split */}
@@ -129,7 +129,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
             spot="bottom-0 right-[-2%] aspect-[3/4] h-[78%] sm:right-[7%] sm:h-[112%]"
             onToggle={() => setStarFront(false)} />
 
-          <div className="pointer-events-none absolute left-1/2 top-5 z-40 -translate-x-1/2 sm:top-8">
+          <div className="pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2 sm:top-8">
             <div className="grid place-items-center">
               <div className="grid h-[4.1rem] w-[4.1rem] place-items-center rounded-full border border-white/15 bg-[#0B1322]/85 shadow-[0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-md sm:h-24 sm:w-24">
                 <div className="grid h-[3.35rem] w-[3.35rem] place-items-center rounded-full bg-[linear-gradient(135deg,#7CF5AF,#22C55E)] text-[#072012] shadow-[0_10px_28px_rgba(34,197,94,0.35)] sm:h-[4.9rem] sm:w-[4.9rem]">
