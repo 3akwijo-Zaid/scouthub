@@ -72,11 +72,11 @@ export function StatRow({ items, className }: { items: Stat[]; className?: strin
 /** Label and value pairs (player facts, file details). Missing values say so. */
 export function Facts({ items, className }: { items: { label: string; value: ReactNode }[]; className?: string }) {
   return (
-    <dl className={cx('grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3', className)}>
+    <dl className={cx('grid grid-cols-2 gap-x-8 gap-y-7 sm:grid-cols-3', className)}>
       {items.map((f) => (
         <div key={f.label} className="min-w-0">
-          <dt className="sh-label flex items-center gap-2"><span aria-hidden="true" className="h-1 w-1 rounded-full bg-accent/70" />{f.label}</dt>
-          <dd className="mt-1 break-words pl-3 font-medium text-fg">
+          <dt className="sh-label flex items-center gap-2"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />{f.label}</dt>
+          <dd className="mt-2 break-words pl-3.5 text-xl font-medium tracking-[-0.01em] text-fg">
             {f.value === null || f.value === undefined || f.value === '' ? <span className="font-normal text-muted">Non renseigné</span> : f.value}
           </dd>
         </div>
