@@ -1040,7 +1040,7 @@ class _MarkChip extends StatelessWidget {
       );
     }
     if (mark.kind == 'in') return marker(const Icon(Icons.arrow_upward_rounded, size: 14, color: Color(0xFFFACC15)), 'Entré à $minute', const Color(0xFFFEF08A));
-    return marker(const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFFFB7185)), 'Sorti à $minute', const Color(0xFFFDA4AF));
+    return marker(const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFFDC2626)), 'Sorti à $minute', const Color(0xFFF87171));
   }
 }
 

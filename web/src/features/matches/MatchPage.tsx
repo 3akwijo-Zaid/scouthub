@@ -191,7 +191,7 @@ function MarkChip({ mark }: { mark: PlayerMark }) {
   if (mark.kind === 'in') {
     return <span className={`${base} text-amber-200`} title={`Entré à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>{minute}</span>
   }
-  return <span className={`${base} text-rose-200`} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-rose-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
+  return <span className={`${base} text-red-300`} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-red-500" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
 }
 
 export function MatchPage() {
