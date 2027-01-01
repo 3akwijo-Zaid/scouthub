@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scouthub_mobile/core/format.dart' as f;
 import 'package:scouthub_mobile/core/models.dart';
-import 'package:scouthub_mobile/features/auth/pitch.dart';
 import 'package:scouthub_mobile/features/matches/matches_page.dart';
 import 'package:scouthub_mobile/features/matches/moments.dart';
 import 'package:scouthub_mobile/features/matches/net.dart';
@@ -83,13 +82,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a thrown ball goes in on the sign-in page', (tester) async {
+  testWidgets('the sign-in page greets and says where the server is', (tester) async {
     await open(tester, '/', loggedIn: false);
     expect(find.text('Bon retour.'), findsOneWidget);
-    await tester.play(100);
-    final pitch = tester.getRect(find.byType(BallPitch));
-    await tester.tapAt(pitch.center);
-    await tester.play(10);
+    expect(find.textContaining('Serveur :'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

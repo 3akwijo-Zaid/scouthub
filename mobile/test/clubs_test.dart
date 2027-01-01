@@ -24,8 +24,8 @@ void main() {
       b.server.answers['GET /dashboards/leagues/GB1'] = (200, league);
       b.server.answers['GET /dashboards/clubs/281'] = (200, clubFigures());
     });
-    double top(int club) => tester.getTopLeft(find.byKey(ValueKey(club))).dy;
-    expect(top(281), lessThan(top(11)));
+    double left(int club) => tester.getTopLeft(find.byKey(ValueKey(club))).dx;
+    expect(left(281), lessThan(left(11)));
     await tester.tap(find.text('Les plus jeunes'));
     await tester.settle();
     expect(tester.takeException(), isNull);
