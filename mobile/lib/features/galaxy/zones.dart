@@ -119,7 +119,7 @@ List<Zone> _zones(List<Star> stars, List<({int id, String? position})> groups) {
     String pick(String key) => (g.position == 'Defender' ? byMetricDef[key] : byMetric[key]) ?? byMetric[key] ?? 'Groupe ${g.id + 1}';
     final styleName = _style((key) => averages[key]!, g.position);
     final candidates = <String>[
-      if (styleName != null) styleName,
+      ?styleName,
       pick(signature),
       ...ranked.map((r) => pick(r.$2)),
     ];

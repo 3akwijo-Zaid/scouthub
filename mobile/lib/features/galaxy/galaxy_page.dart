@@ -336,7 +336,11 @@ class _GalaxyMapState extends State<GalaxyMap> with TickerProviderStateMixin {
         final members = [for (final s in widget.sky.stars) if (s.zone == zone.id && (_line == null || s.player.position == _line)) s];
         final next = _matrix == null || members.isEmpty ? null : buildMatrix(zone, members);
         _matrix = next;
-        if (next == null) _matrixAnim.value = 0; else _matrixAnim.value = 1;
+        if (next == null) {
+          _matrixAnim.value = 0;
+        } else {
+          _matrixAnim.value = 1;
+        }
       }
     });
   }

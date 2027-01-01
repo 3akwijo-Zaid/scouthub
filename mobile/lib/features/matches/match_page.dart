@@ -5,7 +5,6 @@ import '../../core/api_client.dart';
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/ball.dart';
-import '../../shared/cut_out.dart';
 import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
@@ -293,15 +292,15 @@ class _ResumeTab extends StatelessWidget {
     final possessionHome = _statValue(s, 'Possession');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: _metric('Score', over ? '${m.homeGoals} – ${m.awayGoals}' : 'À venir')),
+        Expanded(child: _Metric('Score', over ? '${m.homeGoals} – ${m.awayGoals}' : 'À venir')),
         const SizedBox(width: 10),
-        Expanded(child: _metric('Buts', '$goals')),
+        Expanded(child: _Metric('Buts', '$goals')),
       ]),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: _metric('Tirs', totalShots ?? '—')),
+        Expanded(child: _Metric('Tirs', totalShots ?? '—')),
         const SizedBox(width: 10),
-        Expanded(child: _metric('Possession', possessionHome != null ? '$possessionHome%' : '—')),
+        Expanded(child: _Metric('Possession', possessionHome != null ? '$possessionHome%' : '—')),
       ]),
       const SizedBox(height: 18),
       Text('Infos match', style: type(15, weight: 800)),
@@ -327,8 +326,8 @@ class _ResumeTab extends StatelessWidget {
   }
 }
 
-class _metric extends StatelessWidget {
-  const _metric(this.label, this.value);
+class _Metric extends StatelessWidget {
+  const _Metric(this.label, this.value);
   final String label, value;
   @override
   Widget build(BuildContext context) => Container(
@@ -447,7 +446,7 @@ class _EventCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(e.clock.isEmpty ? "—" : e.clock, style: type(12.5, weight: 800, color: tone)),
+            Text(e.clock.isEmpty ? '—' : e.clock, style: type(12.5, weight: 800, color: tone)),
             if (teamName.isNotEmpty) ...[
               const SizedBox(width: 8),
               Expanded(child: Text(teamName, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(12, color: Night.muted))),

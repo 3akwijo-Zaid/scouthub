@@ -361,8 +361,6 @@ class _PercentileDuel extends StatelessWidget {
   final TwinResult result;
   final Twin match;
 
-  double _p(double? v) => (v ?? 0).clamp(4, 100).toDouble();
-
   @override
   Widget build(BuildContext context) {
     final rows = match.gaps.where((g) => g.minePct != null && g.hisPct != null).toList();
@@ -473,7 +471,11 @@ class _RadarPainter extends CustomPainter {
       final path = Path();
       for (var i = 0; i < n; i++) {
         final p = Offset(center.dx + cos(angle(i)) * radius * ring, center.dy + sin(angle(i)) * radius * ring);
-        if (i == 0) path.moveTo(p.dx, p.dy); else path.lineTo(p.dx, p.dy);
+        if (i == 0) {
+          path.moveTo(p.dx, p.dy);
+        } else {
+          path.lineTo(p.dx, p.dy);
+        }
       }
       path.close();
       canvas.drawPath(path, gridPaint);
@@ -487,7 +489,11 @@ class _RadarPainter extends CustomPainter {
       final path = Path();
       for (var i = 0; i < n; i++) {
         final p = point(i, values[i]);
-        if (i == 0) path.moveTo(p.dx, p.dy); else path.lineTo(p.dx, p.dy);
+        if (i == 0) {
+          path.moveTo(p.dx, p.dy);
+        } else {
+          path.lineTo(p.dx, p.dy);
+        }
       }
       path.close();
       return path;

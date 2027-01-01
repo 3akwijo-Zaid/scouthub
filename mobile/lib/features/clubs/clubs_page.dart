@@ -9,7 +9,6 @@ import '../../core/models.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/halftone.dart';
-import '../../shared/tilt.dart';
 import '../../shared/widgets.dart';
 
 const leagues = ['GB1', 'ES1', 'IT1', 'L1', 'FR1'];
@@ -130,9 +129,9 @@ class _ClubsPageState extends State<ClubsPage> {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(color: Night.raised.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(18), border: Border.all(color: share > 0.99 ? Night.accent.withValues(alpha: 0.35) : Night.line.withValues(alpha: 0.12))),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Crest(clubId: club.id, name: club.name, size: 48),
-          const SizedBox(height: 8),
-          Text(_lens.write(club), style: type(12, weight: 800, color: share > 0.99 ? Night.accent : Night.muted)),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Crest(clubId: club.id, name: club.name, size: 48))),
+          const SizedBox(height: 6),
+          Text(_lens.write(club), maxLines: 1, style: type(12, weight: 800, color: share > 0.99 ? Night.accent : Night.muted)),
         ]),
       ),
     ),

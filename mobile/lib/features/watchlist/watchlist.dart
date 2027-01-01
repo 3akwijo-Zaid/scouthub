@@ -34,9 +34,9 @@ class Watchlist extends ChangeNotifier {
     final unreadAlerts = alerts.where((a) => !a.read).toList();
     await n.notifyNewAlerts([for (final a in unreadAlerts) {
       'id': a.id,
-      'title': a.playerName ?? f.club(a.club) ?? 'ScoutHub',
+      'title': a.playerName ?? (f.club(a.club).isEmpty ? 'ScoutHub' : f.club(a.club)),
       'body': _alertBody(a),
-      'payload': a.match?.id?.toString() ?? a.playerId?.toString() ?? '',
+      'payload': a.match?.id.toString() ?? a.playerId?.toString() ?? '',
     }]);
   }
 

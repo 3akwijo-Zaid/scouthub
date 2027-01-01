@@ -37,7 +37,6 @@ class ClubElevenPage extends StatelessWidget {
         Map<String, dynamic>? mine;
         for (final l in lineups) {
           final m = (l as Map).cast<String, dynamic>();
-          final team = (m['team'] as Map?)?.cast<String, dynamic>() ?? const {};
           // team id in payload is worldcup26 id; match by side using payload context not available here.
           // fallback: choose lineup whose players have most internalIds in squad.
         }
