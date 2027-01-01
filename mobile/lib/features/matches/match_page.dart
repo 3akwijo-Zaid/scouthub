@@ -329,7 +329,11 @@ class _BodyState extends State<_Body> {
             ),
           ),
           const SizedBox(height: 6),
-          Text('${f.club(m.home)} – ${f.club(m.away)}', style: display(30, width: 106).copyWith(height: 1.02)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text('${f.club(m.home)} – ${f.club(m.away)}', maxLines: 1, style: display(30, width: 106).copyWith(height: 1.02)),
+          ),
           const SizedBox(height: 8),
           Text(lead, style: type(14, color: Night.muted, height: 1.4)),
           const SizedBox(height: 20),
@@ -431,13 +435,13 @@ class _HeroTeam extends StatelessWidget {
       onTap: () => context.push('/clubs/$id?nom=${Uri.encodeQueryComponent(name)}'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: home ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Crest(clubId: id, name: f.club(name), size: 48),
           const SizedBox(height: 8),
           Text(
             f.club(name),
-            textAlign: home ? TextAlign.right : TextAlign.left,
+            textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: type(15, weight: 860, height: 1.05, spacing: -0.3),
@@ -595,10 +599,10 @@ class _ScorePill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.03)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: type(10.5, weight: 600, color: Night.muted, spacing: 1.5)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: type(10.5, weight: 600, color: Night.muted, spacing: 1.5)),
       const SizedBox(height: 8),
-      Text(value, style: display(44, width: 112).copyWith(height: 0.95)),
+      Text(value, textAlign: TextAlign.center, style: display(44, width: 112).copyWith(height: 0.95)),
     ]),
   );
 }
@@ -950,13 +954,13 @@ class _TeamLineup extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text('COMPOSITION', style: type(10.5, weight: 900, color: accent, spacing: 1.7)),
                   ]),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 6),
                   Text(f.club(team.teamName), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(25, width: 110).copyWith(height: 1.0)),
                 ])),
                 if (team.formation != null && team.formation!.isNotEmpty)
                   Text(team.formation!, style: display(17, width: 104, color: accent).copyWith(letterSpacing: 0.4)),
               ]),
-              const SizedBox(height: 16),
+              const SizedBox(height: 22),
               for (final role in const ['GK', 'DEF', 'MID', 'ATT'])
                 if (groups[role] != null) ...[
                   Padding(
@@ -1145,12 +1149,12 @@ class _StatsTab extends StatelessWidget {
       return Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('Statistiques indisponibles.', style: type(15, color: Night.muted), textAlign: TextAlign.center)));
     }
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.02)),
       child: Column(children: [
         for (var i = 0; i < stats.length; i++) ...[
           _StatRow(stat: stats[i]),
-          if (i != stats.length - 1) const SizedBox(height: 22),
+          if (i != stats.length - 1) const SizedBox(height: 16),
         ],
       ]),
     );
