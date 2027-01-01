@@ -281,6 +281,8 @@ class _DuelBlockState extends State<_DuelBlock> with SingleTickerProviderStateMi
           const SectionTitle('Chiffre contre chiffre', note: 'Par 90 minutes. Déplacez la ligne entre les deux visages.'),
           for (final (i, g) in match.gaps.indexed)
             Rise(order: i.clamp(0, 6), child: _Row(line: _line, label: g.label, mine: g.mine, his: g.his, strong: result.strengths.contains(g.key), names: (result.target.name, match.player.name))),
+          const SizedBox(height: 18),
+          _PercentileDuel(result: result, match: match),
         ]),
       ),
     ]);
@@ -352,6 +354,177 @@ class _Row extends StatelessWidget {
     alignment: align == TextAlign.left ? Alignment.centerLeft : Alignment.centerRight,
     child: Text(f.decimal(value, 2), style: type(lerpDouble(16, 27, share)!, weight: lerpDouble(520, 860, share)!, width: lerpDouble(80, 114, share)!)),
   ));
+}
+
+class _PercentileDuel extends StatelessWidget {
+  const _PercentileDuel({required this.result, required this.match});
+  final TwinResult result;
+  final Twin match;
+
+  double _p(double? v) => (v ?? 0).clamp(4, 100).toDouble();
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = match.gaps.where((g) => g.minePct != null && g.hisPct != null).toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final shared = rows.where((m) => (m.minePct ?? 0) >= 75 && (m.hisPct ?? 0) >= 75).length;
+    final avgGap = rows.isEmpty ? 0 : (rows.map((m) => ((m.minePct ?? 0) - (m.hisPct ?? 0)).abs()).fold<double>(0, (a, b) => a + b) / rows.length).round();
+    final wide = rows.where((m) => ((m.minePct ?? 0) - (m.hisPct ?? 0)).abs() >= 15).length;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Le duel en percentiles', style: display(30, width: 96)),
+      const SizedBox(height: 6),
+      Text('Chaque axe va de 1 à 100 : le rang parmi les ${result.peers.isEmpty ? "joueurs du même poste" : result.peers}.', style: type(14, color: Night.muted, height: 1.45)),
+      const SizedBox(height: 14),
+      AspectRatio(
+        aspectRatio: 1.1,
+        child: CustomPaint(
+          painter: _RadarPainter(rows: rows),
+          child: const SizedBox.expand(),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Row(children: [
+        _legendDot(const Color(0xFF8FB0F5), result.target.name),
+        const SizedBox(width: 14),
+        _legendDot(Night.accent, match.player.name),
+      ]),
+      const SizedBox(height: 14),
+      for (final m in rows) _percentileRow(m, result.target.name, match.player.name),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(child: _summary('$shared', 'forces partagées', 'les deux devant 75 %', Night.accent)),
+        Expanded(child: _summary('$avgGap', "points d'écart moyen", 'sur ${rows.length} stats', Night.fg)),
+        Expanded(child: _summary('$wide', wide > 1 ? 'écarts nets' : 'écart net', 'plus de 15 pts', wide > 0 ? const Color(0xFFFACC15) : Night.fg)),
+      ]),
+    ]);
+  }
+
+  Widget _legendDot(Color color, String name) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+    const SizedBox(width: 6),
+    Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: type(12.5, color: Night.muted))),
+  ]);
+
+  Widget _percentileRow(Gap m, String leftName, String rightName) {
+    final a = (m.minePct ?? 0).round();
+    final b = (m.hisPct ?? 0).round();
+    final gap = b - a;
+    final net = gap.abs() >= 15;
+    final leftBetter = a > b;
+    final rightBetter = b > a;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(children: [
+        Row(children: [
+          SizedBox(width: 38, child: Text('$a', style: type(18, weight: 800, color: leftBetter ? const Color(0xFF8FB0F5) : Night.muted))),
+          Expanded(child: Text(m.label, textAlign: TextAlign.center, style: type(13, weight: 600))),
+          SizedBox(width: 38, child: Text('$b', textAlign: TextAlign.right, style: type(18, weight: 800, color: rightBetter ? Night.accent : Night.muted))),
+        ]),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 10,
+          child: LayoutBuilder(builder: (context, c) {
+            double x(double v) => (v.clamp(0, 100) / 100) * c.maxWidth;
+            return Stack(clipBehavior: Clip.none, children: [
+              Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: Night.raised, borderRadius: BorderRadius.circular(99)))),
+              Positioned(left: x(a) - 5, top: 0, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: const Color(0xFF8FB0F5), shape: BoxShape.circle, border: Border.all(color: Night.bg, width: 1.5)))),
+              Positioned(left: x(b) - 5, top: 0, child: Container(width: 10, height: 10, decoration: BoxDecoration(color: Night.accent, shape: BoxShape.circle, border: Border.all(color: Night.bg, width: 1.5)))),
+            ]);
+          }),
+        ),
+        const SizedBox(height: 4),
+        Align(alignment: Alignment.centerRight, child: Text(gap == 0 ? 'égal' : '${gap > 0 ? '+' : '−'}${gap.abs()} pts', style: type(11.5, weight: 700, color: net ? const Color(0xFFFACC15) : Night.muted))),
+      ]),
+    );
+  }
+
+  Widget _summary(String value, String label, String note, Color tone) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(value, style: display(34, color: tone, width: 88)),
+      const SizedBox(height: 4),
+      Text(label, style: type(13, weight: 700, height: 1.2)),
+      const SizedBox(height: 2),
+      Text(note, style: type(11.5, color: Night.muted, height: 1.25)),
+    ]),
+  );
+}
+
+class _RadarPainter extends CustomPainter {
+  _RadarPainter({required this.rows});
+  final List<Gap> rows;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = rows.length;
+    if (n < 3) return;
+    final center = Offset(size.width / 2, size.height / 2 + 4);
+    final radius = min(size.width, size.height) * 0.33;
+    double angle(int i) => -pi / 2 + (i * pi * 2 / n);
+    Offset point(int i, double pct) {
+      final r = radius * (pct.clamp(4, 100) / 100);
+      final a = angle(i);
+      return Offset(center.dx + cos(a) * r, center.dy + sin(a) * r);
+    }
+
+    final gridPaint = Paint()..style = PaintingStyle.stroke..color = const Color(0xFF8A9CB8).withValues(alpha: 0.25)..strokeWidth = 1;
+    for (final ring in [0.25, 0.5, 0.75, 1.0]) {
+      final path = Path();
+      for (var i = 0; i < n; i++) {
+        final p = Offset(center.dx + cos(angle(i)) * radius * ring, center.dy + sin(angle(i)) * radius * ring);
+        if (i == 0) path.moveTo(p.dx, p.dy); else path.lineTo(p.dx, p.dy);
+      }
+      path.close();
+      canvas.drawPath(path, gridPaint);
+    }
+    for (var i = 0; i < n; i++) {
+      final p = point(i, 100);
+      canvas.drawLine(center, p, gridPaint..color = const Color(0xFF8A9CB8).withValues(alpha: 0.18));
+    }
+
+    Path poly(List<double> values) {
+      final path = Path();
+      for (var i = 0; i < n; i++) {
+        final p = point(i, values[i]);
+        if (i == 0) path.moveTo(p.dx, p.dy); else path.lineTo(p.dx, p.dy);
+      }
+      path.close();
+      return path;
+    }
+
+    final targetVals = [for (final r in rows) (r.minePct ?? 0).toDouble()];
+    final twinVals = [for (final r in rows) (r.hisPct ?? 0).toDouble()];
+    final targetPath = poly(targetVals);
+    final twinPath = poly(twinVals);
+
+    canvas.drawPath(twinPath, Paint()..style = PaintingStyle.fill..color = const Color(0xFF22C55E).withValues(alpha: 0.18));
+    canvas.drawPath(twinPath, Paint()..style = PaintingStyle.stroke..color = const Color(0xFF22C55E)..strokeWidth = 2.2);
+    canvas.drawPath(targetPath, Paint()..style = PaintingStyle.fill..color = const Color(0xFF5583E6).withValues(alpha: 0.18));
+    canvas.drawPath(targetPath, Paint()..style = PaintingStyle.stroke..color = const Color(0xFF8FB0F5)..strokeWidth = 2.2);
+
+    for (var i = 0; i < n; i++) {
+      final tp = point(i, targetVals[i]);
+      final wp = point(i, twinVals[i]);
+      canvas.drawCircle(tp, 3.5, Paint()..color = const Color(0xFF8FB0F5));
+      canvas.drawCircle(wp, 3.5, Paint()..color = const Color(0xFF22C55E));
+
+      final lp = point(i, 126);
+      final label = rows[i].label;
+      final tpainter = TextPainter(
+        text: TextSpan(text: label, style: const TextStyle(color: Color(0xFFEEF2F8), fontSize: 10.5, fontWeight: FontWeight.w600)),
+        textDirection: TextDirection.ltr,
+        maxLines: 2,
+        ellipsis: '…',
+      )..layout(maxWidth: 72);
+      final dx = lp.dx - tpainter.width / 2;
+      final dy = lp.dy - tpainter.height / 2;
+      tpainter.paint(canvas, Offset(dx.clamp(0, size.width - tpainter.width), dy.clamp(0, size.height - tpainter.height)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadarPainter oldDelegate) => oldDelegate.rows != rows;
 }
 
 /// Generic duel used by season duel page.
