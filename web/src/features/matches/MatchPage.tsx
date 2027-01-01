@@ -175,26 +175,23 @@ const ROLE_ORDER: RoleKey[] = ['GK', 'DEF', 'MID', 'ATT']
 function MarkChip({ mark }: { mark: PlayerMark }) {
   const minute = minuteLabel(mark.minute)
   const base = 'inline-flex items-center gap-1 text-[10px] font-black leading-none tabular-nums text-fg/90'
-  const tile = (color: string, icon: React.ReactNode) => (
-    <span className="grid h-4 w-4 shrink-0 place-items-center rounded-[4px]" style={{ background: color }}>{icon}</span>
-  )
   if (mark.kind === 'goal' || mark.kind === 'own') {
     const own = mark.kind === 'own'
-    return <span className={base} title={`${own ? 'But contre son camp' : 'But'} ${minute}`}>{tile(own ? 'rgba(244,63,94,0.30)' : 'rgba(52,211,153,0.26)', <Ball size={11} />)}{minute}</span>
+    return <span className={base} title={`${own ? 'But contre son camp' : 'But'} ${minute}`}><Ball size={13} />{minute}</span>
   }
   if (mark.kind === 'assist') {
-    return <span className={base} title={`Passe décisive ${minute}`}>{tile('rgba(56,189,248,0.24)', <Shoe size={10} className="brightness-0 invert" />)}{minute}</span>
+    return <span className={base} title={`Passe décisive ${minute}`}><Shoe size={12} className="brightness-0 invert" />{minute}</span>
   }
   if (mark.kind === 'yellow') {
-    return <span className={base} title={`Carton jaune ${minute}`}>{tile('rgba(250,204,21,0.20)', <span className="h-2.5 w-1.5 rounded-[1px] bg-amber-400 shadow-[0_0_6px_rgba(250,204,21,0.65)]" />)}{minute}</span>
+    return <span className={base} title={`Carton jaune ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-amber-400 shadow-[0_0_6px_rgba(250,204,21,0.65)]" />{minute}</span>
   }
   if (mark.kind === 'red') {
-    return <span className={base} title={`Carton rouge ${minute}`}>{tile('rgba(244,63,94,0.20)', <span className="h-2.5 w-1.5 rounded-[1px] bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />)}{minute}</span>
+    return <span className={base} title={`Carton rouge ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />{minute}</span>
   }
   if (mark.kind === 'in') {
-    return <span className={base} title={`Entré à ${minute}`}>{tile('rgba(52,211,153,0.22)', <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>)}{minute}</span>
+    return <span className={base} title={`Entré à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>{minute}</span>
   }
-  return <span className={base} title={`Sorti à ${minute}`}>{tile('rgba(244,63,94,0.20)', <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-rose-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>)}{minute}</span>
+  return <span className={base} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-rose-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
 }
 
 export function MatchPage() {
@@ -556,7 +553,7 @@ function LineupPlayerRow({ player, marks, muted }: { player: LineupPlayer; marks
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-baseline gap-2">
           <span className={`truncate text-[1.02rem] font-black leading-tight tracking-[-0.02em] sm:text-[1.12rem] ${muted ? 'text-muted' : 'text-fg'}`}>{player.name}</span>
-          {pos && <span className={`shrink-0 text-[10px] font-black uppercase tracking-[0.14em] ${style.text} ${muted ? 'opacity-60' : ''}`}>{pos}</span>}
+          {pos && <span className={`shrink-0 pl-1 text-[10px] font-black uppercase tracking-[0.14em] ${style.text} ${muted ? 'opacity-60' : ''}`}>{pos}</span>}
         </div>
         {marks.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">{marks.map((mark, i) => <MarkChip key={i} mark={mark} />)}</div>}
       </div>

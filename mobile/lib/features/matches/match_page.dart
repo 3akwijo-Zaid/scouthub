@@ -1015,41 +1015,27 @@ class _MarkChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final minute = _minuteLabel(mark.minute);
     final text = Text(minute, style: type(10, weight: 900, color: Night.fg.withValues(alpha: 0.9), height: 1));
-    Widget marker(Widget icon, String label, Color tint) => Semantics(
+    Widget marker(Widget icon, String label) => Semantics(
       label: label,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 16,
-          height: 16,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(4)),
-          child: icon,
-        ),
-        const SizedBox(width: 4),
-        text,
-      ]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [icon, const SizedBox(width: 4), text]),
     );
-    if (mark.kind == 'goal') return marker(const BallIcon(size: 11), 'But $minute', const Color(0xFF34D399).withValues(alpha: 0.26));
-    if (mark.kind == 'own') return marker(const BallIcon(size: 11), 'But contre son camp $minute', const Color(0xFFFB7185).withValues(alpha: 0.30));
-    if (mark.kind == 'assist') return marker(const ShoeIcon(size: 10, color: Color(0xFFBAE6FD)), 'Passe décisive $minute', const Color(0xFF38BDF8).withValues(alpha: 0.24));
+    if (mark.kind == 'goal') return marker(const BallIcon(size: 13), 'But $minute');
+    if (mark.kind == 'own') return marker(const BallIcon(size: 13), 'But contre son camp $minute');
+    if (mark.kind == 'assist') return marker(const ShoeIcon(size: 12, color: Color(0xFFBAE6FD)), 'Passe décisive $minute');
     if (mark.kind == 'yellow') {
       return marker(
         Container(width: 6, height: 10, decoration: BoxDecoration(color: const Color(0xFFFACC15), borderRadius: BorderRadius.circular(1), boxShadow: [BoxShadow(color: const Color(0xFFFACC15).withValues(alpha: 0.55), blurRadius: 5)])),
         'Carton jaune $minute',
-        const Color(0xFFFACC15).withValues(alpha: 0.20),
       );
     }
     if (mark.kind == 'red') {
       return marker(
         Container(width: 6, height: 10, decoration: BoxDecoration(color: const Color(0xFFF43F5E), borderRadius: BorderRadius.circular(1), boxShadow: [BoxShadow(color: const Color(0xFFF43F5E).withValues(alpha: 0.55), blurRadius: 5)])),
         'Carton rouge $minute',
-        const Color(0xFFF43F5E).withValues(alpha: 0.20),
       );
     }
-    if (mark.kind == 'in') {
-      return marker(const Icon(Icons.arrow_upward_rounded, size: 12, color: Color(0xFF34D399)), 'Entré à $minute', const Color(0xFF34D399).withValues(alpha: 0.22));
-    }
-    return marker(const Icon(Icons.arrow_downward_rounded, size: 12, color: Color(0xFFFB7185)), 'Sorti à $minute', const Color(0xFFF43F5E).withValues(alpha: 0.20));
+    if (mark.kind == 'in') return marker(const Icon(Icons.arrow_upward_rounded, size: 14, color: Color(0xFF34D399)), 'Entré à $minute');
+    return marker(const Icon(Icons.arrow_downward_rounded, size: 14, color: Color(0xFFFB7185)), 'Sorti à $minute');
   }
 }
 
@@ -1111,7 +1097,10 @@ class _LineupPlayer extends StatelessWidget {
                   const SizedBox(height: 5),
                   Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     if (pos.isNotEmpty)
-                      Text(pos, style: type(10, weight: 900, color: style.text.withValues(alpha: muted ? 0.6 : 1), spacing: 1.1)),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Text(pos, style: type(10, weight: 900, color: style.text.withValues(alpha: muted ? 0.6 : 1), spacing: 1.1)),
+                      ),
                     for (final mark in marks) _MarkChip(mark: mark),
                   ]),
                 ],
