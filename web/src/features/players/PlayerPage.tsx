@@ -17,6 +17,7 @@ import { twinsForPlayer } from '@/features/twins/api'
 import type { TwinMatch } from '@/features/twins/types'
 import { api, toApiError } from '@/lib/api'
 import { day, inline, leagueLabel, money, num, plural, roleLabel } from '@/lib/format'
+import { flag } from '@/lib/flags'
 import { remember } from '@/lib/recent'
 import {
   Button, ButtonLink, CountUp, Crest, cx, Delta, depth, EmptyState, FaceReveal, Facts, Icon,
@@ -157,7 +158,7 @@ export function PlayerPage() {
             { label: 'Âge', value: age === null ? null : `${age} ans` },
             { label: 'Minutes jouées', value: player.minutes == null ? null : num(player.minutes) },
             { label: 'Fin de contrat', value: player.contractExpiration ? day(player.contractExpiration) : null },
-            { label: 'Nationalité', value: player.nationality },
+            { label: 'Nationalité', value: player.nationality ? `${flag(player.nationality)} ${player.nationality}`.trim() : null },
             { label: 'Pied fort', value: player.foot ? FEET[player.foot.toLowerCase()] ?? player.foot : null },
             { label: 'Taille', value: player.heightCm ? `${player.heightCm} cm` : null },
             { label: 'Numéro', value: player.shirtNumber ?? null },

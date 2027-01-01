@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart' as f;
+import '../../core/flags.dart';
 import '../../core/models.dart';
 import '../../shared/cut_out.dart';
 import '../../shared/flight.dart';
@@ -137,7 +138,7 @@ class _Content extends StatelessWidget {
         if (p.marketValue == null && p.estimate != null) _fact('Valeur estimée', f.money(p.estimate)) else _fact('Valeur', p.marketValue == null ? 'Inconnue' : f.money(p.marketValue)),
         if (p.shirt != null) _fact('Numéro', '${p.shirt}'),
         if (p.league != null) _fact('Championnat', f.league(p.league)),
-        if (p.nationality != null) _fact('Nationalité', p.nationality!),
+        if (p.nationality != null) _fact('Nationalité', [flag(p.nationality), p.nationality!].where((s) => s.isNotEmpty).join(' ')),
         if (p.heightCm != null) _fact('Taille', '${p.heightCm} cm'),
       ],
     ),
