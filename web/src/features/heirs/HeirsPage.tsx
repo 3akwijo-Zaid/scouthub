@@ -103,7 +103,7 @@ function Succession({ id, onPick }: { id: number; onPick: (id: number) => void }
 
   return (
     <>
-      <Link to="/releve" className="-ml-1 mb-3 inline-flex items-center gap-1 rounded text-note font-medium text-muted hover:text-fg"><Icon name="back" className="h-4 w-4" />Changer de star</Link>
+      <Link to="/releve" className="-ml-1 mb-2 inline-flex items-center gap-1 rounded text-note font-medium text-muted hover:text-fg"><Icon name="back" className="h-4 w-4" />Changer de star</Link>
       <header className="relative -mx-4 sm:-mx-8 lg:-mx-10">
         <div className="relative h-[34rem] overflow-hidden rounded-[2rem] border border-white/10 bg-[#090F1C] shadow-[0_28px_80px_rgba(0,0,0,0.42)] sm:h-[46rem] sm:rounded-[2.2rem]">
           <div className="absolute inset-0" style={{ clipPath: 'polygon(0 0, 62% 0, 46% 100%, 0 100%)' }}>
