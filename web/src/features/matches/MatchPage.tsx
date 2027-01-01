@@ -165,33 +165,33 @@ function roleKey(pos?: string): RoleKey {
 }
 
 const ROLE_STYLES: Record<RoleKey, { bar: string; text: string; dot: string; label: string }> = {
-  GK: { bar: 'bg-amber-400', text: 'text-amber-200', dot: 'bg-amber-400', label: 'Gardien' },
-  DEF: { bar: 'bg-sky-400', text: 'text-sky-200', dot: 'bg-sky-400', label: 'Défenseurs' },
-  MID: { bar: 'bg-emerald-400', text: 'text-emerald-200', dot: 'bg-emerald-400', label: 'Milieux' },
-  ATT: { bar: 'bg-rose-400', text: 'text-rose-200', dot: 'bg-rose-400', label: 'Attaquants' },
+  GK: { bar: 'bg-amber-300', text: 'text-amber-200', dot: 'bg-amber-300', label: 'Gardien' },
+  DEF: { bar: 'bg-violet-400', text: 'text-violet-200', dot: 'bg-violet-400', label: 'Défenseurs' },
+  MID: { bar: 'bg-pink-400', text: 'text-pink-200', dot: 'bg-pink-400', label: 'Milieux' },
+  ATT: { bar: 'bg-orange-400', text: 'text-orange-200', dot: 'bg-orange-400', label: 'Attaquants' },
 }
 const ROLE_ORDER: RoleKey[] = ['GK', 'DEF', 'MID', 'ATT']
 
 function MarkChip({ mark }: { mark: PlayerMark }) {
   const minute = minuteLabel(mark.minute)
-  const base = 'inline-flex items-center gap-1 text-[10px] font-black leading-none tabular-nums text-fg/90'
+  const base = 'inline-flex items-center gap-1 text-[10px] font-black leading-none tabular-nums'
   if (mark.kind === 'goal' || mark.kind === 'own') {
     const own = mark.kind === 'own'
-    return <span className={base} title={`${own ? 'But contre son camp' : 'But'} ${minute}`}><Ball size={13} />{minute}</span>
+    return <span className={`${base} ${own ? 'text-rose-200' : 'text-amber-100'}`} title={`${own ? 'But contre son camp' : 'But'} ${minute}`}><Ball size={13} />{minute}</span>
   }
   if (mark.kind === 'assist') {
-    return <span className={base} title={`Passe décisive ${minute}`}><Shoe size={12} color="#BAE6FD" />{minute}</span>
+    return <span className={`${base} text-violet-200`} title={`Passe décisive ${minute}`}><Shoe size={12} color="#DDD6FE" />{minute}</span>
   }
   if (mark.kind === 'yellow') {
-    return <span className={base} title={`Carton jaune ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-amber-400 shadow-[0_0_6px_rgba(250,204,21,0.65)]" />{minute}</span>
+    return <span className={`${base} text-yellow-100`} title={`Carton jaune ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-amber-400 shadow-[0_0_6px_rgba(250,204,21,0.65)]" />{minute}</span>
   }
   if (mark.kind === 'red') {
-    return <span className={base} title={`Carton rouge ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />{minute}</span>
+    return <span className={`${base} text-rose-200`} title={`Carton rouge ${minute}`}><span className="h-2.5 w-1.5 rounded-[1px] bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.65)]" />{minute}</span>
   }
   if (mark.kind === 'in') {
-    return <span className={base} title={`Entré à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-emerald-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>{minute}</span>
+    return <span className={`${base} text-orange-200`} title={`Entré à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-orange-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 10V2M2.5 5.5 6 2l3.5 3.5" /></svg>{minute}</span>
   }
-  return <span className={base} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-rose-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
+  return <span className={`${base} text-rose-200`} title={`Sorti à ${minute}`}><svg viewBox="0 0 12 12" className="h-3 w-3 text-rose-300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v8M2.5 6.5 6 10l3.5-3.5" /></svg>{minute}</span>
 }
 
 export function MatchPage() {
@@ -477,8 +477,8 @@ function Lineup({ lineup, match, lineups, events }: { lineup: MatchLineup; match
   const teamId = side === 'home' ? match.homeClubId : side === 'away' ? match.awayClubId : undefined
   const markers = lineupMarks(lineup, match, lineups, events)
   const accent = side === 'home'
-    ? { a: '#22c55e', b: '#a3e635', glow: 'rgba(34,197,94,0.22)' }
-    : { a: '#38bdf8', b: '#818cf8', glow: 'rgba(56,189,248,0.22)' }
+    ? { a: '#ff8a4c', b: '#ffc46b', glow: 'rgba(255,138,76,0.22)' }
+    : { a: '#b388ff', b: '#f0abfc', glow: 'rgba(179,136,255,0.22)' }
   const starters = lineup.startXI.map(({ player }) => player)
   const groups = ROLE_ORDER.map((role) => ({ role, players: starters.filter((player) => roleKey(player.pos) === role) })).filter((group) => group.players.length > 0)
 
