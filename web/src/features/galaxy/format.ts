@@ -74,22 +74,61 @@ export function buildZones(clusters: GalaxyCluster[], players: GalaxyPlayer[]): 
     const members = players.filter((p) => p.cluster === c.id)
     if (members.length === 0) return []
     const means = Object.fromEntries(METRICS.map(({ key }) => [key, members.reduce((sum, p) => sum + ((p[key] ?? stats[key].mean) - stats[key].mean) / stats[key].sd, 0) / members.length])) as Means
-    const base = STYLES.find((s) => s.when(means, c.dominantPosition))?.name ?? positionsLabel(c.dominantPosition ?? '') ?? `Groupe ${c.id + 1}`
     const ranked = [...METRICS].sort((a, b) => means[b.key] - means[a.key]).map((m) => m.key)
     const strong = ranked.slice(0, 2).map((k) => inline(METRICS.find((m) => m.key === k)!.label)).join(' et ')
     // the signature is what makes the archetype: progression feeds the horizontal axis already
     const signature = ranked.find((k) => k !== 'progPassesP90' && k !== 'progCarriesP90') ?? ranked[0]
-    const qualifier = inline(METRICS.find((m) => m.key === signature)!.label)
-    let name = base
-    const seen = used.get(base) ?? 0
-    used.set(base, seen + 1)
-    if (seen > 0) {
-      name = `${base} · ${qualifier}`
-      // if qualifier also collides, fall back to a numbered variant without ugly plain "2"
-      const seenName = used.get(name) ?? 0
-      used.set(name, seenName + 1)
-      if (seenName > 0) name = `${base} · ${qualifier} ${seenName + 1}`
+
+    const byMetric: Record<MetricKey, string> = {
+      goalsP90: 'Buteurs',
+      assistsP90: 'Créateurs',
+      xgP90: 'Renards des surfaces',
+      progPassesP90: 'Relanceurs',
+      progCarriesP90: 'Porteurs de balle',
+      tacklesP90: 'Récupérateurs',
+      interceptionsP90: 'Intercepteurs',
+      dribblesP90: 'Dribbleurs',
     }
+    const byMetricDef: Record<MetricKey, string> = {
+      goalsP90: 'Défenseurs buteurs',
+      assistsP90: 'Défenseurs créateurs',
+      xgP90: 'Défenseurs offensifs',
+      progPassesP90: 'Relanceurs défensifs',
+      progCarriesP90: 'Porteurs défensifs',
+      tacklesP90: 'Stoppeurs',
+      interceptionsP90: 'Gardiens de ligne',
+      dribblesP90: 'Défenseurs dribbleurs',
+    }
+
+    const styleName = STYLES.find((s) => s.when(means, c.dominantPosition))?.name
+    const candidates = [
+      styleName,
+      c.dominantPosition === 'Defender' ? byMetricDef[signature] : byMetric[signature],
+      c.dominantPosition === 'Defender' ? byMetricDef[ranked[0]] : byMetric[ranked[0]],
+      c.dominantPosition === 'Defender' ? byMetricDef[ranked[1]] : byMetric[ranked[1]],
+      byMetric[signature],
+      ...ranked.map((k) => byMetric[k]),
+    ].filter((v): v is string => Boolean(v))
+
+    let name = `Groupe ${c.id + 1}`
+    for (const cand of candidates) {
+      if (!used.has(cand)) { name = cand; break; }
+    }
+    if (used.has(name)) {
+      // last resort: pick first unused metric label combo
+      for (const k of ranked) {
+        const cand = c.dominantPosition === 'Defender' ? byMetricDef[k] : byMetric[k]
+        if (!used.has(cand)) { name = cand; break; }
+      }
+    }
+    // absolute fallback (should be rare): append role context, not number
+    if (used.has(name)) {
+      const role = mostCommon(members.map((p) => p.subPosition ?? p.position))
+      const roleName = inline(roleLabel(role))
+      const cand = roleName ? `${name} ${roleName}` : name
+      if (!used.has(cand)) name = cand
+    }
+    used.set(name, (used.get(name) ?? 0) + 1)
     const role = mostCommon(members.map((p) => p.subPosition ?? p.position))
     return [{
       id: c.id,
