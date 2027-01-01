@@ -540,7 +540,7 @@ class _ResumeTab extends StatelessWidget {
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.02)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: Colors.white.withValues(alpha: 0.02)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('BUTEURS', style: type(11, weight: 600, color: Night.muted, spacing: 1.7)),
             const SizedBox(height: 12),
@@ -1143,7 +1143,7 @@ class _StatsTab extends StatelessWidget {
     }
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: Night.line.withValues(alpha: 0.15)), color: Colors.white.withValues(alpha: 0.02)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: Colors.white.withValues(alpha: 0.02)),
       child: Column(children: [
         for (var i = 0; i < stats.length; i++) ...[
           _StatRow(stat: stats[i]),
