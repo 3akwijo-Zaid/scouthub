@@ -557,7 +557,8 @@ class _SkyPainter extends CustomPainter {
       if (matrix == null && zoom < 3.4) {
         for (final z in sky.zones) {
           if (line != null && z.position != line) continue;
-          final active = zone == null || z.id == zone.id;
+          final activeZoneId = zone?.id;
+          final active = activeZoneId == null || z.id == activeZoneId;
           _text(canvas, z.name, placeAt(Offset(z.cx, z.cy)), 15.5 / zoom, Night.fg.withValues(alpha: active ? 0.92 : 0.22), weight: 800);
         }
       }
