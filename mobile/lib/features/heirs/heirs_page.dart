@@ -737,20 +737,21 @@ class _RelayFigure extends StatelessWidget {
         // Lift low-quality source photos a bit: smoother scaling + brighter/cleaner light.
         img = ColorFiltered(
           colorFilter: const ColorFilter.matrix(<double>[
-            1.08, 0, 0, 0, 10,
-            0, 1.08, 0, 0, 10,
-            0, 0, 1.08, 0, 10,
+            1.06, 0, 0, 0, 8,
+            0, 1.06, 0, 0, 8,
+            0, 0, 1.06, 0, 8,
             0, 0, 0, 1, 0,
           ]),
           child: img,
         );
+        // Soft bottom fade so the cutout blends into the hero floor.
         img = ShaderMask(
           blendMode: BlendMode.dstIn,
-          shaderCallback: (rect) => const RadialGradient(
-            center: Alignment(0, -0.08),
-            radius: 0.95,
-            colors: [Colors.white, Colors.white, Color(0xE6FFFFFF), Colors.transparent],
-            stops: [0.0, 0.62, 0.82, 1.0],
+          shaderCallback: (rect) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
+            stops: [0.0, 0.82, 1.0],
           ).createShader(rect),
           child: img,
         );
