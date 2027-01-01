@@ -378,91 +378,60 @@ class _SuccessionState extends State<_Succession> {
 }
 
 // ---------------------------------------------------------------------------
-// The hero: two posters torn apart.
+// The hero: a clean split spotlight — star on one side, heir on the other.
 
-class _TornClipper extends CustomClipper<Path> {
-  const _TornClipper({required this.left});
-
+class _SplitClipper extends CustomClipper<Path> {
+  const _SplitClipper({required this.left});
   final bool left;
 
   @override
   Path getClip(Size size) {
+    final w = size.width, h = size.height;
     final path = Path();
     if (left) {
       path.moveTo(0, 0);
-      for (var k = 0; k < 15; k++) {
-        path.lineTo(size.width * (k.isEven ? 0.48 : 0.56), size.height * k / 14);
-      }
-      path.lineTo(0, size.height);
+      path.lineTo(w * 0.62, 0);
+      path.lineTo(w * 0.46, h);
+      path.lineTo(0, h);
     } else {
-      path.moveTo(size.width, 0);
-      path.lineTo(size.width, size.height);
-      for (var k = 14; k >= 0; k--) {
-        path.lineTo(size.width * (k.isEven ? 0.48 : 0.56), size.height * k / 14);
-      }
+      path.moveTo(w * 0.58, 0);
+      path.lineTo(w, 0);
+      path.lineTo(w, h);
+      path.lineTo(w * 0.42, h);
     }
     return path..close();
   }
 
   @override
-  bool shouldReclip(_TornClipper old) => old.left != left;
+  bool shouldReclip(_SplitClipper old) => old.left != left;
 }
 
-class _TearPainter extends CustomPainter {
-  const _TearPainter();
+class _SplitDividerPainter extends CustomPainter {
+  const _SplitDividerPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    final seam = Path()..moveTo(w * 0.48, 0);
-    for (var k = 1; k < 15; k++) {
-      seam.lineTo(w * (k.isEven ? 0.48 : 0.56), h * k / 14);
-    }
-    Paint stroke(Color color, double width) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-    canvas
-      ..drawPath(seam, stroke(Night.bg.withValues(alpha: 0.9), 7))
-      ..drawPath(seam, stroke(Night.line.withValues(alpha: 0.9), 2));
-    _dashed(canvas, seam, stroke(Night.accent.withValues(alpha: 0.55), 1), 2, 5);
+    final topA = Offset(w * 0.60, -h * 0.06);
+    final bottomA = Offset(w * 0.44, h * 1.06);
+    final topB = Offset(w * 0.61, -h * 0.06);
+    final bottomB = Offset(w * 0.45, h * 1.06);
 
-    final arc = Path()
-      ..moveTo(w * 0.18, h * 0.34)
-      ..cubicTo(w * 0.38, h * 0.10, w * 0.62, h * 0.10, w * 0.82, h * 0.34);
-    canvas.drawPath(arc, stroke(Night.bg.withValues(alpha: 0.55), 5));
-    canvas.drawPath(arc, stroke(Night.accent.withValues(alpha: 0.72), 1.2));
+    final glow = Paint()
+      ..shader = const LinearGradient(colors: [Color(0x00FFFFFF), Color(0x55FFFFFF), Color(0x00FFFFFF)], stops: [0.0, 0.5, 1.0]).createShader(Rect.fromLTWH(0, 0, w, h))
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(topA, bottomA, glow);
 
-    // Chevrons crossing the tear toward the heir.
-    final arrow = Paint()..color = Night.accent.withValues(alpha: 0.7);
-    for (var i = 0; i < 3; i++) {
-      final x = w * (0.54 + i * 0.03), y = h * (0.30 + i * 0.20);
-      final path = Path()
-        ..moveTo(x, y - 7)
-        ..lineTo(x, y + 7)
-        ..lineTo(x + 12, y)
-        ..close();
-      canvas.drawPath(path, arrow);
-    }
-  }
-
-  void _dashed(Canvas canvas, Path path, Paint paint, double dash, double gap) {
-    final dashed = Path();
-    for (final metric in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < metric.length) {
-        final end = min(d + dash, metric.length);
-        dashed.addPath(metric.extractPath(d, end), Offset.zero);
-        d += dash + gap;
-      }
-    }
-    canvas.drawPath(dashed, paint);
+    final accent = Paint()
+      ..color = Night.accent.withValues(alpha: 0.35)
+      ..strokeWidth = 2
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    canvas.drawLine(topB, bottomB, accent);
   }
 
   @override
-  bool shouldRepaint(_TearPainter old) => false;
+  bool shouldRepaint(_SplitDividerPainter old) => false;
 }
 
 class _RelayHero extends StatelessWidget {
@@ -483,7 +452,7 @@ class _RelayHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final height = (width * 1.34).clamp(520.0, 620.0);
+    final height = (width * 1.32).clamp(520.0, 620.0);
     final kid = heir.player;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -492,12 +461,12 @@ class _RelayHero extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(34),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 34, offset: const Offset(0, 16))],
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.30), blurRadius: 34, offset: const Offset(0, 16))],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(34),
             child: ColoredBox(
-              color: const Color(0xFF0A101D),
+              color: const Color(0xFF090F1C),
               child: LayoutBuilder(
                 builder: (context, box) {
                   final w = box.maxWidth, h = box.maxHeight;
@@ -508,7 +477,7 @@ class _RelayHero extends StatelessWidget {
                     front: starFront,
                     width: h * 0.72 * 0.76,
                     height: h * 0.72,
-                    left: w * 0.03,
+                    left: w * 0.02,
                     onTap: onStarFront,
                   );
                   final kidFigure = _RelayFigure(
@@ -518,7 +487,7 @@ class _RelayHero extends StatelessWidget {
                     front: !starFront,
                     width: h * 0.86 * 0.76,
                     height: h * 0.86,
-                    right: w * 0.01,
+                    right: w * 0.00,
                     onTap: onKidFront,
                   );
                   return Stack(
@@ -526,31 +495,30 @@ class _RelayHero extends StatelessWidget {
                     children: [
                       Positioned.fill(
                         child: ClipPath(
-                          clipper: const _TornClipper(left: true),
+                          clipper: const _SplitClipper(left: true),
                           child: Stack(children: [
                             const Positioned.fill(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [Color(0xFF1A2C52), Color(0xFF0A101D)],
-                                  ),
+                                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1A2E5A), Color(0xFF090F1C)]),
                                 ),
                               ),
                             ),
                             const Positioned.fill(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  gradient: RadialGradient(center: Alignment(-0.35, -0.35), radius: 1.0, colors: [Color(0x664E6DB2), Color(0x004E6DB2)]),
+                                  gradient: RadialGradient(center: Alignment(-0.35, -0.35), radius: 0.95, colors: [Color(0x553F6FD8), Color(0x003F6FD8)]),
                                 ),
                               ),
                             ),
-                            Positioned(left: 22, top: 24, child: _SideLabel('LA STAR', color: const Color(0xFF93B3FF))),
+                            Positioned(left: 22, top: 24, child: _SideLabel('LA STAR', color: const Color(0xFFAEC7FF))),
                             Positioned(
-                              left: 10, bottom: h * 0.19,
+                              left: 14, bottom: h * 0.20,
                               child: ExcludeSemantics(
-                                child: Text(star.name, maxLines: 1, softWrap: false, style: type(40, weight: 860, width: 64, color: const Color(0x3D8FAEFF), height: 0.9)),
+                                child: SizedBox(
+                                  width: w * 0.46,
+                                  child: Text(star.name.toUpperCase(), maxLines: 2, style: type(28, weight: 860, width: 72, color: const Color(0x2AAEC7FF), height: 0.95, spacing: 0.4)),
+                                ),
                               ),
                             ),
                           ]),
@@ -558,74 +526,74 @@ class _RelayHero extends StatelessWidget {
                       ),
                       Positioned.fill(
                         child: ClipPath(
-                          clipper: const _TornClipper(left: false),
+                          clipper: const _SplitClipper(left: false),
                           child: Stack(children: [
                             const Positioned.fill(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topRight,
-                                    end: Alignment.bottomLeft,
-                                    colors: [Color(0xFF103621), Color(0xFF0A101D)],
-                                  ),
+                                  gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF123A26), Color(0xFF090F1C)]),
                                 ),
                               ),
                             ),
                             Positioned.fill(
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  gradient: RadialGradient(center: const Alignment(0.35, -0.35), radius: 1.0, colors: [Night.accent.withValues(alpha: 0.32), const Color(0x0022C55E)]),
+                                  gradient: RadialGradient(center: const Alignment(0.35, -0.35), radius: 0.95, colors: [Color(0x4422C55E), Color(0x0022C55E)]),
                                 ),
                               ),
                             ),
                             Positioned(right: 22, top: 24, child: _SideLabel('LA RELÈVE', color: Night.accent.withValues(alpha: 0.92))),
                             Positioned(
-                              right: 8, bottom: h * 0.19,
+                              right: 14, bottom: h * 0.20,
                               child: ExcludeSemantics(
-                                child: Text(kid.name, maxLines: 1, softWrap: false, textDirection: TextDirection.rtl, style: type(40, weight: 860, width: 64, color: Night.accent.withValues(alpha: 0.28), height: 0.9)),
+                                child: SizedBox(
+                                  width: w * 0.42,
+                                  child: Text(kid.name.toUpperCase(), textAlign: TextAlign.right, maxLines: 2, style: type(28, weight: 860, width: 72, color: const Color(0x2A22C55E), height: 0.95, spacing: 0.4)),
+                                ),
                               ),
                             ),
                           ]),
                         ),
                       ),
-                      const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _TearPainter()))),
+                      const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _SplitDividerPainter()))),
                       if (starFront) ...[kidFigure, starFigure] else ...[starFigure, kidFigure],
                       Positioned(
-                        top: h * 0.06, left: 0, right: 0,
+                        top: 28, left: 0, right: 0,
                         child: IgnorePointer(
                           child: Center(
                             child: Container(
-                              width: 74, height: 74,
+                              padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
+                                color: const Color(0xCC0B1322),
                                 shape: BoxShape.circle,
-                                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6EF2A2), Color(0xFF22C55E)]),
-                                boxShadow: [BoxShadow(color: Night.accent.withValues(alpha: 0.45), blurRadius: 28, offset: const Offset(0, 10))],
-                                border: Border.all(color: const Color(0xFF0A101D), width: 3),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 8))],
                               ),
-                              alignment: Alignment.center,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(10),
-                                  child: Text.rich(
-                                    TextSpan(children: [
-                                      TextSpan(text: '${heir.score.round()}', style: display(28, color: const Color(0xFF072012), width: 100)),
-                                      TextSpan(text: ' %', style: type(12, weight: 800, color: const Color(0xFF072012))),
-                                    ]),
-                                    textAlign: TextAlign.center,
-                                  ),
+                              child: Container(
+                                width: 72, height: 72,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7CF5AF), Color(0xFF22C55E)]),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text.rich(
+                                  TextSpan(children: [
+                                    TextSpan(text: '${heir.score.round()}', style: display(28, color: const Color(0xFF072012), width: 100)),
+                                    TextSpan(text: ' %', style: type(12, weight: 800, color: const Color(0xFF072012))),
+                                  ]),
+                                  textAlign: TextAlign.center,
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: 0, right: 0, bottom: 0, height: 240,
-                        child: const IgnorePointer(
+                      const Positioned(
+                        left: 0, right: 0, bottom: 0, height: 260,
+                        child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000A101D), Color(0xB30A101D), Color(0xF20A101D)]),
+                              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00090F1C), Color(0xA6090F1C), Color(0xF5090F1C)]),
                             ),
                           ),
                         ),
@@ -650,13 +618,17 @@ class _RelayHero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('La relève de ${star.name}', style: type(15, weight: 600, color: Night.fg.withValues(alpha: 0.86))),
-        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
+          child: Text('LA RELÈVE DE ${star.name.toUpperCase()}', style: type(9.5, weight: 900, color: Night.fg.withValues(alpha: 0.72), spacing: 1.4)),
+        ),
+        const SizedBox(height: 12),
         for (final line in lines)
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: StretchTitle(line, size: 48, color: const Color(0xFF62E89A), maxLines: 1, width: 100),
+            child: StretchTitle(line, size: 50, color: Night.fg, maxLines: 1, width: 100),
           ),
         const SizedBox(height: 16),
         Wrap(
@@ -671,21 +643,13 @@ class _RelayHero extends StatelessWidget {
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xCC0A101D),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-          ),
+          decoration: BoxDecoration(color: const Color(0xCC0B1322), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.10))),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               FollowButton(playerId: kid.id, name: kid.name),
               Container(width: 1, height: 20, margin: const EdgeInsets.symmetric(horizontal: 6), color: Colors.white.withValues(alpha: 0.14)),
-              IconButton(
-                tooltip: 'Partager',
-                onPressed: onShare,
-                icon: const Icon(Icons.ios_share_rounded, size: 20),
-              ),
+              IconButton(tooltip: 'Partager', onPressed: onShare, icon: const Icon(Icons.ios_share_rounded, size: 20)),
             ],
           ),
         ),
@@ -699,15 +663,7 @@ class _SideLabel extends StatelessWidget {
   final String text;
   final Color color;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: color.withValues(alpha: 0.18)),
-    ),
-    child: Text(text, style: type(10, weight: 900, color: color, spacing: 2.0)),
-  );
+  Widget build(BuildContext context) => Text(text, style: type(10, weight: 900, color: color, spacing: 2.2));
 }
 
 class _Fact extends StatelessWidget {
