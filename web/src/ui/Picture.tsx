@@ -63,7 +63,7 @@ export function PlayerName({ id, name, line, to, crest = true, size = 'md', stro
     <span className="flex min-w-0 items-center gap-3">
       <PlayerPhoto id={id} name={name} size={size} />
       <span className="min-w-0">
-        {to ? <Link to={to} className={cx('hover:underline', weight)}>{name}</Link> : <span className={cx('block truncate', weight)}>{name}</span>}
+        {to ? <Link to={to} className={weight}>{name}</Link> : <span className={cx('block truncate', weight)}>{name}</span>}
         {line && <span className="block text-note leading-snug text-muted">{crest && id != null && <><Crest playerId={id} className="h-5 w-5" />{' '}</>}{line}</span>}
       </span>
     </span>

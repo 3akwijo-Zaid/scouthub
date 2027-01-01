@@ -61,15 +61,15 @@ export function Tabs<T extends string>({ id, label, options, value, onChange }: 
 }) {
   const { refs, onKeyDown } = useRoving(options.map((o) => o.value), onChange)
   return (
-    <div role="tablist" aria-label={label} className="flex gap-6 overflow-x-auto border-b border-line/25">
+    <div role="tablist" aria-label={label} className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-line/15 bg-white/[0.04] p-1">
       {options.map((o) => {
         const on = o.value === value
         return (
           <button key={o.value} ref={(el) => { refs.current.set(o.value, el) }} type="button" role="tab" id={`${id}-${o.value}`}
             aria-selected={on} aria-controls={`${id}-panel`} tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)} onKeyDown={(e) => onKeyDown(e, o.value)}
-            className={cx('-mb-px h-11 whitespace-nowrap border-b-[3px] font-semibold transition-colors',
-              on ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-fg')}>
+            className={cx('h-10 whitespace-nowrap rounded-xl px-4 text-note font-extrabold transition-colors',
+              on ? 'bg-bg text-fg shadow-sm' : 'text-muted hover:text-fg')}>
             {o.label}
           </button>
         )

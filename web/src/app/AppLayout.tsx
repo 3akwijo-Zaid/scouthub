@@ -204,7 +204,7 @@ function FullMenu({ user, onClose }: { user: User; onClose: () => void }) {
                 <NavLink to={item.to} end={item.to === '/'} onClick={onClose} className="group flex items-baseline gap-5 outline-offset-0 focus-visible:outline-bg">
                   {({ isActive }) => (
                     <>
-                      <span className={cx('sh-stretch whitespace-nowrap font-display text-[clamp(1.5rem,min(7vw,5.4dvh),6rem)] font-black leading-[0.98] tracking-[-0.045em]', isActive && 'is-on underline decoration-[0.07em] underline-offset-[0.08em]')}>{item.label}</span>
+                      <span className={cx('sh-stretch whitespace-nowrap font-display text-[clamp(1.5rem,min(7vw,5.4dvh),6rem)] font-black leading-[0.98] tracking-[-0.045em]', isActive && 'is-on')}>{item.label}</span>
                       <span className="hidden text-lg font-semibold opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 md:block">{item.text}</span>
                     </>
                   )}

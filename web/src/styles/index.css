@@ -63,7 +63,7 @@
     background-position: right 0.6rem center;
     background-size: 0.75rem;
   }
-  .sh-link { @apply font-medium text-accent underline decoration-accent/40 underline-offset-[3px] hover:decoration-accent; }
+  .sh-link { @apply font-medium text-accent transition-opacity hover:opacity-75; }
 
   .sh-table { @apply w-full border-collapse text-left; }
   .sh-table th { @apply whitespace-nowrap border-b border-line/30 px-3 pb-2 pt-1 align-bottom text-note font-medium text-muted; }

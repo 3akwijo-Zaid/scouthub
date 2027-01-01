@@ -12,7 +12,7 @@
   }
   .sh-club-report * { color: #111 !important; background-color: transparent !important; border-color: #bbb !important; }
   .sh-club-report .bg-blue { background: #444 !important; print-color-adjust: exact; }
-  .sh-club-report .text-warn { font-weight: 700; text-decoration: underline; }
+  .sh-club-report .text-warn { font-weight: 700; }
   .sh-club-report .overflow-x-auto { overflow: visible !important; }
   .sh-club-report table { font-size: 10pt; }
   .sh-club-report th, .sh-club-report td { padding-top: 5px !important; padding-bottom: 5px !important; }

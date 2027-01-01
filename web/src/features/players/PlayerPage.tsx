@@ -146,7 +146,7 @@ export function PlayerPage() {
             <p className="mt-3 text-lg text-fg/90">
               {role || 'Poste non renseigné'}
               {player.club && <>, <Crest playerId={player.id} className="h-7 w-7" /> {player.league
-                ? <Link className="pointer-events-auto font-bold underline decoration-accent decoration-2 underline-offset-4 hover:text-accent" to={`/dashboards?league=${encodeURIComponent(player.league)}&clubName=${encodeURIComponent(player.club)}`}>{player.club}</Link>
+                ? <Link className="pointer-events-auto font-bold text-accent hover:opacity-75" to={`/dashboards?league=${encodeURIComponent(player.league)}&clubName=${encodeURIComponent(player.club)}`}>{player.club}</Link>
                 : player.club}</>}
               {player.league && ` (${leagueLabel(player.league)})`}
             </p>

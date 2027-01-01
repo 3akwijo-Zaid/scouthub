@@ -62,6 +62,6 @@ export function WallGroup({ label, children }: { label: string; children: ReactN
 export function WallWord({ on, big, onPick, children }: { on: boolean; big?: boolean; onPick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onPick}
-      className={cx('sh-stretch font-display font-black leading-[1.12] tracking-[-0.035em] focus-visible:outline-bg', big ? 'text-[clamp(2.4rem,7vw,5rem)]' : 'text-[clamp(1.5rem,3.4vw,2.6rem)]', on && 'is-on underline decoration-[0.08em] underline-offset-[0.1em]')}>{children}</button>
+      className={cx('sh-stretch font-display font-black leading-[1.12] tracking-[-0.035em] focus-visible:outline-bg', big ? 'text-[clamp(2.4rem,7vw,5rem)]' : 'text-[clamp(1.5rem,3.4vw,2.6rem)]', on && 'is-on')}>{children}</button>
   )
 }

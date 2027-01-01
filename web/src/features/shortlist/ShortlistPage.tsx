@@ -200,7 +200,7 @@ function Players() {
           {tools.active > 0 && <button type="button" onClick={tools.reset} className="sh-link text-note">Effacer les filtres ({tools.active})</button>}
           {myViews.map((v) => (
             <span key={v.id} className={cx('inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-note', v.path === path ? 'bg-accent text-bg' : 'bg-mist text-fg')}>
-              <Link to={v.path} className="hover:underline">{v.label}</Link>
+              <Link to={v.path} >{v.label}</Link>
               <button type="button" aria-label={`Supprimer ${v.label}`} onClick={() => removeSaved(v.id)} className="grid h-5 w-5 place-items-center rounded-full hover:bg-bg/30"><Icon name="close" className="h-3 w-3" /></button>
             </span>
           ))}

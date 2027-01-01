@@ -24,7 +24,7 @@ export function Toaster() {
         <div key={toast.id} className="pointer-events-auto flex items-center gap-4 rounded-control border border-line/40 bg-raised px-4 py-3 shadow-lg shadow-black/40">
           <span>{toast.text}</span>
           {toast.action && (
-            <button type="button" className="font-semibold text-accent underline underline-offset-4"
+            <button type="button" className="font-semibold text-accent"
               onClick={() => { toast.action?.run(); useToasts.setState({ toast: null }) }}>
               {toast.action.label}
             </button>

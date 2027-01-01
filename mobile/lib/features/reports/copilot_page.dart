@@ -789,7 +789,7 @@ class _SourceCard extends StatelessWidget {
             Expanded(
               child: InkWell(
                 onTap: () => onOpen(source.reportId),
-                child: Text(source.title, style: type(14.5, weight: 700, color: Night.accent, height: 1.25).copyWith(decoration: TextDecoration.underline, decorationColor: Night.accent.withValues(alpha: 0.5))),
+                child: Text(source.title, style: type(14.5, weight: 700, color: Night.accent, height: 1.25)),
               ),
             ),
             const SizedBox(width: 8),

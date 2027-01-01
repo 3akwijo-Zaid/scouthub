@@ -13,7 +13,7 @@ import type { DatasetSummary } from './types'
 const COLUMNS: Column<DatasetSummary>[] = [
   { key: 'title', label: 'Cohorte', card: 'title', className: 'max-w-md', render: (d) => (
     <>
-      <Link to={`/datasets/${d.id}`} className="font-semibold hover:underline">{d.title}</Link>
+      <Link to={`/datasets/${d.id}`} className="font-semibold">{d.title}</Link>
       <span className="block text-note text-muted">{d.description ?? d.fileName}</span>
     </>
   ) },
@@ -90,7 +90,7 @@ export function DatasetsPage() {
           }}>Enregistrer cette vue</Button>
           {myViews.map((v) => (
             <span key={v.id} className="inline-flex items-center gap-1 rounded-full bg-mist py-1 pl-3 pr-1 text-note">
-              <Link to={v.path} className="hover:underline">{v.label}</Link>
+              <Link to={v.path} >{v.label}</Link>
               <button type="button" aria-label={`Supprimer ${v.label}`} onClick={() => removeSaved(v.id)} className="grid h-5 w-5 place-items-center rounded-full hover:bg-raised"><Icon name="close" className="h-3 w-3" /></button>
             </span>
           ))}

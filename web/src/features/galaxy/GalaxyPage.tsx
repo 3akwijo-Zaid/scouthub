@@ -177,7 +177,7 @@ export function GalaxyPage() {
             {filtered && !selected && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <p className="text-note font-semibold" aria-live="polite">{plural(zone ? zoneMembers.length : lit.size, 'joueur allumé', 'joueurs allumés')}</p>
-                <button type="button" onClick={resetView} className="text-note font-semibold text-accent hover:underline">Réinitialiser</button>
+                <button type="button" onClick={resetView} className="text-note font-semibold text-accent hover:opacity-75">Réinitialiser</button>
               </div>
             )}
             {phone && !selected && data && (
@@ -212,7 +212,7 @@ export function GalaxyPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-bg px-3 text-note font-bold text-fg transition-colors hover:bg-mist">
               Comparer les joueurs<Icon name="compare" className="h-4 w-4" />
             </button>
-            <button type="button" onClick={clearZone} className="h-9 rounded-full px-2 text-note font-bold text-bg underline decoration-1 underline-offset-2">
+            <button type="button" onClick={clearZone} className="h-9 rounded-full px-2 text-note font-bold text-bg">
               Tout rallumer
             </button>
           </div>
@@ -253,14 +253,14 @@ export function GalaxyPage() {
         <aside data-galaxy-overlay className="absolute bottom-6 left-10 z-20 flex max-h-[calc(100%-26.5rem)] w-72 flex-col rounded-2xl bg-surface/95 p-3 shadow-xl shadow-black/40 backdrop-blur" aria-label="Zones de la carte">
           <div className="flex shrink-0 items-center justify-between gap-2">
             <h2 className="text-base font-bold">Zones</h2>
-            {(zone || filtered) && <button type="button" onClick={reset} className="text-note font-semibold text-accent hover:underline">Réinitialiser</button>}
+            {(zone || filtered) && <button type="button" onClick={reset} className="text-note font-semibold text-accent hover:opacity-75">Réinitialiser</button>}
           </div>
           <input type="search" value={zoneQuery} onChange={(e) => setZoneQuery(e.target.value)} aria-label="Chercher une zone" placeholder="Chercher une zone…" className="sh-input !mt-2 !h-8 shrink-0 !text-note" />
           {zone && (
             <div className="mt-2 shrink-0 rounded-xl bg-accent p-2.5 text-bg">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="font-display text-xl font-black leading-none tracking-[-0.04em]">{zone.name}</p>
-                <button type="button" onClick={clearZone} className="shrink-0 text-note font-bold underline decoration-1 underline-offset-2">Tout rallumer</button>
+                <button type="button" onClick={clearZone} className="shrink-0 text-note font-bold">Tout rallumer</button>
               </div>
               <p className="mt-1.5 text-note font-medium leading-snug">{plural(zone.size, 'joueur')}. {zone.text}</p>
               <button type="button" onClick={() => setZoneView(zoneView === 'matrix' ? 'map' : 'matrix')}
