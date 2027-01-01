@@ -47,11 +47,12 @@ class GalaxyMap extends StatefulWidget {
   State<GalaxyMap> createState() => _GalaxyMapState();
 }
 
-class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMixin {
+class _GalaxyMapState extends State<GalaxyMap> with TickerProviderStateMixin {
   static const _deepest = 14.0;
 
   final _view = TransformationController();
   late final _travel = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..addListener(_step);
+  late final _matrixAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..addListener(() => setState(() {}));
   Matrix4Tween? _trip;
   Size _size = Size.zero;
   Star? _chosen;
@@ -64,6 +65,7 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _travel.dispose();
+    _matrixAnim.dispose();
     _view.dispose();
     super.dispose();
   }
@@ -74,8 +76,13 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
 
   /// Where a star is on the paper, before any zoom; inside the matrix, its place in the matrix.
   Offset _place(Star s) {
-    final at = _matrix?.stars[s.player.id]?.pos;
-    return _placeAt(at ?? Offset(s.x, s.y));
+    final map = _placeAt(Offset(s.x, s.y));
+    final m = _matrix;
+    if (m == null) return map;
+    final at = m.stars[s.player.id]?.pos;
+    if (at == null) return map;
+    final t = Curves.easeInOutCubic.transform(_matrixAnim.value);
+    return Offset.lerp(map, _placeAt(at), t)!;
   }
 
   /// A point of the map, in paper coordinates.
@@ -101,6 +108,7 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
       // picking a star leaves the matrix, like on the site
       _zone = null;
       _matrix = null;
+      _matrixAnim.value = 0;
       _chosen = star;
       _around = widget.sky.neighbours(star);
     });
@@ -161,6 +169,7 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
     setState(() {
       _zone = _zone?.id == zone.id ? null : zone;
       _matrix = null;
+      _matrixAnim.value = 0;
       _chosen = null;
       _around = const [];
     });
@@ -176,6 +185,7 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
     if (members.isEmpty) return;
     final matrix = buildMatrix(zone, members);
     setState(() => _matrix = matrix);
+    _matrixAnim.forward(from: 0);
     // wide enough for the matrix to breathe, never deeper than the names need
     final width = 2 * matrixSide * (_size.width - 48);
     final zoom = (0.8 * _size.width / width).clamp(2.1, 3.4).toDouble();
@@ -184,7 +194,12 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
 
   void _exitMatrix() {
     final zone = _matrix?.zone ?? _zone;
-    setState(() => _matrix = null);
+    if (calm(context)) {
+      setState(() => _matrix = null);
+      _matrixAnim.value = 0;
+    } else {
+      _matrixAnim.reverse().whenComplete(() { if (mounted) setState(() => _matrix = null); });
+    }
     if (zone != null) _fly(_placeAt(Offset(zone.cx, zone.cy)), 2.1);
   }
 
@@ -194,7 +209,10 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
       _around = const [];
       _zone = null;
       _matrix = null;
+      _matrixAnim.value = 0;
     });
+    _matrixAnim.value = 0;
+    _matrixAnim.value = 0;
     if (calm(context)) {
       _view.value = Matrix4.identity();
       return;
@@ -316,7 +334,9 @@ class _GalaxyMapState extends State<GalaxyMap> with SingleTickerProviderStateMix
       final zone = _zone;
       if (zone != null) {
         final members = [for (final s in widget.sky.stars) if (s.zone == zone.id && (_line == null || s.player.position == _line)) s];
-        _matrix = _matrix == null || members.isEmpty ? null : buildMatrix(zone, members);
+        final next = _matrix == null || members.isEmpty ? null : buildMatrix(zone, members);
+        _matrix = next;
+        if (next == null) _matrixAnim.value = 0; else _matrixAnim.value = 1;
       }
     });
   }
@@ -512,12 +532,18 @@ class _SkyPainter extends CustomPainter {
 
     for (final MapEntry(key: position, value: color) in _lights.entries) {
       final lit = line == null || line == position;
-      final spots = [
-        for (final s in sky.stars)
-          if (s.player.position == position && s != chosen && (matrix == null || matrix.has(s.player.id))) place(s),
-      ];
-      if (lit) canvas.drawPoints(ui.PointMode.points, spots, dot(radius * 5, color.withValues(alpha: 0.13)));
-      canvas.drawPoints(ui.PointMode.points, spots, dot(radius * 2, color.withValues(alpha: lit ? (chosen == null ? 0.92 : 0.55) : 0.1)));
+      final activeZone = matrix == null ? zone : matrix.zone;
+      final spots = <Offset>[];
+      final dimSpots = <Offset>[];
+      for (final s in sky.stars) {
+        if (s.player.position != position || s == chosen) continue;
+        if (matrix != null && !matrix.has(s.player.id)) continue;
+        final inZone = activeZone == null || s.zone == activeZone.id;
+        (lit && inZone ? spots : dimSpots).add(place(s));
+      }
+      if (spots.isNotEmpty) canvas.drawPoints(ui.PointMode.points, spots, dot(radius * 5, color.withValues(alpha: 0.13)));
+      if (spots.isNotEmpty) canvas.drawPoints(ui.PointMode.points, spots, dot(radius * 2, color.withValues(alpha: chosen == null ? 0.94 : 0.55)));
+      if (dimSpots.isNotEmpty) canvas.drawPoints(ui.PointMode.points, dimSpots, dot(radius * 2, color.withValues(alpha: lit ? 0.08 : 0.04)));
     }
 
     if (matrix != null) {
@@ -530,7 +556,9 @@ class _SkyPainter extends CustomPainter {
     if (chosen == null) {
       if (matrix == null && zoom < 3.4) {
         for (final z in sky.zones) {
-          if (line == null || z.position == line) _text(canvas, z.name, placeAt(Offset(z.cx, z.cy)), 15.5 / zoom, Night.fg, weight: 800);
+          if (line != null && z.position != line) continue;
+          final active = zone == null || z.id == zone.id;
+          _text(canvas, z.name, placeAt(Offset(z.cx, z.cy)), 15.5 / zoom, Night.fg.withValues(alpha: active ? 0.92 : 0.22), weight: 800);
         }
       }
     } else {
