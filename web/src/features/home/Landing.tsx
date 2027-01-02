@@ -34,25 +34,26 @@ function Hero() {
 
       <div className="pointer-events-none relative px-5 pb-8 sm:px-8 lg:px-12">
         <h1 className="is-in font-black leading-[0.84] tracking-[-0.045em]">
-          <span className="sh-depth block text-[clamp(3.6rem,16.5vw,17rem)] [font-stretch:125%]" style={depth(22)}><WipeLines lines={['Votre star.']} delay={420} /></span>
-          <span className="sh-depth block text-[clamp(3.1rem,13.6vw,14rem)] text-accent [font-stretch:62%]" style={depth(40)}><WipeLines lines={['Sa relève.']} delay={600} /></span>
+          <span className="sh-depth block text-[clamp(3.1rem,15vw,17rem)] [font-stretch:125%]" style={depth(22)}><WipeLines lines={['Votre star.']} delay={420} /></span>
+          <span className="sh-depth block text-[clamp(2.8rem,12.5vw,14rem)] text-accent [font-stretch:62%]" style={depth(40)}><WipeLines lines={['Sa relève.']} delay={600} /></span>
         </h1>
 
         <div className="mt-7 grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
           <div>
-            <p className="max-w-[46ch] text-lg leading-snug sm:text-xl">
+            <p className="max-w-[46ch] text-base leading-relaxed sm:text-xl sm:leading-snug">
               Quelque part, un jeune que personne ne connaît joue déjà comme lui. ScoutHub le trouve. À vous de le suivre <strong>avant tout le monde</strong>.
             </p>
-            <div className="pointer-events-auto mt-6 flex flex-wrap gap-3">
-              <ButtonLink to="/register?next=/releve" size="lg">Trouver la relève de ma star</ButtonLink>
-              <ButtonLink to="/login" size="lg" variant="secondary">Se connecter</ButtonLink>
+            <div className="pointer-events-auto mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <ButtonLink to="/register?next=/releve" size="lg" className="w-full justify-center sm:w-auto">Trouver sa relève</ButtonLink>
+              <ButtonLink to="/login" size="lg" variant="secondary" className="w-full justify-center sm:w-auto">Se connecter</ButtonLink>
             </div>
           </div>
 
           <div className="pointer-events-auto md:text-right">
-            <div aria-live="polite" className="text-lg leading-snug">
+            <div aria-live="polite" className="text-[0.95rem] leading-relaxed sm:text-lg sm:leading-snug">
               <p><strong>{star.name}</strong>, {money(star.value)}</p>
-              <p className="text-accent"><strong>{twin.name}</strong>, {twin.age} ans, {twin.value != null && `${money(twin.value)}, `}{num(score)} % de jeu en commun</p>
+              <p className="mt-1 text-accent"><strong>{twin.name}</strong>, {twin.age} ans{twin.value != null ? `, ${money(twin.value)}` : ''}</p>
+              <p className="text-accent">{num(score)} % de jeu en commun</p>
             </div>
             <div className="mt-3 flex gap-2 md:justify-end" role="group" aria-label="Changer d’exemple">
               {PAIRS.map((p, i) => (
@@ -140,9 +141,9 @@ function Closing() {
     <Scene as="section" className="relative isolate overflow-hidden bg-mist px-5 py-24 sm:px-8 lg:px-12 lg:py-36">
       <span className="sh-depth absolute -inset-10 -z-10" style={depth(-38)}><TacticalLines className="text-accent/35" /></span>
       <Reveal><h2 style={depth(18)} className="sh-depth text-[clamp(2.75rem,10.5vw,10.5rem)] font-black leading-[0.86] tracking-[-0.045em]"><WipeLines lines={['La prochaine', 'star joue', 'déjà quelque part.']} /></h2></Reveal>
-      <div className="mt-10 flex flex-wrap gap-3">
-        <ButtonLink to="/register?next=/releve" size="lg">La trouver</ButtonLink>
-        <ButtonLink to="/login" size="lg" variant="secondary">J’ai déjà un compte</ButtonLink>
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <ButtonLink to="/register?next=/releve" size="lg" className="w-full justify-center sm:w-auto">La trouver</ButtonLink>
+        <ButtonLink to="/login" size="lg" variant="secondary" className="w-full justify-center sm:w-auto">J’ai déjà un compte</ButtonLink>
       </div>
     </Scene>
   )
