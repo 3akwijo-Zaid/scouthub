@@ -367,6 +367,33 @@ public class AlertRepository {
         }
     }
 
+    // ── remote push (FCM) ─────────────────────────────────────────────────
+
+    /** An alert not yet sent to the phones of its user. */
+    public record PushAlert(UUID userId, AlertItem alert) {
+    }
+
+    public List<PushAlert> unsentPush(int limit) {
+        return jdbc.query(ALERT_SELECT + " where a.push_sent_at is null order by a.id limit :limit",
+                Map.of("limit", limit), (rs, i) -> new PushAlert(rs.getObject("user_id", UUID.class),
+                        ALERT.mapRow(rs, i)));
+    }
+
+    /** Alerts too old to be worth a notification (for example when push is enabled later) are skipped. */
+    public int skipOldPush(long minutes) {
+        return jdbc.update("""
+                update alerts set push_sent_at = now()
+                where push_sent_at is null and created_at < now() - (:minutes * interval '1 minute')
+                """, Map.of("minutes", minutes));
+    }
+
+    public void markPushSent(List<Long> ids) {
+        if (!ids.isEmpty()) {
+            jdbc.update("update alerts set push_sent_at = now() where id in (:ids) and push_sent_at is null",
+                    Map.of("ids", ids));
+        }
+    }
+
     // ── mapping ──────────────────────────────────────────────────────────
 
     private static final RowMapper<AlertItem> ALERT = (rs, i) -> new AlertItem(

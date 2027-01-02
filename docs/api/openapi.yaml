@@ -673,6 +673,12 @@ components:
         kickoff:    { type: string, format: date-time, description: Absent until the league sets the time }
         atHome:     { type: boolean, description: His club receives }
         minute:     { type: integer, description: 'Of the goal or the card' }
+    PushDeviceRequest:
+      type: object
+      required: [token, platform]
+      properties:
+        token:    { type: string, maxLength: 4096, description: FCM registration token }
+        platform: { type: string, enum: [android, ios] }
     AlertItem:
       type: object
       description: Without playerId, the news of a followed team (MATCH or RESULT)
@@ -1844,7 +1850,7 @@ paths:
       summary: "Run the watchlist scan now (ADMIN), e.g. right after a player import"
       description: >
         Compares followed players with their last seen numbers, stores the alerts, then sends the
-        pending ones to the Redis stream scouthub:alerts. The same scan runs every 5 minutes.
+        pending ones to the Redis stream scouthub:alerts. The same scan runs every minute by default.
       tags: [Watchlist]
       responses:
         '200':
@@ -1856,6 +1862,39 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /push/devices:
+    put:
+      summary: Register the current phone for push notifications
+      description: >
+        Upserts the FCM token for the logged-in user; the latest user who registers a device owns it.
+        The backend sends new alerts to these tokens through Firebase Cloud Messaging HTTP v1.
+      tags: [Notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushDeviceRequest' }
+      responses:
+        '204': { description: Registered }
+        '400':
+          description: Invalid token or platform
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /push/devices/{token}:
+    delete:
+      summary: Stop sending push notifications to this phone
+      tags: [Notifications]
+      parameters:
+        - { in: path, name: token, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Unregistered }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /matches:
     get:

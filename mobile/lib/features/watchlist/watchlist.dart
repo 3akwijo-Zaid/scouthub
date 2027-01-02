@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../core/api_client.dart';
@@ -36,7 +38,12 @@ class Watchlist extends ChangeNotifier {
       'id': a.id,
       'title': a.playerName ?? (f.club(a.club).isEmpty ? 'ScoutHub' : f.club(a.club)),
       'body': _alertBody(a),
-      'payload': a.match?.id.toString() ?? a.playerId?.toString() ?? '',
+      'payload': jsonEncode({
+        if (a.match?.id != null) 'matchId': a.match!.id.toString(),
+        if (a.playerId != null) 'playerId': a.playerId.toString(),
+        'alertId': a.id.toString(),
+        'kind': a.kind,
+      }),
     }]);
   }
 

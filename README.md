@@ -39,6 +39,13 @@ docker compose --profile monitoring up -d   # + Prometheus + Grafana
 L'application Flutter des scouts est dans `mobile/` : installation sur Android et iPhone, adresse du serveur et connexion Google
 sont expliquées dans [mobile/README.md](mobile/README.md).
 
+## Notifications push
+
+Le serveur envoie les alertes des joueurs suivis (but, carton, valeur, match) au téléphone via Firebase Cloud Messaging HTTP v1.
+Renseigner `FIREBASE_SERVICE_ACCOUNT_JSON` (clé du compte de service Firebase, sur une ligne) et les variables `FIREBASE_*`
+de la CI mobile : voir [mobile/README.md](mobile/README.md#notifications-push). Sans clé, le push à distance est désactivé et
+l'application mobile garde ses notifications locales.
+
 ## Connexion avec Google
 
 Le bouton est toujours affiché. Tant que les identifiants ci-dessous manquent, il le dit et la connexion se fait par e-mail.
