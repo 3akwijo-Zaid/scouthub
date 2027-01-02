@@ -57,27 +57,6 @@ flutter pub get
 flutter run
 ```
 
-## Notifications push
-
-Deux chemins coexistent :
-
-- **Notifs locales** : dès que l'application charge les alertes (connexion, retour au premier plan, page Suivis), elle affiche les nouvelles alertes non lues. Ça marche sans aucun réglage.
-- **Push à distance (FCM HTTP v1)** : le serveur envoie une notification au téléphone dès qu'une alerte est créée (but, carton, valeur, match), même application fermée.
-
-Pour activer le push à distance :
-
-1. Créer un projet Firebase, puis y ajouter deux applications : Android `com.scouthub.scouthub_mobile` et iOS `com.scouthub.scouthubMobile`.
-2. Côté serveur, coller la clé du compte de service Firebase (Paramètres du projet > Comptes de service > Générer une nouvelle clé privée) dans `FIREBASE_SERVICE_ACCOUNT_JSON`
-   (une seule ligne, ou dans les variables Railway/Render). Sans cette clé, le serveur ne fait rien et l'application garde les notifs locales.
-3. Côté CI (GitHub > Settings > Secrets and variables > Actions > Variables), renseigner :
-   `FIREBASE_API_KEY`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_ANDROID_APP_ID` et `FIREBASE_IOS_APP_ID`.
-   Sans ces variables, l'APK et l'IPA se construisent normalement et utilisent seulement les notifs locales.
-4. **iPhone** : le push à distance exige un compte Apple Developer payant, la capacité *Push Notifications* (déjà déclarée dans
-   `Runner.entitlements`) et une clé APNs (.p8) téléversée dans Firebase (Paramètres du projet > Cloud Messaging > Configuration Apple).
-   Avec un compte Apple gratuit (Sideloadly), les notifs locales continuent de fonctionner.
-
-Les alertes déjà présentes avant l'activation ne sont pas poussées ; seules les nouvelles le sont. À la déconnexion, le jeton du téléphone est supprimé côté serveur.
-
 ## Adresse du serveur
 
 L'API tourne sur un ordinateur (`docker compose up -d`). L'adresse se change en bas de l'écran de connexion.

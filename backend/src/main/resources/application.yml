@@ -87,13 +87,6 @@ scouthub:
     scan-interval: ${ALERTS_SCAN_INTERVAL:PT1M}
     initial-delay: ${ALERTS_INITIAL_DELAY:PT1M}
     stream:        ${ALERTS_STREAM:scouthub:alerts}
-  push:
-    # Remote notifications through Firebase Cloud Messaging HTTP v1. The worker is a no-op until
-    # FIREBASE_SERVICE_ACCOUNT_JSON contains the service account key of the Firebase project.
-    enabled:        ${PUSH_ENABLED:true}
-    service-account: ${FIREBASE_SERVICE_ACCOUNT_JSON:}
-    initial-delay:  ${PUSH_INITIAL_DELAY:PT15S}
-    interval:       ${PUSH_INTERVAL:PT10S}
   live:
     # Live scores and events for matches in play, read from the same worldcup26.ir provider as the lineups.
     enabled:       ${LIVE_MATCHES_ENABLED:true}

@@ -86,9 +86,6 @@ services:
       GROQ_MODEL:                 ${GROQ_MODEL:-llama-3.3-70b-versatile}
       RAG_TOP_K:                  ${RAG_TOP_K:-5}
       RAG_MIN_SCORE:              ${RAG_MIN_SCORE:-0.6}
-      # Remote push (FCM HTTP v1): empty service account = disabled, local notifications only
-      PUSH_ENABLED:               ${PUSH_ENABLED:-true}
-      FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:

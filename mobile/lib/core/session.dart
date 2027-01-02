@@ -44,10 +44,6 @@ class Session extends ChangeNotifier {
   final ApiClient _api;
   final Vault _vault;
 
-  /// Called before the token is cleared, so the phone can unregister its push token.
-  Future<void> Function()? beforeLogout;
-  bool _ending = false;
-
   User? user;
 
   /// Why the user is back on the login page.
@@ -92,15 +88,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> _end(String? why) async {
-    if (user == null || _ending) return;
-    _ending = true;
-    try {
-      await beforeLogout?.call();
-    } catch (_) {
-      // logging out must always work, even without a network
-    } finally {
-      _ending = false;
-    }
+    if (user == null) return;
     _api.token = null;
     user = null;
     notice = why;

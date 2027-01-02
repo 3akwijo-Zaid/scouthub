@@ -33,7 +33,6 @@ import 'features/watchlist/watchlist_page.dart';
 import 'features/watchlist/alerts_page.dart';
 import 'shared/flight.dart';
 import 'shared/ground.dart';
-import 'shared/push.dart';
 import 'shared/services.dart';
 import 'shared/theme.dart';
 import 'shared/tilt.dart';
@@ -420,12 +419,11 @@ class _PhoneBar extends StatelessWidget {
 
 /// The app without its start-up, so that tests can build it.
 class ScoutHubApp extends StatefulWidget {
-  const ScoutHubApp({super.key, required this.services, this.start = '/', this.push});
+  const ScoutHubApp({super.key, required this.services, this.start = '/'});
 
   /// Wraps the given widget with what the pages need.
   final Services Function(Widget child) services;
   final String start;
-  final PushService? push;
 
   @override
   State<ScoutHubApp> createState() => _ScoutHubAppState();
@@ -441,38 +439,16 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
     super.initState();
     _services.session.addListener(_userChanged);
     _services.outbox.addListener(_answered);
-    widget.push?.tapped.addListener(_openPush);
     _userChanged();
     _services.tilt.start();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openPush());
     _life = AppLifecycleListener(
       onResume: () {
         _services.tilt.start();
         _services.outbox.flush(); // back from the tunnel of the stadium
-        if (_services.session.user != null) {
-          _services.watchlist.load().catchError((Object _) {}); // the goals scored meanwhile
-          final push = widget.push;
-          if (push != null) push.sync().catchError((Object _) {});
-        }
+        if (_services.session.user != null) _services.watchlist.load().catchError((Object _) {}); // the goals scored meanwhile
       },
       onPause: _services.tilt.stop,
     );
-  }
-
-  void _openPush() {
-    final push = widget.push, data = push?.tapped.value;
-    if (push == null || data == null) return;
-    push.tapped.value = null;
-    if (_services.session.user == null) return;
-    final matchId = data['matchId'], playerId = data['playerId'];
-    final route = matchId != null && matchId.isNotEmpty
-        ? '/matchs/$matchId'
-        : playerId != null && playerId.isNotEmpty
-            ? '/joueurs/$playerId'
-            : '/alertes';
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _router.push(route);
-    });
   }
 
   int _sent = 0;
@@ -494,8 +470,6 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
     } else {
       _services.requests.load().catchError((Object _) {}); // the notebook asks again
       _services.watchlist.load().then((_) => _pack()).catchError((Object _) {}); // the page itself will say so
-      final push = widget.push;
-      if (push != null) push.sync().catchError((Object _) {});
     }
   }
 
@@ -517,7 +491,6 @@ class _ScoutHubAppState extends State<ScoutHubApp> {
 
   @override
   void dispose() {
-    widget.push?.tapped.removeListener(_openPush);
     _services.session.removeListener(_userChanged);
     _services.outbox.removeListener(_answered);
     _life.dispose();

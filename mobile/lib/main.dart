@@ -12,7 +12,6 @@ import 'features/requests/requests.dart';
 import 'features/watchlist/watchlist.dart';
 import 'shared/halftone.dart';
 import 'shared/notifications.dart';
-import 'shared/push.dart';
 import 'shared/services.dart';
 import 'shared/tilt.dart';
 
@@ -29,11 +28,7 @@ Future<void> main() async {
   await session.restore();
   final outbox = Outbox(api, preferences, () async => documents);
   final watchlist = Watchlist(api, notifications), requests = Requests(api), pictures = Pictures(api), tilt = Tilt();
-  final push = PushService(api, session, notifications);
-  await push.init();
-  session.beforeLogout = push.unregister;
   runApp(ScoutHubApp(
-    push: push,
     services: (child) => Services(api: api, session: session, outbox: outbox, watchlist: watchlist, requests: requests, pictures: pictures, tilt: tilt, notifications: notifications, child: child),
   ));
 }
