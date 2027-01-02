@@ -83,10 +83,11 @@ public class LineupService {
     private final long cacheTtlMillis;
     private final long preCacheTtlMillis;
     private final long fixtureTtlMillis;
+    private final LiveSnapshotStore snapshots;
     private final ConcurrentHashMap<Long, Object> locks = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, CachedFixtures> fixtures = new ConcurrentHashMap<>();
 
-    public LineupService(NamedParameterJdbcTemplate jdbc, ObjectMapper json,
+    public LineupService(NamedParameterJdbcTemplate jdbc, ObjectMapper json, LiveSnapshotStore snapshots,
                          @Value("${scouthub.live.enabled:true}") boolean liveEnabled,
                          @Value("${scouthub.live.cache-ttl:PT30S}") Duration cacheTtl,
                          @Value("${scouthub.live.pre-cache-ttl:PT5M}") Duration preCacheTtl,
@@ -94,18 +95,39 @@ public class LineupService {
         this.jdbc = jdbc;
         this.json = json;
         this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        this.snapshots = snapshots;
         this.liveEnabled = liveEnabled;
         this.cacheTtlMillis = cacheTtl.toMillis();
         this.preCacheTtlMillis = preCacheTtl.toMillis();
         this.fixtureTtlMillis = fixtureTtl.toMillis();
     }
 
+    /** Fast path: a live match is served from Redis; otherwise Postgres cache / provider. */
     public JsonNode lineups(long matchId) {
         MatchRow match = loadMatch(matchId);
+        if (liveEnabled) {
+            JsonNode snapshot = snapshots.getLivePayload(matchId);
+            if (snapshot != null) return snapshot;
+        }
+        return lineupsInternal(matchId, match);
+    }
+
+    /** Used by the background live scan: skips the Redis snapshot so it can refresh the provider. */
+    public void refreshLiveMatch(long matchId) {
+        lineupsInternal(matchId, loadMatch(matchId));
+    }
+
+    private JsonNode lineupsInternal(long matchId, MatchRow match) {
         Object lock = locks.computeIfAbsent(matchId, k -> new Object());
         synchronized (lock) {
             Cached cached = cached(matchId);
-            if (cached != null && cacheUsable(cached, match)) return cached.node();
+            if (cached != null && cacheUsable(cached, match)) {
+                if (liveEnabled && "in".equals(cached.node().path("live").path("state").asText(""))
+                        && snapshots.getLivePayload(matchId) == null) {
+                    snapshots.putLive(matchId, cached.node());
+                }
+                return cached.node();
+            }
             return refresh(matchId, match);
         }
     }
@@ -175,25 +197,34 @@ public class LineupService {
         JsonNode att = summary.path("gameInfo").path("attendance");
         if (att.isNumber() && att.asInt() > 0) out.put("attendance", att.asInt());
         ObjectNode live = liveInfo(summary, fixture);
-        if (live != null) {
-            out.set("live", live);
-            if (liveEnabled) {
-                if ("post".equals(live.path("state").asText(""))) finishMatch(match, live);
-                syncEvents(match, out.path("events"));
-            }
-        }
+        if (live != null) out.set("live", live);
 
         jdbc.update("""
                 insert into match_lineups (match_id, payload) values (:id, cast(:payload as jsonb))
                 on conflict (match_id) do update set payload = excluded.payload, fetched_at = now()
                 """, new MapSqlParameterSource().addValue("id", matchId).addValue("payload", out.toString()));
+        if (liveEnabled) {
+            String state = live == null ? "" : live.path("state").asText("");
+            if ("post".equals(state)) {
+                finishMatch(match, live);
+                syncEvents(match, out.path("events"));
+                snapshots.evict(matchId);
+            } else if ("in".equals(state)) {
+                syncEvents(match, out.path("events"));
+                snapshots.putLive(matchId, out);
+            } else {
+                snapshots.evict(matchId);
+            }
+        }
         return out;
     }
 
-    /** Adds the live score to one match, refreshing it from the provider when needed. */
+    /** Adds the live score to one match, reading Redis first and refreshing the provider when needed. */
     public MatchDtos.Match withLive(MatchDtos.Match match) {
         if (!liveEnabled || match.homeGoals() != null || !inLiveWindow(match)) return match;
         if (!LEAGUES.containsKey(match.league())) return match;
+        JsonNode snapshot = snapshots.getLive(match.id());
+        if (snapshot != null) return withLive(match, snapshot);
         try {
             return withLive(match, lineups(match.id()).path("live"));
         } catch (RuntimeException unavailable) {
@@ -201,10 +232,12 @@ public class LineupService {
         }
     }
 
-    /** Adds the live score from the cached payload only (used by list responses). */
+    /** Adds the live score from Redis / the cached payload only (used by list responses). */
     public MatchDtos.Match withLiveCached(MatchDtos.Match match) {
         if (!liveEnabled || match.homeGoals() != null || !inLiveWindow(match)) return match;
         if (!LEAGUES.containsKey(match.league())) return match;
+        JsonNode snapshot = snapshots.getLive(match.id());
+        if (snapshot != null) return withLive(match, snapshot);
         try {
             Cached cached = cached(match.id());
             return cached == null ? match : withLive(match, cached.node().path("live"));

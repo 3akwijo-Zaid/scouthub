@@ -90,6 +90,9 @@ scouthub:
   live:
     # Live scores and events for matches in play, read from the same worldcup26.ir provider as the lineups.
     enabled:       ${LIVE_MATCHES_ENABLED:true}
+    # Fast live reads: latest live payload cached in Redis, refreshed by the live scan
+    redis-enabled: ${LIVE_REDIS_ENABLED:true}
+    snapshot-ttl:  ${LIVE_SNAPSHOT_TTL:PT2M}
     # How long a live match payload is reused before asking the provider again
     cache-ttl:     ${LIVE_CACHE_TTL:PT30S}
     # Upcoming matches change less often (lineups, kick-off)
@@ -99,6 +102,8 @@ scouthub:
     # Background refresh of matches currently being played (fills live events and final scores)
     initial-delay: ${LIVE_INITIAL_DELAY:PT20S}
     scan-interval: ${LIVE_SCAN_INTERVAL:PT30S}
+    # One backend instance scans at a time (shorter than scan-interval so the lock frees before the next run)
+    scan-lock-ttl: ${LIVE_SCAN_LOCK_TTL:PT25S}
   media:
     # Player photos: formal headshots from FotMob, resolved by name (false = initials only)
     photos-enabled: ${MEDIA_PHOTOS_ENABLED:true}
