@@ -39,7 +39,7 @@ export function AuthLayout({ mode, mood = 'play', step = 0, title, intro, lead, 
   return (
     <div className="grid min-h-dvh md:grid-cols-[minmax(0,1.15fr)_minmax(26rem,0.85fr)] md:[@media(min-height:600px)]:h-dvh md:[@media(min-height:600px)]:overflow-hidden">
       <Curtain trigger="auth" />
-      {mode === 'register' ? <BrandPane step={step} /> : phone ? null : <PlayPane mood={mood} />}
+      {phone ? null : mode === 'register' ? <BrandPane step={step} /> : <PlayPane mood={mood} />}
 
       <div className="relative isolate flex min-h-0 flex-col bg-bg">
       <Ground className="absolute" />
