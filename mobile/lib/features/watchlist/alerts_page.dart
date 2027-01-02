@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/format.dart' as f;
 import '../../core/models.dart';
 import '../../shared/ball.dart';
+import '../../shared/halftone.dart';
 import '../../shared/services.dart';
 import '../../shared/theme.dart';
 import '../../shared/widgets.dart';
@@ -91,12 +92,12 @@ class _AlertRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = alert.match;
-    final name = alert.playerName ?? (m == null ? '' : f.club(m.atHome ? m.homeId : m.awayId));
+    final name = alert.playerName ?? f.club(alert.club);
     final up = alert.kind.endsWith('UP');
     final color = up ? Night.accent : Night.down;
     final leading = alert.playerId != null
-        ? Avatar(face: (id: alert.playerId, name: name), size: 44)
-        : (m != null ? Crest(clubId: m.atHome ? m.homeId : m.awayId, name: f.club(alert.club), size: 44) : null);
+        ? Avatar(face: (id: alert.playerId, name: name.isEmpty ? 'Joueur' : name), size: 44)
+        : (m != null ? Crest(clubId: m.atHome ? m.homeId : m.awayId, name: name.isEmpty ? (m.atHome ? f.club(m.home) : f.club(m.away)) : name, size: 44) : null);
 
     return Panel(
       color: alert.read ? Night.mist.withValues(alpha: 0.55) : Night.raised,
@@ -150,7 +151,7 @@ class _AlertRow extends StatelessWidget {
     final kind = _news[a.kind];
     final pct = a.changePct == null ? '' : ' (${f.signed(a.changePct!)})';
     if (kind != null) return '$kind$pct';
-    return a.message ?? 'Nouvelle alerte';
+    return 'Nouvelle alerte';
   }
 }
 
