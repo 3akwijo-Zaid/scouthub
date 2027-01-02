@@ -84,9 +84,21 @@ scouthub:
     # Watchlist scan: compares followed players with their last seen numbers, stores alerts,
     # then sends them to a Redis stream for push notifications (false = no scheduled scan)
     enabled:       ${ALERTS_ENABLED:true}
-    scan-interval: ${ALERTS_SCAN_INTERVAL:PT5M}
+    scan-interval: ${ALERTS_SCAN_INTERVAL:PT1M}
     initial-delay: ${ALERTS_INITIAL_DELAY:PT1M}
     stream:        ${ALERTS_STREAM:scouthub:alerts}
+  live:
+    # Live scores and events for matches in play, read from the same worldcup26.ir provider as the lineups.
+    enabled:       ${LIVE_MATCHES_ENABLED:true}
+    # How long a live match payload is reused before asking the provider again
+    cache-ttl:     ${LIVE_CACHE_TTL:PT30S}
+    # Upcoming matches change less often (lineups, kick-off)
+    pre-cache-ttl: ${LIVE_PRE_CACHE_TTL:PT5M}
+    # Provider fixture lists (one per league and day)
+    fixture-ttl:   ${LIVE_FIXTURE_TTL:PT30S}
+    # Background refresh of matches currently being played (fills live events and final scores)
+    initial-delay: ${LIVE_INITIAL_DELAY:PT20S}
+    scan-interval: ${LIVE_SCAN_INTERVAL:PT30S}
   media:
     # Player photos: formal headshots from FotMob, resolved by name (false = initials only)
     photos-enabled: ${MEDIA_PHOTOS_ENABLED:true}

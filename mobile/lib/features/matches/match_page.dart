@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -279,6 +280,15 @@ String _when(MatchInfo m) {
   return '$day à ${f.hour(m.kickoff!)}';
 }
 
+bool _nearLiveWindow(MatchInfo m) {
+  final now = DateTime.now();
+  if (m.kickoff != null) {
+    return now.isAfter(m.kickoff!.subtract(const Duration(minutes: 15))) &&
+        now.isBefore(m.kickoff!.add(const Duration(hours: 4)));
+  }
+  return m.day.year == now.year && m.day.month == now.month && m.day.day == now.day;
+}
+
 class _Body extends StatefulWidget {
   const _Body({required this.data, required this.reload});
   final _Data data;
@@ -289,6 +299,33 @@ class _Body extends StatefulWidget {
 
 class _BodyState extends State<_Body> {
   int _tab = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Body oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _schedule();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    final m = widget.data.match;
+    if (m.played && !m.liveNow) return;
+    if (!m.liveNow && !_nearLiveWindow(m)) return;
+    _timer = Timer.periodic(Duration(seconds: m.liveNow ? 20 : 30), (_) { widget.reload(); });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -372,7 +409,10 @@ class _Hero extends StatelessWidget {
     final venue = s?.venueName;
     final city = s?.venueCity;
     final attendance = s?.attendance;
-    final status = over ? 'Terminé' : (m.kickoff != null ? 'Coup d’envoi' : 'Horaire à confirmer');
+    final live = m.liveNow ? m.live : null;
+    final status = live != null
+        ? 'En direct${live.displayClock != null && live.displayClock!.isNotEmpty ? ' · ${live.displayClock}' : ''}'
+        : (over ? 'Terminé' : (m.kickoff != null ? 'Coup d’envoi' : 'Horaire à confirmer'));
     final meta = <String>[
       if (f.league(m.league ?? '').isNotEmpty) f.league(m.league ?? ''),
       if (m.matchday != null) 'Journée ${m.matchday}',
@@ -396,7 +436,7 @@ class _Hero extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Column(children: [
-              Text(over ? '${m.homeGoals} – ${m.awayGoals}' : 'vs', style: display(over ? 46 : 36, width: 112).copyWith(height: 0.95)),
+              Text(live != null ? '${live.homeGoals ?? 0} – ${live.awayGoals ?? 0}' : (over ? '${m.homeGoals} – ${m.awayGoals}' : 'vs'), style: display(live != null || over ? 46 : 36, width: 112).copyWith(height: 0.95)),
               const SizedBox(height: 8),
               Text(status.toUpperCase(), textAlign: TextAlign.center, style: type(10.5, weight: 700, color: Night.muted, spacing: 1.6)),
             ]),
@@ -526,6 +566,7 @@ class _ResumeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = match, s = summary;
+    final live = m.liveNow ? m.live : null;
     final goals = m.events.where((e) => e.kind == 'GOAL').toList();
     final venue = s?.venueName, city = s?.venueCity, attendance = s?.attendance;
     final infos = <(String, String)>[
@@ -534,14 +575,14 @@ class _ResumeTab extends StatelessWidget {
       ('Date', _when(m)),
       if (venue != null && venue.isNotEmpty) ('Stade', '$venue${city != null && city.isNotEmpty ? ', $city' : ''}'),
       if (attendance != null && attendance > 0) ('Affluence', f.thousands(attendance)),
-      ('Statut', over ? 'Terminé' : 'À venir'),
+      ('Statut', live != null ? 'En direct${live.displayClock != null && live.displayClock!.isNotEmpty ? ' · ${live.displayClock}' : ''}' : (over ? 'Terminé' : 'À venir')),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const _SectionTitle('Le match'),
       Row(children: [
-        Expanded(child: _ScorePill(label: f.club(m.home), value: over ? '${m.homeGoals}' : '-')),
+        Expanded(child: _ScorePill(label: f.club(m.home), value: live != null ? '${live.homeGoals ?? 0}' : (over ? '${m.homeGoals}' : '-'))),
         const SizedBox(width: 12),
-        Expanded(child: _ScorePill(label: f.club(m.away), value: over ? '${m.awayGoals}' : '-')),
+        Expanded(child: _ScorePill(label: f.club(m.away), value: live != null ? '${live.awayGoals ?? 0}' : (over ? '${m.awayGoals}' : '-'))),
       ]),
       if (goals.isNotEmpty) ...[
         const SizedBox(height: 16),

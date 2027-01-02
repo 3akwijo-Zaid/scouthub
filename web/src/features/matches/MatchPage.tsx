@@ -14,6 +14,15 @@ function when(match: Match) {
   return `${day} à ${t}`
 }
 
+function liveWindow(match: Match) {
+  if (match.homeGoals != null) return false
+  if (match.kickoff) {
+    const kickoff = new Date(match.kickoff).getTime()
+    return Date.now() >= kickoff - 15 * 60_000 && Date.now() <= kickoff + 4 * 3_600_000
+  }
+  return Boolean(match.day) && match.day === new Date().toISOString().slice(0, 10)
+}
+
 type Tab = 'resume' | 'temps-forts' | 'compos' | 'stats'
 
 type Side = 'home' | 'away' | ''
@@ -204,36 +213,44 @@ export function MatchPage() {
 
   useEffect(() => {
     if (!Number.isFinite(id)) { setError('Match introuvable.'); return }
-    let live = true
+    let alive = true
     const pull = async (quiet = false) => {
       try {
         const m = await getMatch(id)
-        if (!live) return undefined
+        if (!alive) return undefined
         setMatch(m); setError('')
         return m
       } catch (e) {
-        if (!live || quiet) return undefined
+        if (!alive || quiet) return undefined
         setError(toApiError(e).message)
       }
       return undefined
     }
     const pullSummary = async (quiet = false) => {
-      try { const s = await getMatchSummary(id); if (live) setSummary(s) }
-      catch (e) { if (!quiet && live) setSummaryError(toApiError(e).message) }
+      try { const s = await getMatchSummary(id); if (alive) setSummary(s) }
+      catch (e) { if (!quiet && alive) setSummaryError(toApiError(e).message) }
     }
     void pull()
     void pullSummary()
-    const t = window.setInterval(async () => {
+    let timer: number | undefined
+    const tick = async () => {
       const m = await pull(true)
+      if (!alive) return
+      if (m?.homeGoals != null && m.live?.state !== 'in') return
+      if (m && !liveWindow(m) && m.live?.state !== 'in') return
       if (m?.homeGoals == null) await pullSummary(true)
-    }, 60000)
-    return () => { live = false; window.clearInterval(t) }
+      if (!alive) return
+      timer = window.setTimeout(tick, 30000)
+    }
+    timer = window.setTimeout(tick, 30000)
+    return () => { alive = false; if (timer) window.clearTimeout(timer) }
   }, [id])
 
   if (error) return <ErrorState onRetry={() => window.location.reload()}>{error}</ErrorState>
   if (!match) return <LoadingRows label="Chargement du match" />
 
-  const over = match.homeGoals != null
+  const live = match.live?.state === 'in' ? match.live : undefined
+  const over = match.homeGoals != null && !live
   const events = match.events ?? []
   const timeline = summary?.events ?? []
   const lineups = summary?.lineups ?? []
@@ -252,9 +269,9 @@ export function MatchPage() {
           <Team id={match.homeClubId} name={match.home} home />
           <div className="text-center">
             <p className="font-display text-[clamp(3.2rem,9vw,7rem)] font-black leading-none tracking-[-0.06em]">
-              {over ? <>{num(match.homeGoals)}<span className="mx-[0.08em]">–</span>{num(match.awayGoals)}</> : 'vs'}
+              {live ? <>{num(live.homeGoals)}<span className="mx-[0.08em]">–</span>{num(live.awayGoals)}</> : over ? <>{num(match.homeGoals)}<span className="mx-[0.08em]">–</span>{num(match.awayGoals)}</> : 'vs'}
             </p>
-            <p className="mt-2 text-note font-semibold uppercase tracking-[0.18em] text-muted">{over ? 'Terminé' : match.kickoff ? 'Coup d’envoi' : 'Horaire à confirmer'}</p>
+            <p className="mt-2 text-note font-semibold uppercase tracking-[0.18em] text-muted">{live ? `En direct · ${minuteLabel(live.displayClock ?? '')}` : over ? 'Terminé' : match.kickoff ? 'Coup d’envoi' : 'Horaire à confirmer'}</p>
           </div>
           <Team id={match.awayClubId} name={match.away} />
         </div>
@@ -296,8 +313,8 @@ export function MatchPage() {
             <Section title="Le match">
               <div className="grid gap-4">
                 <div className="grid grid-cols-2 gap-3">
-                  <ScorePill label={clubLabel(match.home)} value={over ? num(match.homeGoals) : '-'} />
-                  <ScorePill label={clubLabel(match.away)} value={over ? num(match.awayGoals) : '-'} />
+                  <ScorePill label={clubLabel(match.home)} value={live ? num(live.homeGoals) : over ? num(match.homeGoals) : '-'} />
+                  <ScorePill label={clubLabel(match.away)} value={live ? num(live.awayGoals) : over ? num(match.awayGoals) : '-'} />
                 </div>
                 {events.filter(e=>e.kind==='GOAL').length > 0 && (
                   <div className="rounded-2xl border border-line/15 bg-white/[0.02] p-4">
@@ -323,7 +340,7 @@ export function MatchPage() {
                 <Info label="Date" value={when(match)} />
                 {summary?.venue?.name && <Info label="Stade" value={`${summary.venue.name}${summary.venue.city ? `, ${summary.venue.city}` : ''}`} />}
                 {summary?.attendance ? <Info label="Affluence" value={num(summary.attendance)} /> : null}
-                <Info label="Statut" value={over ? 'Terminé' : 'À venir'} />
+                <Info label="Statut" value={live ? `En direct${live.displayClock ? ` · ${minuteLabel(live.displayClock)}` : ''}` : over ? 'Terminé' : 'À venir'} />
               </dl>
             </Section>
           </div>

@@ -17,7 +17,12 @@ public final class MatchDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Match(long id, String season, String league, Integer matchday, LocalDate day, OffsetDateTime kickoff,
                         long homeClubId, String home, long awayClubId, String away, Integer homeGoals, Integer awayGoals,
-                        boolean mine, List<Event> events) {
+                        boolean mine, List<Event> events, Live live) {
+    }
+
+    /** Score and clock while the match is being played, from the provider. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Live(String state, String displayClock, Integer clock, int homeGoals, int awayGoals) {
     }
 
     /** GOAL, YELLOW or RED. {@code mine}: the reader follows this player. */

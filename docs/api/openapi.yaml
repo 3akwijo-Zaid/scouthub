@@ -621,6 +621,15 @@ components:
               clubId:     { type: integer, format: int64 }
               minute:     { type: integer }
               mine:       { type: boolean }
+        live:
+          type: object
+          description: Present while the match is in play (score and clock from the provider)
+          properties:
+            state:        { type: string, example: in }
+            displayClock: { type: string, example: "67'" }
+            clock:        { type: integer, example: 4020 }
+            homeGoals:    { type: integer }
+            awayGoals:    { type: integer }
     FirstTime:
       type: object
       properties:

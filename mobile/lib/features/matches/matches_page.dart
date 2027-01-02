@@ -316,7 +316,7 @@ class MatchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final m = match, over = m.played, gap = over ? (m.homeGoals! - m.awayGoals!).sign : 0;
+    final m = match, live = m.liveNow ? m.live : null, over = m.played, gap = over ? (m.homeGoals! - m.awayGoals!).sign : 0;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => context.push('/matchs/${m.id}'),
@@ -330,11 +330,17 @@ class MatchRow extends StatelessWidget {
               Expanded(child: _side(context, m.homeId, m.home, home: true, lost: gap < 0)),
               SizedBox(
                 width: 78,
-                child: Text(
-                  over ? '${m.homeGoals}–${m.awayGoals}' : m.kickoff == null ? 'À fixer' : f.hour(m.kickoff!),
-                  textAlign: TextAlign.center,
-                  style: over ? display(27) : m.kickoff == null ? type(13, color: Night.muted) : display(19, color: Night.accent),
-                ),
+                child: live != null
+                    ? Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text('${live.homeGoals ?? 0}–${live.awayGoals ?? 0}', textAlign: TextAlign.center, style: display(27, color: Night.accent)),
+                        if (live.displayClock != null && live.displayClock!.isNotEmpty)
+                          Text(live.displayClock!, textAlign: TextAlign.center, style: type(10, weight: 700, color: Night.accent)),
+                      ])
+                    : Text(
+                        over ? '${m.homeGoals}–${m.awayGoals}' : m.kickoff == null ? 'À fixer' : f.hour(m.kickoff!),
+                        textAlign: TextAlign.center,
+                        style: over ? display(27) : m.kickoff == null ? type(13, color: Night.muted) : display(19, color: Night.accent),
+                      ),
               ),
               Expanded(child: _side(context, m.awayId, m.away, lost: gap > 0)),
             ],

@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.scouthub.dashboards.DashboardNotFoundException;
 import com.scouthub.dashboards.DashboardQueryException;
+import com.scouthub.matches.dto.MatchDtos;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -18,11 +20,16 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Compositions et stats d'un match (worldcup26.ir), mises en cache. */
+/** Compositions, stats et score/événements en direct d'un match (worldcup26.ir), mis en cache. */
 @Service
 public class LineupService {
 
@@ -72,43 +79,83 @@ public class LineupService {
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper json;
     private final HttpClient http;
+    private final boolean liveEnabled;
+    private final long cacheTtlMillis;
+    private final long preCacheTtlMillis;
+    private final long fixtureTtlMillis;
+    private final ConcurrentHashMap<Long, Object> locks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, CachedFixtures> fixtures = new ConcurrentHashMap<>();
 
-    public LineupService(NamedParameterJdbcTemplate jdbc, ObjectMapper json) {
+    public LineupService(NamedParameterJdbcTemplate jdbc, ObjectMapper json,
+                         @Value("${scouthub.live.enabled:true}") boolean liveEnabled,
+                         @Value("${scouthub.live.cache-ttl:PT30S}") Duration cacheTtl,
+                         @Value("${scouthub.live.pre-cache-ttl:PT5M}") Duration preCacheTtl,
+                         @Value("${scouthub.live.fixture-ttl:PT30S}") Duration fixtureTtl) {
         this.jdbc = jdbc;
         this.json = json;
         this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        this.liveEnabled = liveEnabled;
+        this.cacheTtlMillis = cacheTtl.toMillis();
+        this.preCacheTtlMillis = preCacheTtl.toMillis();
+        this.fixtureTtlMillis = fixtureTtl.toMillis();
     }
 
     public JsonNode lineups(long matchId) {
-        Optional<String> cached = jdbc.query("select payload::text from match_lineups where match_id = :id",
-                Map.of("id", matchId), (rs, i) -> rs.getString(1)).stream().findFirst();
-        if (cached.isPresent()) {
-            JsonNode node = read(cached.get());
-            if (node.isObject() && node.has("lineups")) {
-                normalizeStats(node);
-                return node;
-            }
-            // legacy cached array
-            ObjectNode wrapped = json.createObjectNode();
-            wrapped.set("lineups", node);
-            normalizeStats(wrapped);
-            return wrapped;
+        MatchRow match = loadMatch(matchId);
+        Object lock = locks.computeIfAbsent(matchId, k -> new Object());
+        synchronized (lock) {
+            Cached cached = cached(matchId);
+            if (cached != null && cacheUsable(cached, match)) return cached.node();
+            return refresh(matchId, match);
         }
+    }
 
-        MatchRow match = jdbc.query("""
-                select m.id, m.league, m.day::text as day, m.home_club_id, m.away_club_id, h.name as home, v.name as away
+    private boolean cacheUsable(Cached cached, MatchRow match) {
+        if (match.homeGoals() != null) return true;
+        if (!liveEnabled) return true;
+        String state = cached.node().path("live").path("state").asText("");
+        if ("post".equals(state)) return true;
+        long ttl = "pre".equals(state) && !match.inLiveWindow() ? preCacheTtlMillis : cacheTtlMillis;
+        return System.currentTimeMillis() - cached.fetchedAt() < ttl;
+    }
+
+    private Cached cached(long matchId) {
+        return jdbc.query("select payload::text, fetched_at from match_lineups where match_id = :id",
+                Map.of("id", matchId), (rs, i) -> {
+                    JsonNode node = read(rs.getString(1));
+                    if (node.isObject() && node.has("lineups")) {
+                        normalizeStats(node);
+                    } else {
+                        // legacy cached array
+                        ObjectNode wrapped = json.createObjectNode();
+                        wrapped.set("lineups", node);
+                        normalizeStats(wrapped);
+                        node = wrapped;
+                    }
+                    return new Cached(node, rs.getTimestamp("fetched_at").toInstant().toEpochMilli());
+                }).stream().findFirst().orElse(null);
+    }
+
+    private MatchRow loadMatch(long matchId) {
+        return jdbc.query("""
+                select m.id, m.league, m.day::text as day, m.home_club_id, m.away_club_id, h.name as home, v.name as away,
+                       m.home_goals, m.away_goals, m.kickoff
                 from matches m
                 join clubs h on h.id = m.home_club_id
                 join clubs v on v.id = m.away_club_id
                 where m.id = :id
                 """, Map.of("id", matchId), (rs, i) -> new MatchRow(rs.getLong("id"), rs.getString("league"),
-                rs.getString("day"), rs.getLong("home_club_id"), rs.getLong("away_club_id"), rs.getString("home"), rs.getString("away")))
+                rs.getString("day"), rs.getLong("home_club_id"), rs.getLong("away_club_id"), rs.getString("home"), rs.getString("away"),
+                integer(rs, "home_goals"), integer(rs, "away_goals"), time(rs, "kickoff")))
                 .stream().findFirst().orElseThrow(() -> new DashboardNotFoundException("Match " + matchId + " introuvable."));
+    }
 
+    private JsonNode refresh(long matchId, MatchRow match) {
         String slug = LEAGUES.get(match.league());
         if (slug == null) throw new DashboardQueryException("Championnat non pris en charge pour les compositions.");
 
-        String eventId = findEvent(slug, match.day(), match.home(), match.away());
+        JsonNode fixture = findEventNode(slug, match.day(), match.home(), match.away());
+        String eventId = fixture.path("id").asText();
         JsonNode summary = get("/get/soccer/" + enc(slug) + "/summary?event=" + enc(eventId));
         JsonNode plays = get("/get/soccer/" + enc(slug) + "/events/" + enc(eventId) + "/plays?important=true&limit=300");
 
@@ -127,6 +174,14 @@ public class LineupService {
         }
         JsonNode att = summary.path("gameInfo").path("attendance");
         if (att.isNumber() && att.asInt() > 0) out.put("attendance", att.asInt());
+        ObjectNode live = liveInfo(summary, fixture);
+        if (live != null) {
+            out.set("live", live);
+            if (liveEnabled) {
+                if ("post".equals(live.path("state").asText(""))) finishMatch(match, live);
+                syncEvents(match, out.path("events"));
+            }
+        }
 
         jdbc.update("""
                 insert into match_lineups (match_id, payload) values (:id, cast(:payload as jsonb))
@@ -135,16 +190,159 @@ public class LineupService {
         return out;
     }
 
-    private String findEvent(String slug, String day, String home, String away) {
-        String ymd = day.replace("-", "");
-        JsonNode fixtures = get("/get/soccer/" + enc(slug) + "/fixtures?from=" + ymd + "&to=" + ymd + "&limit=200");
-        for (JsonNode event : fixtures.path("events")) {
+    /** Adds the live score to one match, refreshing it from the provider when needed. */
+    public MatchDtos.Match withLive(MatchDtos.Match match) {
+        if (!liveEnabled || match.homeGoals() != null || !inLiveWindow(match)) return match;
+        if (!LEAGUES.containsKey(match.league())) return match;
+        try {
+            return withLive(match, lineups(match.id()).path("live"));
+        } catch (RuntimeException unavailable) {
+            return match;
+        }
+    }
+
+    /** Adds the live score from the cached payload only (used by list responses). */
+    public MatchDtos.Match withLiveCached(MatchDtos.Match match) {
+        if (!liveEnabled || match.homeGoals() != null || !inLiveWindow(match)) return match;
+        if (!LEAGUES.containsKey(match.league())) return match;
+        try {
+            Cached cached = cached(match.id());
+            return cached == null ? match : withLive(match, cached.node().path("live"));
+        } catch (RuntimeException unavailable) {
+            return match;
+        }
+    }
+
+    private MatchDtos.Match withLive(MatchDtos.Match match, JsonNode live) {
+        if (!"in".equals(live.path("state").asText(""))) return match;
+        if (!live.has("homeGoals") || !live.has("awayGoals")) return match;
+        return new MatchDtos.Match(match.id(), match.season(), match.league(), match.matchday(), match.day(), match.kickoff(),
+                match.homeClubId(), match.home(), match.awayClubId(), match.away(), match.homeGoals(), match.awayGoals(),
+                match.mine(), match.events(), new MatchDtos.Live("in", live.path("displayClock").asText(""),
+                live.has("clock") ? live.path("clock").asInt() : null,
+                live.path("homeGoals").asInt(), live.path("awayGoals").asInt()));
+    }
+
+    private boolean inLiveWindow(MatchDtos.Match match) {
+        return inLiveWindow(match.kickoff(), match.day() == null ? null : match.day().toString());
+    }
+
+    private boolean inLiveWindow(OffsetDateTime kickoff, String day) {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        if (kickoff != null) {
+            OffsetDateTime k = kickoff.withOffsetSameInstant(ZoneOffset.UTC);
+            return !now.isBefore(k.minusMinutes(15)) && !now.isAfter(k.plusHours(4));
+        }
+        if (day == null) return false;
+        try {
+            return Math.abs(ChronoUnit.DAYS.between(LocalDate.parse(day), LocalDate.now(ZoneOffset.UTC))) <= 1;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private ObjectNode liveInfo(JsonNode summary, JsonNode fixture) {
+        JsonNode competition = summary.path("header").path("competitions").path(0);
+        JsonNode status = competition.path("status");
+        if (!status.isObject()) status = fixture.path("status");
+        JsonNode type = status.path("type");
+        String state = type.path("state").asText(fixture.path("status").path("type").path("state").asText(""));
+        if (state.isBlank()) return null;
+        JsonNode competitors = competition.path("competitors");
+        if (!competitors.isArray() || competitors.isEmpty()) competitors = fixture.path("competitions").path(0).path("competitors");
+        Integer home = null, away = null;
+        for (JsonNode c : competitors) {
+            Integer score = scoreOf(c.path("score"));
+            if ("home".equals(c.path("homeAway").asText())) home = score;
+            else if ("away".equals(c.path("homeAway").asText())) away = score;
+        }
+        ObjectNode live = json.createObjectNode();
+        live.put("state", state);
+        String display = status.path("displayClock").asText("");
+        if (display.isBlank()) display = type.path("shortDetail").asText(type.path("detail").asText(""));
+        if (!display.isBlank()) live.put("displayClock", display);
+        if (status.path("clock").isNumber()) live.put("clock", status.path("clock").asInt());
+        if (home != null) live.put("homeGoals", home);
+        if (away != null) live.put("awayGoals", away);
+        String detail = type.path("detail").asText(type.path("shortDetail").asText(""));
+        if (!detail.isBlank()) live.put("detail", detail);
+        return live;
+    }
+
+    private Integer scoreOf(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull()) return null;
+        if (node.isNumber()) return node.asInt();
+        String text = node.asText("").trim();
+        if (text.isEmpty()) return null;
+        try { return Integer.parseInt(text); } catch (NumberFormatException e) { return null; }
+    }
+
+    private void finishMatch(MatchRow match, JsonNode live) {
+        if (!live.has("homeGoals") || !live.has("awayGoals")) return;
+        int home = live.path("homeGoals").asInt();
+        int away = live.path("awayGoals").asInt();
+        if (Objects.equals(match.homeGoals(), home) && Objects.equals(match.awayGoals(), away)) return;
+        jdbc.update("""
+                update matches set home_goals = :home, away_goals = :away
+                where id = :id and home_goals is null
+                """, new MapSqlParameterSource().addValue("id", match.id())
+                .addValue("home", home).addValue("away", away));
+    }
+
+    private void syncEvents(MatchRow match, JsonNode events) {
+        if (!events.isArray()) return;
+        for (JsonNode e : events) {
+            if (!e.hasNonNull("playerId")) continue;
+            boolean yellow = e.path("yellowCard").asBoolean(false);
+            boolean red = e.path("redCard").asBoolean(false);
+            boolean goal = e.path("scoringPlay").asBoolean(false) && !e.path("ownGoal").asBoolean(false);
+            String kind = red ? "RED" : yellow ? "YELLOW" : goal ? "GOAL" : null;
+            if (kind == null) continue;
+            String side = e.path("side").asText("");
+            long clubId = "home".equals(side) ? match.homeClubId() : "away".equals(side) ? match.awayClubId() : 0;
+            if (clubId == 0) continue;
+            int minute = firstInt(e.path("clock").asText(""));
+            if (minute < 0) continue;
+            long playerId = e.path("playerId").asLong();
+            String ref = "provider-" + kind + "-" + minute + "-" + playerId;
+            jdbc.update("""
+                    insert into match_events (match_id, ref, kind, player_id, club_id, minute)
+                    select :match, :ref, :kind, :playerId, :clubId, :minute
+                    where not exists (
+                        select 1 from match_events x
+                        where x.match_id = :match and x.kind = :kind and x.player_id = :playerId
+                          and abs(x.minute - :minute) <= 1
+                    )
+                    on conflict (match_id, ref) do nothing
+                    """, new MapSqlParameterSource().addValue("match", match.id()).addValue("ref", ref)
+                    .addValue("kind", kind).addValue("playerId", playerId).addValue("clubId", clubId).addValue("minute", minute));
+        }
+    }
+
+    private int firstInt(String text) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(text == null ? "" : text);
+        return m.find() ? Integer.parseInt(m.group()) : -1;
+    }
+
+    private JsonNode findEventNode(String slug, String day, String home, String away) {
+        String key = slug + "|" + day;
+        long now = System.currentTimeMillis();
+        CachedFixtures hit = fixtures.get(key);
+        JsonNode fixturesNode;
+        if (hit != null && now - hit.at() < fixtureTtlMillis) {
+            fixturesNode = hit.node();
+        } else {
+            String ymd = day.replace("-", "");
+            fixturesNode = get("/get/soccer/" + enc(slug) + "/fixtures?from=" + ymd + "&to=" + ymd + "&limit=200");
+            fixtures.put(key, new CachedFixtures(fixturesNode, now));
+        }
+        for (JsonNode event : fixturesNode.path("events")) {
             String h = "", a = "";
             for (JsonNode c : event.path("competitions").path(0).path("competitors")) {
                 String name = c.path("team").path("displayName").asText(c.path("team").path("name").asText());
                 if ("home".equals(c.path("homeAway").asText())) h = name; else a = name;
             }
-            if (sameTeam(h, home) && sameTeam(a, away)) return event.path("id").asText();
+            if (sameTeam(h, home) && sameTeam(a, away)) return event;
         }
         throw new DashboardNotFoundException("Match introuvable sur worldcup26.ir pour " + home + " - " + away + ".");
     }
@@ -501,5 +699,31 @@ public class LineupService {
 
     private String enc(String v) { return URLEncoder.encode(v, StandardCharsets.UTF_8); }
 
-    private record MatchRow(long id, String league, String day, long homeClubId, long awayClubId, String home, String away) {}
+    private static Integer integer(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        int value = rs.getInt(column);
+        return rs.wasNull() ? null : value;
+    }
+
+    private static OffsetDateTime time(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        java.sql.Timestamp value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant().atOffset(ZoneOffset.UTC);
+    }
+
+    private record MatchRow(long id, String league, String day, long homeClubId, long awayClubId, String home, String away,
+                            Integer homeGoals, Integer awayGoals, OffsetDateTime kickoff) {
+        boolean inLiveWindow() {
+            OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+            if (kickoff != null) {
+                OffsetDateTime k = kickoff.withOffsetSameInstant(ZoneOffset.UTC);
+                return !now.isBefore(k.minusMinutes(15)) && !now.isAfter(k.plusHours(4));
+            }
+            try {
+                return Math.abs(ChronoUnit.DAYS.between(LocalDate.parse(day), LocalDate.now(ZoneOffset.UTC))) <= 1;
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+    }
+    private record Cached(JsonNode node, long fetchedAt) {}
+    private record CachedFixtures(JsonNode node, long at) {}
 }

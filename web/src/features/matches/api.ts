@@ -15,6 +15,7 @@ export interface MatchEvent {
   mine: boolean
 }
 
+export interface MatchLive { state: string; displayClock?: string; clock?: number; homeGoals: number; awayGoals: number }
 export interface Match extends Omit<MatchInfo, 'atHome' | 'minute'> {
   season: string
   league: string
@@ -22,6 +23,8 @@ export interface Match extends Omit<MatchInfo, 'atHome' | 'minute'> {
   /** A team or a player the reader follows is in it. */
   mine: boolean
   events: MatchEvent[]
+  /** Score and clock while the match is being played. */
+  live?: MatchLive
 }
 
 export interface FollowedClub { id: number; name: string; league?: string; lastMatch?: MatchInfo; nextMatch?: MatchInfo }
@@ -48,7 +51,7 @@ export interface MatchLineup {
 }
 export interface MatchStat { key: string; name: string; home: string; away: string }
 export interface MatchTimelineEvent { clock: string; kind: string; side: 'home' | 'away' | ''; text?: string; scoringPlay?: boolean; yellowCard?: boolean; redCard?: boolean; ownGoal?: boolean; substitution?: boolean; player?: string; playerId?: number; playerIn?: string; playerInId?: number; playerOut?: string; playerOutId?: number; homeScore?: number; awayScore?: number }
-export interface MatchSummaryPayload { source?: string; lineups: MatchLineup[]; stats?: MatchStat[]; events?: MatchTimelineEvent[]; venue?: { name: string; city?: string }; attendance?: number }
+export interface MatchSummaryPayload { source?: string; lineups: MatchLineup[]; stats?: MatchStat[]; events?: MatchTimelineEvent[]; venue?: { name: string; city?: string }; attendance?: number; live?: MatchLive }
 
 export const getMatches = async (from: string, to: string) => (await api.get<Match[]>('/matches', { params: { from, to } })).data
 export const getMatch = async (id: number) => (await api.get<Match>(`/matches/${id}`)).data

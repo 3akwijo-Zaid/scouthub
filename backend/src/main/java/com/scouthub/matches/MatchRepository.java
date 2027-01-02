@@ -101,7 +101,7 @@ public class MatchRepository {
                 """, params, (rs, i) -> new Match(rs.getLong("id"), rs.getString("season"), rs.getString("league"),
                 integer(rs, "matchday"), rs.getObject("day", LocalDate.class), time(rs, "kickoff"),
                 rs.getLong("home_club_id"), rs.getString("home"), rs.getLong("away_club_id"), rs.getString("away"),
-                integer(rs, "home_goals"), integer(rs, "away_goals"), rs.getBoolean("mine"), events)).stream().findFirst();
+                integer(rs, "home_goals"), integer(rs, "away_goals"), rs.getBoolean("mine"), events, null)).stream().findFirst();
     }
 
     /** Matches between two days, both included. {@code league} and {@code clubId} are optional. */
@@ -145,7 +145,7 @@ public class MatchRepository {
                 integer(rs, "matchday"), rs.getObject("day", LocalDate.class), time(rs, "kickoff"),
                 rs.getLong("home_club_id"), rs.getString("home"), rs.getLong("away_club_id"), rs.getString("away"),
                 integer(rs, "home_goals"), integer(rs, "away_goals"), rs.getBoolean("mine"),
-                events.getOrDefault(rs.getLong("id"), List.of())));
+                events.getOrDefault(rs.getLong("id"), List.of()), null));
     }
 
     // ── teams ────────────────────────────────────────────────────────────

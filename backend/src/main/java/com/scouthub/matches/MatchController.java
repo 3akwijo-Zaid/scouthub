@@ -42,13 +42,13 @@ public class MatchController {
                                @RequestParam(required = false) Long clubId,
                                @RequestParam(defaultValue = "false") boolean mine,
                                Authentication auth) {
-        return service.matches(auth.getName(), from, to, league, clubId, mine);
+        return service.matches(auth.getName(), from, to, league, clubId, mine).stream().map(lineups::withLiveCached).toList();
     }
 
     @GetMapping("/matches/{id}")
     @Operation(summary = "Un match, avec ses buts et ses cartons")
     public Match match(@PathVariable long id, Authentication auth) {
-        return service.match(auth.getName(), id);
+        return lineups.withLive(service.match(auth.getName(), id));
     }
 
     @GetMapping("/matches/{id}/lineups")

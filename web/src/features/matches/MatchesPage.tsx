@@ -30,8 +30,17 @@ export function MatchesPage() {
   const mine = `${clubs.map((c) => c.id).join()}|${followed.length}`
   useEffect(() => {
     let live = true
-    getMatches(shift(-SPAN), shift(SPAN)).then((m) => { if (live) { setMatches(m); setError('') } }).catch((e) => { if (live) setError(toApiError(e).message) })
-    return () => { live = false }
+    const pull = async (quiet = false) => {
+      try {
+        const m = await getMatches(shift(-SPAN), shift(SPAN))
+        if (live) { setMatches(m); setError('') }
+      } catch (e) {
+        if (live && !quiet) setError(toApiError(e).message)
+      }
+    }
+    void pull()
+    const t = window.setInterval(() => { void pull(true) }, 30000)
+    return () => { live = false; window.clearInterval(t) }
   }, [mine])
 
   const days = useMemo(() => Array.from({ length: SPAN * 2 + 1 }, (_, i) => {
@@ -107,7 +116,8 @@ function Group({ title, matches, strong }: { title: string; matches: Match[]; st
 }
 
 function Row({ match: m }: { match: Match }) {
-  const over = m.homeGoals != null
+  const live = m.live?.state === 'in' ? m.live : undefined
+  const over = m.homeGoals != null && !live
   const won = over ? Math.sign(m.homeGoals! - m.awayGoals!) : 0
   const side = (home: boolean) => {
     const id = home ? m.homeClubId : m.awayClubId, lost = won !== 0 && (won > 0) !== home
@@ -123,7 +133,14 @@ function Row({ match: m }: { match: Match }) {
     <li className="py-3">
       <Link to={`/matchs/${m.id}`} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-lg sm:gap-6" aria-label={`${clubLabel(m.home)} contre ${clubLabel(m.away)}`}>
         {side(true)}
-        <strong className={cx('min-w-[4.5rem] whitespace-nowrap text-center font-display font-black tracking-[-0.03em]', over ? 'text-3xl' : m.kickoff ? 'text-xl text-accent' : 'text-note font-semibold tracking-normal text-muted')}>{over ? `${num(m.homeGoals)}–${num(m.awayGoals)}` : time}</strong>
+        {live ? (
+          <strong className="flex min-w-[4.5rem] flex-col items-center whitespace-nowrap text-center font-display font-black leading-none tracking-[-0.03em]">
+            <span className="text-3xl text-accent">{num(live.homeGoals)}–{num(live.awayGoals)}</span>
+            <span className="mt-1 text-[10px] font-bold tracking-normal text-accent">{live.displayClock ? live.displayClock.replace(/'/g, '’') : 'En direct'}</span>
+          </strong>
+        ) : (
+          <strong className={cx('min-w-[4.5rem] whitespace-nowrap text-center font-display font-black tracking-[-0.03em]', over ? 'text-3xl' : m.kickoff ? 'text-xl text-accent' : 'text-note font-semibold tracking-normal text-muted')}>{over ? `${num(m.homeGoals)}–${num(m.awayGoals)}` : time}</strong>
+        )}
         {side(false)}
       </Link>
       {m.events.length > 0 && (

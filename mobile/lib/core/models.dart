@@ -252,11 +252,25 @@ enum Priority {
   static Priority of(String? code) => values.firstWhere((p) => p.code == code, orElse: () => medium);
 }
 
+/// Score and clock while a match is being played.
+class MatchLive {
+  const MatchLive({required this.state, this.displayClock, this.clock, this.homeGoals, this.awayGoals});
+
+  factory MatchLive.fromJson(Json j) => MatchLive(
+    state: j['state'] as String? ?? '', displayClock: j['displayClock'] as String?, clock: _i(j['clock']),
+    homeGoals: _i(j['homeGoals']), awayGoals: _i(j['awayGoals']),
+  );
+
+  final String state;
+  final String? displayClock;
+  final int? clock, homeGoals, awayGoals;
+}
+
 /// A match, as the alerts and the calendar give it. Without a kick-off, the league has not set the time yet.
 class MatchInfo {
   const MatchInfo({
     required this.id, required this.homeId, required this.home, required this.awayId, required this.away, required this.day,
-    this.homeGoals, this.awayGoals, this.kickoff, this.atHome = true, this.minute, this.league, this.matchday, this.mine = false, this.events = const [],
+    this.homeGoals, this.awayGoals, this.kickoff, this.atHome = true, this.minute, this.league, this.matchday, this.mine = false, this.events = const [], this.live,
   });
 
   factory MatchInfo.fromJson(Json j) => MatchInfo(
@@ -264,6 +278,7 @@ class MatchInfo {
     day: DateTime.parse(j['day'] as String), homeGoals: _i(j['homeGoals']), awayGoals: _i(j['awayGoals']), kickoff: DateTime.tryParse(j['kickoff'] as String? ?? '')?.toLocal(),
     atHome: j['atHome'] as bool? ?? true, minute: _i(j['minute']), league: j['league'] as String?, matchday: _i(j['matchday']), mine: j['mine'] as bool? ?? false,
     events: [for (final e in j['events'] as List? ?? const []) MatchEvent.fromJson(e as Json)],
+    live: j['live'] == null ? null : MatchLive.fromJson(j['live'] as Json),
   );
 
   final int id, homeId, awayId;
@@ -281,8 +296,10 @@ class MatchInfo {
   /// A team or a player the reader follows is in it.
   final bool mine;
   final List<MatchEvent> events;
+  final MatchLive? live;
 
   bool get played => homeGoals != null && awayGoals != null;
+  bool get liveNow => live?.state == 'in';
   String get opponent => atHome ? away : home;
 }
 
