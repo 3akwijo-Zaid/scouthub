@@ -98,13 +98,14 @@ function Workspace({ user }: { user: User }) {
       </a>
 
       <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line/15 bg-bg/90 px-4 backdrop-blur sm:px-8 lg:px-10">
-        <Link to="/" className="mr-2 rounded" aria-label="ScoutHub, accueil"><Logo className="[&_span]:hidden 2xl:[&_span]:inline" /></Link>
+        <Link to="/" className="mr-1 rounded sm:mr-2" aria-label="ScoutHub, accueil"><Logo className="[&_span]:hidden 2xl:[&_span]:inline" /></Link>
         <MainNav />
-        <div className="ml-auto min-w-0 max-w-[17rem] flex-1">
+        <div className="ml-auto hidden min-w-0 max-w-[17rem] flex-1 sm:block">
           <PlayerSearch label="Ouvrir la fiche d’un joueur" hideLabel shortcut clearOnPick placeholder="Nom d’un joueur"
             onPick={(p) => navigate(`/players/${p.id}`)} />
         </div>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1 sm:ml-0">
+          <MobileSearch onPick={(p) => navigate(`/players/${p.id}`)} />
           <AlertBell />
           <AccountMenu user={user} />
           <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label="Tout le menu" className="group hidden h-11 w-11 place-items-center rounded-full bg-mist hover:bg-accent hover:text-bg md:grid">
@@ -113,7 +114,7 @@ function Workspace({ user }: { user: User }) {
         </div>
       </header>
 
-      <main id="contenu" key={location.pathname} tabIndex={-1} className={cx('sh-page flex w-full flex-1 flex-col focus:outline-none', !wide && 'mx-auto max-w-[1360px] px-4 py-7 sm:px-8 lg:px-10 lg:py-10', compareCount > 0 && '!pb-64 md:!pb-36')}>
+      <main id="contenu" key={location.pathname} tabIndex={-1} className={cx('sh-page flex w-full flex-1 flex-col focus:outline-none', !wide && 'mx-auto max-w-[1360px] px-4 py-5 sm:px-8 sm:py-7 lg:px-10 lg:py-10', compareCount > 0 && '!pb-64 md:!pb-36')}>
         <Outlet />
       </main>
 
@@ -276,6 +277,31 @@ function AlertBell() {
         </section>
       )}
     </div>
+  )
+}
+
+function MobileSearch({ onPick }: { onPick: (p: { id: number }) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" aria-label="Rechercher un joueur" onClick={() => setOpen(true)} className="grid h-11 w-11 place-items-center rounded-control hover:bg-mist sm:hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 bg-bg/96 px-4 pb-6 pt-4 backdrop-blur-md sm:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-muted">Rechercher un joueur</p>
+            <button type="button" aria-label="Fermer la recherche" onClick={() => setOpen(false)} className="grid h-10 w-10 place-items-center rounded-full bg-mist">
+              <Icon name="close" className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="mt-4">
+            <PlayerSearch label="Ouvrir la fiche d’un joueur" hideLabel clearOnPick placeholder="Nom d’un joueur"
+              onPick={(p) => { onPick(p); setOpen(false) }} />
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
