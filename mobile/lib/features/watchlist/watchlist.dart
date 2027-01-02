@@ -113,4 +113,11 @@ class Watchlist extends ChangeNotifier {
     notifyListeners();
     await _api.post<Object?>('/alerts/${alert.id}/read');
   }
+
+  Future<void> readAll() async {
+    if (alerts.every((a) => a.read)) return;
+    alerts = [for (final a in alerts) a.asRead()];
+    notifyListeners();
+    await _api.post<Object?>('/alerts/read-all');
+  }
 }

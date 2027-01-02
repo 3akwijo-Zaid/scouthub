@@ -30,6 +30,7 @@ import 'features/talents/talents_page.dart';
 import 'features/transfer/transfer_page.dart';
 import 'features/twins/twin_page.dart';
 import 'features/watchlist/watchlist_page.dart';
+import 'features/watchlist/alerts_page.dart';
 import 'shared/flight.dart';
 import 'shared/ground.dart';
 import 'shared/services.dart';
@@ -151,6 +152,7 @@ GoRouter buildRouter(Services Function() services, {String start = '/'}) {
         ),
       ),
       GoRoute(path: '/profil', pageBuilder: (_, state) => _stripes(state, const Ground(child: ProfilePage()))),
+      GoRoute(path: '/alertes', pageBuilder: (_, state) => _stripes(state, const Ground(child: AlertsPage()))),
     ],
   );
 }
@@ -207,7 +209,17 @@ class Shell extends StatelessWidget {
           SafeArea(
             child: Align(
               alignment: Alignment.topRight,
-              child: Padding(padding: const EdgeInsets.fromLTRB(0, 4, 12, 0), child: _account(context, services.session.user?.name ?? '')),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 12, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _alertsBell(context, services),
+                    const SizedBox(width: 8),
+                    _account(context, services.session.user?.name ?? ''),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -251,6 +263,35 @@ class Shell extends StatelessWidget {
     onPressed: () => context.push('/profil'),
     style: IconButton.styleFrom(backgroundColor: Night.raised, fixedSize: const Size(46, 46)),
     icon: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: type(17, weight: 800)),
+  );
+
+  Widget _alertsBell(BuildContext context, Services services) => ListenableBuilder(
+    listenable: services.watchlist,
+    builder: (context, _) {
+      final unread = services.watchlist.unread;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          IconButton(
+            tooltip: 'Alertes',
+            onPressed: () => context.push('/alertes'),
+            style: IconButton.styleFrom(backgroundColor: Night.raised, fixedSize: const Size(46, 46)),
+            icon: const Icon(Icons.notifications_none_rounded),
+          ),
+          if (unread > 0)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                decoration: BoxDecoration(color: Night.accent, borderRadius: BorderRadius.circular(999)),
+                constraints: const BoxConstraints(minWidth: 20),
+                child: Text(unread > 9 ? '9+' : '$unread', textAlign: TextAlign.center, style: type(10, weight: 800, color: Night.bg)),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }
 

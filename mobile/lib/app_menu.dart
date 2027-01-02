@@ -22,6 +22,7 @@ const appMenuDestinations = [
   AppMenuDestination(route: '/joueurs', title: 'Joueurs', subtitle: 'Chercher par poste, âge, championnat', icon: Icons.search_rounded),
   AppMenuDestination(route: '/galaxy', title: 'Player Galaxy', subtitle: 'La carte des styles de jeu', icon: Icons.scatter_plot_rounded),
   AppMenuDestination(route: '/suivis', title: 'Shortlist', subtitle: 'Les joueurs suivis, les alertes et le onze', icon: Icons.checkroom_rounded),
+  AppMenuDestination(route: '/alertes', title: 'Alertes', subtitle: 'Buts, cartons, valeur et nouvelles de vos suivis', icon: Icons.notifications_none_rounded),
   AppMenuDestination(route: '/copilot', title: 'Copilot', subtitle: 'Interroger les rapports des scouts', icon: Icons.chat_bubble_outline_rounded),
   AppMenuDestination(route: '/rapports', title: 'Rapports', subtitle: 'Bibliothèque, écriture et import PDF', icon: Icons.library_books_rounded),
   AppMenuDestination(route: '/carnet', title: 'Carnet', subtitle: 'Observations envoyées, file d’attente et demandes', icon: Icons.menu_book_rounded),
