@@ -205,9 +205,29 @@ export function MatchPage() {
   useEffect(() => {
     if (!Number.isFinite(id)) { setError('Match introuvable.'); return }
     let live = true
-    getMatch(id).then((m) => { if (live) { setMatch(m); setError('') } }).catch((e) => { if (live) setError(toApiError(e).message) })
-    getMatchSummary(id).then((s) => { if (live) setSummary(s) }).catch((e) => { if (live) setSummaryError(toApiError(e).message) })
-    return () => { live = false }
+    const pull = async (quiet = false) => {
+      try {
+        const m = await getMatch(id)
+        if (!live) return undefined
+        setMatch(m); setError('')
+        return m
+      } catch (e) {
+        if (!live || quiet) return undefined
+        setError(toApiError(e).message)
+      }
+      return undefined
+    }
+    const pullSummary = async (quiet = false) => {
+      try { const s = await getMatchSummary(id); if (live) setSummary(s) }
+      catch (e) { if (!quiet && live) setSummaryError(toApiError(e).message) }
+    }
+    void pull()
+    void pullSummary()
+    const t = window.setInterval(async () => {
+      const m = await pull(true)
+      if (m?.homeGoals == null) await pullSummary(true)
+    }, 60000)
+    return () => { live = false; window.clearInterval(t) }
   }, [id])
 
   if (error) return <ErrorState onRetry={() => window.location.reload()}>{error}</ErrorState>
